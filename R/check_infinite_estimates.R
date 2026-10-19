@@ -161,5 +161,5 @@ plot.inf_check <- function(x, tol = 1e+2, ...) {
     x <- x[, keep, drop = FALSE]
     sds <- apply(x, 2, sd)
     matplot(x, type = "l", lty = 1, ylim = range(x[, sds < tol]) * c(1, 1.5),
-            ylab = "estimate", xlab = "number of iterations")
+            ylab = "Standard error ratio", xlab = "Iteration budget")
 }

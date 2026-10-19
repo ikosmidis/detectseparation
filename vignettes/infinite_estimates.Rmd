@@ -64,11 +64,15 @@ $$
 \end{array}
 \end{equation}
 $$
-The MLE has only finite components if the solution of this linear program is a
-zero vector. If the MLE contains infinite components, the linear programming problem
-is unbounded. The function `detect_infinite_estimates()` from the **detectseparation** 
-implements the LP problem described above and can therefore be used to detect
-infinite components in the MLE of the LBRM. 
+After removing aliased columns, an optimal value of zero establishes
+finiteness. An unbounded LP indicates that no finite coefficient vector
+maximizes the likelihood. These conclusions assume that some finite
+coefficient vector gives valid fitted probabilities and positive likelihood.
+The function `detect_infinite_estimates()` uses this LP as an initial
+finiteness check. When finiteness is not established, bounded
+coordinate-wise LPs classify individual coefficients as finite, positive
+infinity, negative infinity, or undetermined. See `?detect_separation`
+for the details of these classifications.
 
 ```{r, echo = TRUE, eval = TRUE}
 library("detectseparation")
@@ -189,9 +193,17 @@ glm(y ~ a + b, data = data, family = binomial("logit"), method = "detect_separat
 
 The output above provides much information:
 
-1. The output shows, that for the verification oft the separation the linear optimization solver **lpsolve** was used.  
+1. The linear optimization solver **lpsolve** was used.
 2. The line `Separation: TRUE` indicates that the data is separated.
-3. The coefficients at `Inf` and `-Inf` indicate that the underlying optimization problem is unbounded and therefore the MLE does not exist for the logistic regression model.
+3. The flags `-Inf` for `(Intercept)` and `Inf` for `b` indicate negative
+   and positive infinite coefficient limits, respectively.
+4. The flag `NA(UD)` for `a` indicates that there is no unique coefficient
+   limit: it can tend to either infinity or any finite value along
+   different likelihood-maximizing sequences.
+
+The annotations are for display: `coef()` returns ordinary numeric `NA`s,
+with their interpretation recorded in `coefficient_status`. See
+`?detect_separation` for all coefficient classifications.
 
 ## Detect infinite estimates
 
@@ -201,10 +213,10 @@ glm(y ~ a + b, data = data, family = binomial("log"), method = "detect_infinite_
 
 The output above provides much information:
 
-1. The output shows, that for the verification oft the separation the linear optimization solver **lpsolve** was used.  
+1. The linear optimization solver **lpsolve** was used.
 2. The line `Infinite estimates: FALSE` indicates that the MLE has only finite components (the MLE exists).
-3. The coefficients are all `0` which again indicates that the MLE has only finite components
-and therefore underlying optimization problem is bounded.
+3. All coefficient flags are `0`, confirming that the coefficients are
+   classified as finite.
 
 ---
 
