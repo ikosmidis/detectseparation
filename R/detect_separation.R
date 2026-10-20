@@ -119,7 +119,7 @@
 #' * The minimum is negative and the maximum is zero: the coefficient is
 #'   classified as negative infinity (`-Inf`).
 #' * The minimum is negative and the maximum is positive: there is no unique
-#'   coefficient limit; the flag is `NA` with status `"undetermined"`.
+#'   coefficient limit; the flag is `NA` with status `"indeterminate"`.
 #'
 #' Comparisons with zero use `tolerance` in
 #' [detect_separation_control()].
@@ -130,14 +130,14 @@
 #' for each of the model parameters under the following convention:
 #' `0` if the coefficient remains bounded along every likelihood-maximizing
 #' sequence, and `Inf` or `-Inf` if it diverges along every such sequence with
-#' that sign. `NA` denotes an undetermined limit, an aliased coefficient, or
+#' that sign. `NA` denotes an indeterminate limit, an aliased coefficient, or
 #' an unresolved numerical calculation; `coefficient_status` distinguishes
 #' these cases. A finite classification does not guarantee a unique coefficient
 #' value. For the `"log"` and `"cauchit"` links, distinct finite coefficient
 #' vectors can maximize the likelihood.
 #'
 #' An unavailable coordinate bound leaves that coefficient unresolved; it is
-#' distinct from an undetermined limit, where both LPs succeeded and established
+#' distinct from an indeterminate limit, where both LPs succeeded and established
 #' attainable signs of either kind. Other coefficient classifications and an
 #' established global decision are retained. Coordinate LP failures issue one
 #' warning identifying the affected coefficients and whether the minimum or
@@ -188,7 +188,7 @@
 #' [detect_infinite_estimates()] are `coefficients`, `coefficient_status`,
 #' the processed `x`, `y`, and `control`, and the LP diagnostics. The named
 #' character vector `coefficient_status` uses `"finite"`, `"positive_infinity"`,
-#' `"negative_infinity"`, `"undetermined"`, `"aliased"`, and `"unresolved"`.
+#' `"negative_infinity"`, `"indeterminate"`, `"aliased"`, and `"unresolved"`.
 #' When coordinate LPs are run, `coordinate_lp` contains their `ranges` and
 #' backend-specific `status` matrices; otherwise it is `NULL`. `lp_status`
 #' records the global LP status. In non-log models with
@@ -353,7 +353,7 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
         str <- "\n"
     } else {
         if (is.na(x$complete)) {
-            str <- "(type undetermined)\n"
+            str <- "(type indeterminate)\n"
         }
         else {
             str <- ifelse(isTRUE(x$complete), "(complete)\n", "(quasi-complete)\n")
@@ -367,18 +367,15 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
         display <- format(coefs, digits = digits, trim = TRUE)
 
         labels <- c(aliased = "NA(A)",
-                    undetermined = "NA(UD)",
+                    indeterminate = "NA(ID)",
                     unresolved = "NA(UR)")
         missing <- is.na(coefs)
         display[missing] <- unname(labels[x$coefficient_status[missing]])
 
         print(display, quote = FALSE, right = TRUE)
         cat("0: finite value, Inf: infinity, -Inf: -infinity, ",
-            "NA(A): aliased, NA(UD): undetermined, NA(UR): unresolved\n",
+            "NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved\n",
             sep = "")
-        ## cat("Existence of maximum likelihood estimates\n")
-        ## print(coefficients(x))
-        ## cat("0: finite value, Inf: infinity, -Inf: -infinity, NA: undetermined, aliased or unresolved\n")
     }
 }
 

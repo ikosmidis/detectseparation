@@ -152,18 +152,15 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         display <- format(coefs, digits = digits, trim = TRUE)
 
         labels <- c(aliased = "NA(A)",
-                    undetermined = "NA(UD)",
+                    indeterminate = "NA(ID)",
                     unresolved = "NA(UR)")
         missing <- is.na(coefs)
         display[missing] <- unname(labels[x$coefficient_status[missing]])
 
         print(display, quote = FALSE, right = TRUE)
         cat("0: finite value, Inf: infinity, -Inf: -infinity, ",
-            "NA(A): aliased, NA(UD): undetermined, NA(UR): unresolved\n",
+            "NA(A): aliased, NA(UD): indeterminate, NA(ID): unresolved\n",
             sep = "")
-        ## cat("Existence of maximum likelihood estimates\n")
-        ## print(coefficients(x))
-        ## cat("0: finite value, Inf: infinity, -Inf: -infinity, NA: undetermined, aliased or unresolved\n")
     }
 }
 
@@ -278,14 +275,14 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         finite <- which(resolved & !positive & !negative)
         pos_inf <- which(resolved & positive & !negative)
         neg_inf <- which(resolved & negative & !positive)
-        undetermined <- which(resolved & positive & negative)
+        indeterminate <- which(resolved & positive & negative)
         betas_all[estimable[finite]] <- 0
         betas_all[estimable[pos_inf]] <- Inf
         betas_all[estimable[neg_inf]] <- -Inf
         coefficient_status[estimable[finite]] <- "finite"
         coefficient_status[estimable[pos_inf]] <- "positive_infinity"
         coefficient_status[estimable[neg_inf]] <- "negative_infinity"
-        coefficient_status[estimable[undetermined]] <- "undetermined"
+        coefficient_status[estimable[indeterminate]] <- "indeterminate"
         if (is.na(out$outcome)) {
             # Any successfully established nonzero range certifies an improving
             # direction. A negative global decision needs every bound resolved.

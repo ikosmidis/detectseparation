@@ -4,7 +4,7 @@
 
 + Coefficient classifications now use coordinate-wise LPs when the
   global calculation does not establish finiteness. The methods return
-  `NA` for undetermined limits and unresolved calculations, with their
+  `NA` for indeterminate limits and unresolved calculations, with their
   interpretation explicitly recorded. This also distinguishes finite
   and infinite components in log-binomial models whose global LP is
   unbounded.
@@ -17,7 +17,7 @@
 
 + Documentation and README updates.
 
-+ `print()` methods now report `NA` for aliased, undetermined and
++ `print()` methods now report `NA` for aliased, indeterminate and
   unresolved coefficients.
 
 

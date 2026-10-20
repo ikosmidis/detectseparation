@@ -83,7 +83,7 @@ The common components returned by both \code{\link[=detect_separation]{detect_se
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} are \code{coefficients}, \code{coefficient_status},
 the processed \code{x}, \code{y}, and \code{control}, and the LP diagnostics. The named
 character vector \code{coefficient_status} uses \code{"finite"}, \code{"positive_infinity"},
-\code{"negative_infinity"}, \code{"undetermined"}, \code{"aliased"}, and \code{"unresolved"}.
+\code{"negative_infinity"}, \code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.
 When coordinate LPs are run, \code{coordinate_lp} contains their \code{ranges} and
 backend-specific \code{status} matrices; otherwise it is \code{NULL}. \code{lp_status}
 records the global LP status. In non-log models with
@@ -184,7 +184,7 @@ classified as positive infinity (\code{Inf}).
 \item The minimum is negative and the maximum is zero: the coefficient is
 classified as negative infinity (\code{-Inf}).
 \item The minimum is negative and the maximum is positive: there is no unique
-coefficient limit; the flag is \code{NA} with status \code{"undetermined"}.
+coefficient limit; the flag is \code{NA} with status \code{"indeterminate"}.
 }
 
 Comparisons with zero use \code{tolerance} in
@@ -196,14 +196,14 @@ The \code{\link[=coefficients]{coefficients()}} method extracts a vector of valu
 for each of the model parameters under the following convention:
 \code{0} if the coefficient remains bounded along every likelihood-maximizing
 sequence, and \code{Inf} or \code{-Inf} if it diverges along every such sequence with
-that sign. \code{NA} denotes an undetermined limit, an aliased coefficient, or
+that sign. \code{NA} denotes an indeterminate limit, an aliased coefficient, or
 an unresolved numerical calculation; \code{coefficient_status} distinguishes
 these cases. A finite classification does not guarantee a unique coefficient
 value. For the \code{"log"} and \code{"cauchit"} links, distinct finite coefficient
 vectors can maximize the likelihood.
 
 An unavailable coordinate bound leaves that coefficient unresolved; it is
-distinct from an undetermined limit, where both LPs succeeded and established
+distinct from an indeterminate limit, where both LPs succeeded and established
 attainable signs of either kind. Other coefficient classifications and an
 established global decision are retained. Coordinate LP failures issue one
 warning identifying the affected coefficients and whether the minimum or

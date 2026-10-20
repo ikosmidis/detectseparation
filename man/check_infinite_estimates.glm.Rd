@@ -41,7 +41,7 @@ from \code{control = glm.control(maxit = 1)}. Following the diagnostic
 approach of Lesaffre & Albert (1989), diverging ratios indicate loss
 of information associated with complete or quasi-complete separation.
 They do not determine the sign of an infinite coefficient limit or
-distinguish it from an undetermined coefficient limit. In particular,
+distinguish it from an indeterminate coefficient limit. In particular,
 a coefficient may remain finite along the fitting sequence while its
 standard-error ratios grow. For coefficient classifications in
 binomial-response GLMs, see \code{\link[=detect_separation]{detect_separation()}}.

@@ -71,7 +71,7 @@ coefficient vector gives valid fitted probabilities and positive likelihood.
 The function `detect_infinite_estimates()` uses this LP as an initial
 finiteness check. When finiteness is not established, bounded
 coordinate-wise LPs classify individual coefficients as finite, positive
-infinity, negative infinity, or undetermined. See `?detect_separation`
+infinity, negative infinity, or indeterminate. See `?detect_separation`
 for the details of these classifications.
 
 ```{r, echo = TRUE, eval = TRUE}

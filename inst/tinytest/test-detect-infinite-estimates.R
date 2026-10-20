@@ -48,7 +48,7 @@ for (method in c("detect_infinite_estimates", "detect_separation")) {
         fit_two <- glm(y ~ x, data = two, family = binomial(),
                        method = method, control = control)
         expect_equal(coef(fit_two), c("(Intercept)" = NA_real_, x = Inf))
-        expect_equal(unname(fit_two$coefficient_status), c("undetermined", "positive_infinity"))
+        expect_equal(unname(fit_two$coefficient_status), c("indeterminate", "positive_infinity"))
         expect_true(fit_two$outcome)
 
         fit_overlap <- glm(y ~ x, data = overlap, family = binomial(),
@@ -72,7 +72,7 @@ for (link in c("probit", "cloglog", "cauchit")) {
     fit_link <- glm(y ~ x, data = two, family = binomial(link),
                     method = "detect_infinite_estimates")
     expect_equal(coef(fit_link), c("(Intercept)" = NA_real_, x = Inf))
-    expect_equal(unname(fit_link$coefficient_status), c("undetermined", "positive_infinity"))
+    expect_equal(unname(fit_link$coefficient_status), c("indeterminate", "positive_infinity"))
 }
 
 ## Effective weights, grouped responses, and offsets preserve the cone signs.
@@ -117,7 +117,7 @@ expect_null(flat$coordinate_lp)
 log_all_failure <- glm(y ~ x, data = transform(two, y = 0), family = binomial("log"),
                         method = "detect_infinite_estimates")
 expect_equal(unname(coef(log_all_failure)), c(-Inf, NA_real_))
-expect_equal(unname(log_all_failure$coefficient_status), c("negative_infinity", "undetermined"))
+expect_equal(unname(log_all_failure$coefficient_status), c("negative_infinity", "indeterminate"))
 
 ## Aliasing and empty models keep their separate interpretation.
 weighted <- data.frame(y = c(0, 1, 1), x = c(0, 0, 1), w = c(1, 1, 0))
@@ -198,7 +198,7 @@ failed_global <- function(...) list(outcome = NA, beta = NULL, status = 1L)
 with_mock_lp("separator_ROI", failed_global, {
     recovered <- glm(y ~ x, data = two, family = binomial(), method = "detect_infinite_estimates")
     expect_true(recovered$outcome)
-    expect_equal(unname(recovered$coefficient_status), c("undetermined", "positive_infinity"))
+    expect_equal(unname(recovered$coefficient_status), c("indeterminate", "positive_infinity"))
     recovered_overlap <- glm(y ~ x, data = overlap, family = binomial(),
                              method = "detect_infinite_estimates")
     expect_false(recovered_overlap$outcome)

@@ -133,7 +133,7 @@ estimated asymptotic standard errors from each step are, then, divided
 to the corresponding ones from the first fit. Diverging ratios indicate
 loss of information associated with separation. They do not determine
 the sign of an infinite coefficient limit or distinguish it from an
-undetermined coefficient limit. The following code chunk applies this
+indeterminate coefficient limit. The following code chunk applies this
 process to `endo_glm`.
 
 ```{r, echo = TRUE, eval = TRUE}
@@ -142,7 +142,7 @@ plot(inf_check)
 ```
 
 The ratios grow for both `NV` and `NV:PI`, although only `NV` is classified
-as positive infinity; `NV:PI` has an undetermined coefficient limit.
+as positive infinity; `NV:PI` has an indeterminate coefficient limit.
 
 
 # References
