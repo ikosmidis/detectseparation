@@ -269,72 +269,112 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     }
 }
 
-# Directional minima and maxima over {d: A d >= 0, -1 <= d <= 1}.
-# These are ranges of directions, not intervals for coefficient estimates.
+# Ranges of a %*% d over {d: A d >= 0, -1 <= d <= 1}, with one
+# objective per row of a, in the column order of A. A vector specifies one
+# objective; NULL supplies the standard basis without allocating an identity
+# matrix. These are directional ranges, not intervals for estimates.
+# Nonzero objectives are divided by their maximum absolute entry for solving
+# and numerical checks. Ranges are returned on the supplied scale; scale
+# records the divisor so that classification can use normalized ranges.
 # Each backend supplies an optimality status, a primal solution, and its
 # objective. An NA range denotes a nonoptimal or numerically unusable solve;
 # status codes retain their backend-specific meanings (zero means optimal).
-.coordinate_ranges <- function(A, solve, tolerance, make_solver = NULL) {
+.linear_combination_ranges <- function(A, a, solve, tolerance, make_solver = NULL) {
     A <- as.matrix(A)
-    if (!is.numeric(A) || any(!is.finite(A))) {
+    if (!is.numeric(A) || is.complex(A) || any(!is.finite(A))) {
         stop("A must be a finite numeric matrix")
     }
     if (length(tolerance) != 1L || !is.finite(tolerance) || tolerance < 0) {
         stop("tolerance must be a finite nonnegative number")
     }
     q <- ncol(A)
-    labels <- list(colnames(A), c("lower", "upper"))
-    ranges <- matrix(NA_real_, q, 2L, dimnames = labels)
-    status <- matrix(NA_integer_, q, 2L, dimnames = labels)
-    if (q == 0L) {
-        return(list(ranges = ranges, status = status))
+    coordinates <- is.null(a)
+    if (coordinates) {
+        n <- q
+        objective_names <- colnames(A)
+        scale <- rep.int(1, n)
+    } else {
+        if (!is.numeric(a) || is.complex(a) || any(!is.finite(a)) ||
+            (!is.null(dim(a)) && length(dim(a)) != 2L)) {
+            stop("a must be a finite numeric vector or matrix")
+        }
+        a <- if (is.null(dim(a))) matrix(a, nrow = 1L) else as.matrix(a)
+        if (ncol(a) != q) {
+            stop("a must have one column per column of A")
+        }
+        n <- nrow(a)
+        objective_names <- rownames(a)
+        scale <- if (q == 0L) numeric(n) else
+            vapply(seq_len(n), function(j) max(abs(a[j, ])), numeric(1L))
+    }
+    names(scale) <- objective_names
+    labels <- list(objective_names, c("lower", "upper"))
+    ranges <- matrix(NA_real_, n, 2L, dimnames = labels)
+    status <- matrix(NA_integer_, n, 2L, dimnames = labels)
+    zero <- scale == 0
+    ranges[zero, ] <- 0
+    status[zero, ] <- 0L
+    if (n == 0L) {
+        return(list(ranges = ranges, status = status, scale = scale))
     }
     if (nrow(A) == 0L) {
-        ranges[, "lower"] <- -1
-        ranges[, "upper"] <- 1
+        # On the box alone, the extrema are +/- the objective's one-norm.
+        upper <- if (coordinates) rep.int(1, n) else rowSums(abs(a))
+        upper[!is.finite(upper)] <- NA_real_
+        ranges[, "lower"] <- -upper
+        ranges[, "upper"] <- upper
         status[] <- 0L
-        return(list(ranges = ranges, status = status))
-    }
-    # Construct reusable solver objects only after validation and empty cases.
-    if (!is.null(make_solver)) {
-        solve <- make_solver(A)
-    }
-    # Check primal feasibility with row-relative residual tolerances.
-    margin_tolerance <- tolerance * pmax(1, rowSums(abs(A)))
-    for (j in seq_len(q)) {
-        objective <- numeric(q)
-        objective[j] <- 1
-        for (k in seq_len(2L)) {
-            result <- solve(objective, maximum = k == 2L)
-            status[j, k] <- result$status
-            if (!isTRUE(result$status == 0L)) {
-                next
+    } else if (any(!zero)) {
+        # Construct reusable solver objects only after validation and empty cases.
+        if (!is.null(make_solver)) {
+            solve <- make_solver(A)
+        }
+        # Check primal feasibility with row-relative residual tolerances.
+        margin_tolerance <- tolerance * pmax(1, rowSums(abs(A)))
+        for (j in which(!zero)) {
+            if (coordinates) {
+                objective <- numeric(q)
+                objective[j] <- 1
+            } else {
+                objective <- a[j, ] / scale[j]
             }
-            d <- result$solution
-            value <- result$objective
-            if (length(d) != q || any(!is.finite(d)) ||
-                length(value) != 1L || !is.finite(value)) {
-                next
+            for (k in seq_len(2L)) {
+                result <- solve(objective, maximum = k == 2L)
+                status[j, k] <- result$status
+                if (!isTRUE(result$status == 0L)) {
+                    next
+                }
+                d <- result$solution
+                value <- result$objective
+                if (length(d) != q || any(!is.finite(d)) ||
+                    length(value) != 1L || !is.finite(value)) {
+                    next
+                }
+                directional_value <- sum(objective * d)
+                if (any(abs(d) > 1 + tolerance) ||
+                    any(drop(A %*% d) < -margin_tolerance) ||
+                    abs(value - directional_value) >
+                    tolerance * max(1, abs(value), abs(directional_value))) {
+                    next
+                }
+                # Zero is feasible, so minima cannot be positive and maxima cannot
+                # be negative, apart from the allowed numerical residual.
+                if ((k == 1L && value > tolerance) ||
+                    (k == 2L && value < -tolerance)) {
+                    next
+                }
+                value <- value * scale[j]
+                if (is.finite(value)) {
+                    ranges[j, k] <- value
+                }
             }
-            if (any(abs(d) > 1 + tolerance) ||
-                any(drop(A %*% d) < -margin_tolerance) ||
-                abs(value - d[j]) > tolerance * max(1, abs(value), abs(d[j]))) {
-                next
-            }
-            # Zero is feasible, so minima cannot be positive and maxima cannot
-            # be negative, apart from the allowed numerical residual.
-            if ((k == 1L && value > tolerance) ||
-                (k == 2L && value < -tolerance)) {
-                next
-            }
-            ranges[j, k] <- value
         }
     }
     failed <- which(is.na(ranges), arr.ind = TRUE)
     if (nrow(failed) > 0L) {
-        coefficient_names <- colnames(A)
-        if (is.null(coefficient_names)) {
-            coefficient_names <- paste("coefficient", seq_len(q))
+        if (is.null(objective_names)) {
+            objective_names <- paste(if (coordinates) "coefficient" else "linear combination",
+                                     seq_len(n))
         }
         details <- vapply(seq_len(nrow(failed)), function(i) {
             j <- failed[i, 1L]
@@ -344,19 +384,21 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
             } else {
                 paste("solver status", status[j, k])
             }
-            paste0(coefficient_names[j], " (", c("minimum", "maximum")[k],
+            paste0(objective_names[j], " (", c("minimum", "maximum")[k],
                    ": ", reason, ")")
         }, character(1L))
-        warning("Coordinate LP calculations failed for: ",
+        warning(if (coordinates) "Coordinate LP calculations failed for: " else
+                "Linear combination LP calculations failed for: ",
                 paste(details, collapse = "; "),
-                ". The affected coefficient classifications are unresolved.",
+                if (coordinates) ". The affected coefficient classifications are unresolved." else
+                ". The affected linear combination classifications are unresolved.",
                 call. = FALSE)
     }
-    list(ranges = ranges, status = status)
+    list(ranges = ranges, status = status, scale = scale)
 }
 
-coordinate_ranges_ROI <- function(A, solver = "lpsolve", tolerance = 1e-04,
-                                  solver_control = list()) {
+linear_combination_ranges_ROI <- function(A, a, solver = "lpsolve", tolerance = 1e-04,
+                                         solver_control = list()) {
     make_solver <- function(A) {
         q <- ncol(A)
         constraints <- ROI::L_constraint(A, rep.int(">=", nrow(A)),
@@ -375,11 +417,12 @@ coordinate_ranges_ROI <- function(A, solver = "lpsolve", tolerance = 1e-04,
                  objective = ROI::solution(result, "objval"))
         }
     }
-    .coordinate_ranges(A, solve = NULL, tolerance = tolerance, make_solver = make_solver)
+    .linear_combination_ranges(A, a = a, solve = NULL, tolerance = tolerance,
+                               make_solver = make_solver)
 }
 
-coordinate_ranges_lpSolveAPI <- function(A, tolerance = 1e-04,
-                                         solver_control = list()) {
+linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
+                                                solver_control = list()) {
     make_solver <- function(A) {
         q <- ncol(A)
         lp <- lpSolveAPI::make.lp(nrow(A), q)
@@ -407,7 +450,22 @@ coordinate_ranges_lpSolveAPI <- function(A, tolerance = 1e-04,
                  objective = lpSolveAPI::get.objective(lp))
         }
     }
-    .coordinate_ranges(A, solve = NULL, tolerance = tolerance, make_solver = make_solver)
+    .linear_combination_ranges(A, a = a, solve = NULL, tolerance = tolerance,
+                               make_solver = make_solver)
+}
+
+.coordinate_ranges <- function(A, implementation = c("ROI", "lpSolveAPI"),
+                                solver = "lpsolve", tolerance = 1e-04,
+                                solver_control = list()) {
+    implementation <- match.arg(implementation)
+    out <- if (implementation == "ROI") {
+        linear_combination_ranges_ROI(A, a = NULL, solver = solver,
+                                       tolerance = tolerance, solver_control = solver_control)
+    } else {
+        linear_combination_ranges_lpSolveAPI(A, a = NULL, tolerance = tolerance,
+                                              solver_control = solver_control)
+    }
+    out[c("ranges", "status")]
 }
 
 separation_type_ROI <- function(x, y,

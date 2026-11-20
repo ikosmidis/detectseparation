@@ -23,4 +23,4 @@ Suggests:
     knitr, rmarkdown, covr, brglm2, AER, tinytest,
     ROI.plugin.ecos, ROI.plugin.glpk, ROI.plugin.alabama, ROI.plugin.neos
 VignetteBuilder: knitr
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.1

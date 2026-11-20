@@ -260,13 +260,10 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         betas_all[estimable] <- 0
         coefficient_status[estimable] <- "finite"
     } else {
-        coordinate_lp <- if (log_link || control$implementation == "ROI") {
-            coordinate_ranges_ROI(A, solver = control$solver,
-                                  tolerance = control$tolerance,
-                                  solver_control = control$solver_control)
-        } else {
-            coordinate_ranges_lpSolveAPI(A, tolerance = control$tolerance)
-        }
+        coordinate_lp <- .coordinate_ranges(A,
+            implementation = if (log_link) "ROI" else control$implementation,
+            solver = control$solver, tolerance = control$tolerance,
+            solver_control = control$solver_control)
         ranges <- coordinate_lp$ranges
         valid <- is.finite(ranges) & !is.na(coordinate_lp$status) & coordinate_lp$status == 0L
         resolved <- rowSums(valid) == 2L

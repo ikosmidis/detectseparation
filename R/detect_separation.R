@@ -128,9 +128,9 @@
 #'
 #' The [coefficients()] method extracts a vector of values
 #' for each of the model parameters under the following convention:
-#' `0` if the coefficient remains bounded along every likelihood-maximizing
-#' sequence, and `Inf` or `-Inf` if it diverges along every such sequence with
-#' that sign. `NA` denotes an indeterminate limit, an aliased coefficient, or
+#' `0` for a finite classification, and `Inf` or `-Inf` if the coefficient
+#' diverges along every likelihood-maximizing sequence with that sign.
+#' `NA` denotes an indeterminate limit, an aliased coefficient, or
 #' an unresolved numerical calculation; `coefficient_status` distinguishes
 #' these cases. A finite classification does not guarantee a unique coefficient
 #' value. For the `"log"` and `"cauchit"` links, distinct finite coefficient

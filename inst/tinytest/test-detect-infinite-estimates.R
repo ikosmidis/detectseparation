@@ -154,13 +154,13 @@ with_mock_lp <- function(name, value, code, package = "detectseparation") {
 
 ## No coordinate solves after overlap, or in the lpSolveAPI test-only mode.
 unexpected <- function(...) stop("unexpected coordinate LP")
-with_mock_lp("coordinate_ranges_ROI", unexpected, {
+with_mock_lp(".coordinate_ranges", unexpected, {
     fit_shortcut <- glm(y ~ x, data = overlap, family = binomial(),
                         method = "detect_infinite_estimates")
     expect_false(fit_shortcut$outcome)
     expect_equal(unname(coef(fit_shortcut)), c(0, 0))
 })
-with_mock_lp("coordinate_ranges_lpSolveAPI", unexpected, {
+with_mock_lp(".coordinate_ranges", unexpected, {
     for (linear_program in c("primal", "dual")) {
         fit_test <- glm(y ~ x, data = two, family = binomial(),
                        method = "detect_infinite_estimates", implementation = "lpSolveAPI",
@@ -172,16 +172,23 @@ with_mock_lp("coordinate_ranges_lpSolveAPI", unexpected, {
     }
 })
 
+## Log-binomial classification uses ROI even when lpSolveAPI is selected.
+with_mock_lp("linear_combination_ranges_lpSolveAPI", unexpected, {
+    log_api <- update(log_inf, implementation = "lpSolveAPI")
+    expect_equal(coef(log_api), coef(log_inf))
+    expect_equal(log_api$coordinate_lp, log_inf$coordinate_lp)
+})
+
 ## A coordinate warning leaves successful classifications and separation intact.
 partial_lp <- function(A, ...) {
-    detectseparation:::.coordinate_ranges(A, function(objective, maximum) {
+    detectseparation:::.linear_combination_ranges(A, a = NULL, solve = function(objective, maximum) {
         if (objective[1L] == 1 && !maximum) return(list(status = 2L))
         d <- numeric(ncol(A))
         if (objective[2L] == 1 && maximum) d[2L] <- 1
         list(status = 0L, solution = d, objective = sum(objective * d))
     }, tolerance = 1e-04)
 }
-with_mock_lp("coordinate_ranges_ROI", partial_lp, {
+with_mock_lp("linear_combination_ranges_ROI", partial_lp, {
     for (method in c("detect_infinite_estimates", "detect_separation")) {
         expect_warning(partial_fit <- glm(y ~ x, data = two, family = binomial(),
                                          method = method),
@@ -205,11 +212,11 @@ with_mock_lp("separator_ROI", failed_global, {
     expect_equal(unname(coef(recovered_overlap)), c(0, 0))
 })
 failed_coordinates <- function(A, ...) {
-    detectseparation:::.coordinate_ranges(A, function(...) list(status = 2L),
-                                          tolerance = 1e-04)
+    detectseparation:::.linear_combination_ranges(A, a = NULL,
+        solve = function(...) list(status = 2L), tolerance = 1e-04)
 }
 with_mock_lp("separator_ROI", failed_global, {
-    with_mock_lp("coordinate_ranges_ROI", failed_coordinates, {
+    with_mock_lp("linear_combination_ranges_ROI", failed_coordinates, {
         expect_warning(failed_fit <- glm(y ~ x, data = two, family = binomial(),
                                         method = "detect_infinite_estimates"),
                        pattern = "affected coefficient classifications are unresolved")
@@ -219,11 +226,11 @@ with_mock_lp("separator_ROI", failed_global, {
     })
 })
 unusable_coordinates <- function(A, ...) {
-    detectseparation:::.coordinate_ranges(A, function(...) {
+    detectseparation:::.linear_combination_ranges(A, a = NULL, solve = function(...) {
         list(status = 0L, solution = rep(NA_real_, ncol(A)), objective = NA_real_)
     }, tolerance = 1e-04)
 }
-with_mock_lp("coordinate_ranges_ROI", unusable_coordinates, {
+with_mock_lp("linear_combination_ranges_ROI", unusable_coordinates, {
     expect_warning(unusable_fit <- glm(y ~ x, data = two, family = binomial(),
                                       method = "detect_infinite_estimates"),
                    pattern = "solution failed numerical checks")

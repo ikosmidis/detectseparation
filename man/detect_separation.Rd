@@ -194,9 +194,9 @@ coefficient vector gives valid fitted probabilities and positive likelihood.
 
 The \code{\link[=coefficients]{coefficients()}} method extracts a vector of values
 for each of the model parameters under the following convention:
-\code{0} if the coefficient remains bounded along every likelihood-maximizing
-sequence, and \code{Inf} or \code{-Inf} if it diverges along every such sequence with
-that sign. \code{NA} denotes an indeterminate limit, an aliased coefficient, or
+\code{0} for a finite classification, and \code{Inf} or \code{-Inf} if the coefficient
+diverges along every likelihood-maximizing sequence with that sign.
+\code{NA} denotes an indeterminate limit, an aliased coefficient, or
 an unresolved numerical calculation; \code{coefficient_status} distinguishes
 these cases. A finite classification does not guarantee a unique coefficient
 value. For the \code{"log"} and \code{"cauchit"} links, distinct finite coefficient
