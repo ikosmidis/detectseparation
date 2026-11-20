@@ -264,29 +264,18 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
             implementation = if (log_link) "ROI" else control$implementation,
             solver = control$solver, tolerance = control$tolerance,
             solver_control = control$solver_control)
-        ranges <- coordinate_lp$ranges
-        valid <- is.finite(ranges) & !is.na(coordinate_lp$status) & coordinate_lp$status == 0L
-        resolved <- rowSums(valid) == 2L
-        positive <- ranges[, "upper"] > control$tolerance
-        negative <- ranges[, "lower"] < -control$tolerance
-        finite <- which(resolved & !positive & !negative)
-        pos_inf <- which(resolved & positive & !negative)
-        neg_inf <- which(resolved & negative & !positive)
-        indeterminate <- which(resolved & positive & negative)
-        betas_all[estimable[finite]] <- 0
-        betas_all[estimable[pos_inf]] <- Inf
-        betas_all[estimable[neg_inf]] <- -Inf
-        coefficient_status[estimable[finite]] <- "finite"
-        coefficient_status[estimable[pos_inf]] <- "positive_infinity"
-        coefficient_status[estimable[neg_inf]] <- "negative_infinity"
-        coefficient_status[estimable[indeterminate]] <- "indeterminate"
+        classified <- .classify_lp_ranges(coordinate_lp, tolerance = control$tolerance)
+        betas_all[estimable] <- classified$flags
+        coefficient_status[estimable] <- classified$classification
         if (is.na(out$outcome)) {
             # Any successfully established nonzero range certifies an improving
             # direction. A negative global decision needs every bound resolved.
-            if (any(valid[, "upper"] & positive, na.rm = TRUE) ||
-                any(valid[, "lower"] & negative, na.rm = TRUE)) {
+            ranges <- coordinate_lp$ranges
+            valid <- is.finite(ranges) & !is.na(coordinate_lp$status) & coordinate_lp$status == 0L
+            if (any(valid[, "upper"] & ranges[, "upper"] > control$tolerance, na.rm = TRUE) ||
+                any(valid[, "lower"] & ranges[, "lower"] < -control$tolerance, na.rm = TRUE)) {
                 out$outcome <- TRUE
-            } else if (all(resolved)) {
+            } else if (all(classified$classification == "finite")) {
                 out$outcome <- FALSE
             }
         }

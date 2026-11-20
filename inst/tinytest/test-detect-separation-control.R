@@ -15,3 +15,21 @@ expect_equal(out1$solver, "alabama")
 expect_equal(out1$purpose, "find")
 expect_equal(out1$tolerance, 1e-07)
 expect_equal(out1$implementation, "lpSolveAPI")
+
+## Tolerance is validated at the public control interface.
+for (bad in list(NA_real_, NaN, -1, Inf, -Inf, numeric(), c(1, 2),
+                 NULL, "0", TRUE, 1i, list(0))) {
+    expect_error(detect_separation_control(tolerance = bad),
+                 "tolerance must be a finite nonnegative number")
+}
+for (value in list(0, 1L, 1e-12)) {
+    expect_equal(detect_separation_control(tolerance = value)$tolerance, value)
+}
+
+## Invalid controls are also rejected through glm(), including for overlap
+## where the global check would otherwise skip the coordinate calculations.
+for (method in c("detect_separation", "detect_infinite_estimates")) {
+    expect_error(glm(c(0, 1) ~ 1, family = binomial(), method = method,
+                     tolerance = NA_real_),
+                 "tolerance must be a finite nonnegative number")
+}

@@ -86,15 +86,6 @@ for (backend in backends) {
     expect_silent(backend(cases$no_coordinates$A))
 }
 
-## Strict input checks in both backends.
-for (bad in list(matrix(NA_real_, 1L, 1L), matrix(Inf, 1L, 1L), matrix("x", 1L, 1L))) {
-    expect_error(coordinate_ranges(bad), "finite numeric matrix")
-    expect_error(coordinate_ranges(bad, implementation = "lpSolveAPI"), "finite numeric matrix")
-}
-for (bad in list(NA_real_, -1, Inf, c(1, 2))) {
-    expect_error(coordinate_ranges(diag(2), tolerance = bad), "finite nonnegative number")
-    expect_error(coordinate_ranges(diag(2), implementation = "lpSolveAPI", tolerance = bad), "finite nonnegative number")
-}
 expect_error(cone(X_two, 1), "initialized binomial response")
 expect_error(cone(X_two, c(-1, 1)), "initialized binomial response")
 

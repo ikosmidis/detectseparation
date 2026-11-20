@@ -47,7 +47,7 @@ separation or also \code{"find"} (default) which parameters are
 infinite? Only relevant for non-log models with
 \code{implementation = "lpSolveAPI"}.}
 
-\item{tolerance}{nonnegative numerical threshold for global margin
+\item{tolerance}{finite nonnegative numerical threshold for global margin
 objectives and coordinate ranges, also used to check primal residuals.
 Default is \code{1e-04}. Solver accuracy is controlled separately through
 \code{solver_control}.}

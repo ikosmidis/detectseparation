@@ -279,14 +279,9 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
 # Each backend supplies an optimality status, a primal solution, and its
 # objective. An NA range denotes a nonoptimal or numerically unusable solve;
 # status codes retain their backend-specific meanings (zero means optimal).
+# Callers supply finite real inputs and a validated tolerance.
 .linear_combination_ranges <- function(A, a, solve, tolerance, make_solver = NULL) {
     A <- as.matrix(A)
-    if (!is.numeric(A) || is.complex(A) || any(!is.finite(A))) {
-        stop("A must be a finite numeric matrix")
-    }
-    if (length(tolerance) != 1L || !is.finite(tolerance) || tolerance < 0) {
-        stop("tolerance must be a finite nonnegative number")
-    }
     q <- ncol(A)
     coordinates <- is.null(a)
     if (coordinates) {
@@ -294,10 +289,6 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
         objective_names <- colnames(A)
         scale <- rep.int(1, n)
     } else {
-        if (!is.numeric(a) || is.complex(a) || any(!is.finite(a)) ||
-            (!is.null(dim(a)) && length(dim(a)) != 2L)) {
-            stop("a must be a finite numeric vector or matrix")
-        }
         a <- if (is.null(dim(a))) matrix(a, nrow = 1L) else as.matrix(a)
         if (ncol(a) != q) {
             stop("a must have one column per column of A")
@@ -325,7 +316,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
         ranges[, "upper"] <- upper
         status[] <- 0L
     } else if (any(!zero)) {
-        # Construct reusable solver objects only after validation and empty cases.
+        # Construct reusable solver objects only after handling empty cases.
         if (!is.null(make_solver)) {
             solve <- make_solver(A)
         }
@@ -466,6 +457,50 @@ linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
                                               solver_control = solver_control)
     }
     out[c("ranges", "status")]
+}
+
+# Convert successful directional ranges to flags and classifications. Missing
+# scales denote coordinate objectives, whose scales are one. Dividing by the
+# objective scales makes comparisons with tolerance invariant to positive
+# rescaling. Zero objectives have exact zero bounds and need no division.
+# Aliasing is handled before this calculation; numerical failures remain
+# unresolved, rather than being interpreted as indeterminate limits.
+# The LP workhorses supply the ranges, statuses, and objective scales.
+.classify_lp_ranges <- function(lp, tolerance = 1e-04) {
+    ranges <- lp$ranges
+    status <- lp$status
+    n <- nrow(ranges)
+    scale <- lp$scale
+    if (is.null(scale)) {
+        scale <- rep.int(1, n)
+    }
+    divisor <- scale
+    divisor[scale == 0] <- 1
+    ranges <- ranges / divisor
+    valid <- is.finite(ranges) & !is.na(status) & status == 0L &
+        (scale > 0 | ranges == 0)
+    # Zero is feasible, so a minimum above tolerance or a maximum below
+    # minus tolerance cannot be used as evidence for a classification.
+    valid[, "lower"] <- valid[, "lower"] & ranges[, "lower"] <= tolerance
+    valid[, "upper"] <- valid[, "upper"] & ranges[, "upper"] >= -tolerance
+    resolved <- rowSums(valid) == 2L
+    positive <- ranges[, "upper"] > tolerance
+    negative <- ranges[, "lower"] < -tolerance
+    finite <- which(resolved & !positive & !negative)
+    pos_inf <- which(resolved & positive & !negative)
+    neg_inf <- which(resolved & negative & !positive)
+    indeterminate <- which(resolved & positive & negative)
+    flags <- rep(NA_real_, n)
+    classification <- rep("unresolved", n)
+    flags[finite] <- 0
+    flags[pos_inf] <- Inf
+    flags[neg_inf] <- -Inf
+    classification[finite] <- "finite"
+    classification[pos_inf] <- "positive_infinity"
+    classification[neg_inf] <- "negative_infinity"
+    classification[indeterminate] <- "indeterminate"
+    names(flags) <- names(classification) <- rownames(ranges)
+    list(flags = flags, classification = classification)
 }
 
 separation_type_ROI <- function(x, y,

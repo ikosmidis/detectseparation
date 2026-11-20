@@ -388,7 +388,7 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #' @aliases detectSeparationControl
 #' @param implementation should the implementation using `ROI` or the
 #'     implementation using `lpSolveAPI` be used? Default is `ROI`.
-#' @param tolerance nonnegative numerical threshold for global margin
+#' @param tolerance finite nonnegative numerical threshold for global margin
 #'     objectives and coordinate ranges, also used to check primal residuals.
 #'     Default is `1e-04`. Solver accuracy is controlled separately through
 #'     `solver_control`.
@@ -452,6 +452,10 @@ detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
     implementation <- match.arg(implementation)
     purpose <- match.arg(purpose)
     linear_program <- match.arg(linear_program)
+    if (!is.numeric(tolerance) || is.complex(tolerance) || length(tolerance) != 1L ||
+        !is.finite(tolerance) || tolerance < 0) {
+        stop("tolerance must be a finite nonnegative number")
+    }
     check_ROI_solver(solver)
     list(linear_program = linear_program,
          solver = solver,

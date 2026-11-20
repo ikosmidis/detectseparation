@@ -202,6 +202,14 @@ with_mock_lp("linear_combination_ranges_ROI", partial_lp, {
 
 ## A failed global LP can be resolved by coordinate evidence, not by its status.
 failed_global <- function(...) list(outcome = NA, beta = NULL, status = 1L)
+upper_bounds_only <- function(A, ...) {
+    detectseparation:::.linear_combination_ranges(A, a = NULL, solve = function(objective, maximum) {
+        if (!maximum) return(list(status = 2L))
+        d <- numeric(ncol(A))
+        if (objective[2L] == 1) d[2L] <- 1
+        list(status = 0L, solution = d, objective = sum(objective * d))
+    }, tolerance = 1e-04)
+}
 with_mock_lp("separator_ROI", failed_global, {
     recovered <- glm(y ~ x, data = two, family = binomial(), method = "detect_infinite_estimates")
     expect_true(recovered$outcome)
@@ -210,6 +218,16 @@ with_mock_lp("separator_ROI", failed_global, {
                              method = "detect_infinite_estimates")
     expect_false(recovered_overlap$outcome)
     expect_equal(unname(coef(recovered_overlap)), c(0, 0))
+    ## One usable nonzero bound can establish separation even when neither
+    ## coefficient has two usable bounds for a coefficient classification.
+    with_mock_lp("linear_combination_ranges_ROI", upper_bounds_only, {
+        expect_warning(partial_recovery <- glm(y ~ x, data = two, family = binomial(),
+                                              method = "detect_infinite_estimates"),
+                       pattern = "minimum: solver status 2")
+        expect_true(partial_recovery$outcome)
+        expect_true(all(is.na(coef(partial_recovery))))
+        expect_equal(unname(partial_recovery$coefficient_status), c("unresolved", "unresolved"))
+    })
 })
 failed_coordinates <- function(A, ...) {
     detectseparation:::.linear_combination_ranges(A, a = NULL,
