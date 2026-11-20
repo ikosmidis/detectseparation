@@ -41,12 +41,12 @@ separator_ROI <- function(x, y,
                           tolerance = 1e-03,
                           solver_control = list(),
                           ...) {
-    # The model here is based on Konis (2007), chapter 4. In particular
-    # sections 4.2, 4.4.3 and 4.4.4
-    #
-    # build the ROI model
-    # transform the model matrix so that all constraints are >=
-    # that should also work with doubles
+    ## The model here is based on Konis (2007), chapter 4. In particular
+    ## sections 4.2, 4.4.3 and 4.4.4
+    ##
+    ## build the ROI model
+    ## transform the model matrix so that all constraints are >=
+    ## that should also work with doubles
     y[y == 0] <- -1
     X_bar <- x * y
     m <- ncol(X_bar)
@@ -56,23 +56,23 @@ separator_ROI <- function(x, y,
                            lb = rep.int(-1, m),
                            ui = seq_len(m),
                            ub = rep.int(1, m))
-    # max t(rep.int(1, n)) %*% X_bar %*% beta = colSums(X_bar) %*% beta
-    # subject to X_bar >= 0
-    # beta between -1 and 1
+    ## max t(rep.int(1, n)) %*% X_bar %*% beta = colSums(X_bar) %*% beta
+    ## subject to X_bar >= 0
+    ## beta between -1 and 1
     opt_model <- ROI::OP(objective = colSums(X_bar),
                          constraints = constraints,
                          types = rep.int("C", m),
                          bounds = bounds,
                          maximum = TRUE)
 
-    # if the LP is unbounded, seperation exists. Otherwise an optiomal solution
-    # with obj. value 0 exists.
+    ## if the LP is unbounded, seperation exists. Otherwise an optiomal solution
+    ## with obj. value 0 exists.
     result <- ROI::ROI_solve(opt_model, solver = solver, control = solver_control)
-    # compare to 0 zero with tolerance
+    ## compare to 0 zero with tolerance
     sol <- ROI::solution(result, "primal")
     names(sol) <- colnames(x)
     has_separation <- any(abs(sol) > tolerance, na.rm = TRUE)
-    # an optimal solution should always exist
+    ## an optimal solution should always exist
     if (!isTRUE(ROI::solution(result, "status_code") == 0L)) {
         has_separation <- NA
     }
@@ -81,18 +81,18 @@ separator_ROI <- function(x, y,
          status = ROI::solution(result, "status_code"))
 }
 
-# detect infinite estimates log binomial (dielb)
+## detect infinite estimates log binomial (dielb)
 dielb_ROI <- function(x, y,
                       solver = "lpsolve",
                       tolerance = 1e-03,
                       solver_control = list(),
                       ...) {
-    # Use linear program from
-    #
-    # Schwendinger, F., Grün, B. & Hornik, K. A comparison of
-    # optimization solvers for log binomial regression including
-    # conic programming. Comput Stat 36, 1721–1754
-    # (2021). https://doi.org/10.1007/s00180-021-01084-5
+    ## Use linear program from
+    ##
+    ## Schwendinger, F., Grün, B. & Hornik, K. A comparison of
+    ## optimization solvers for log binomial regression including
+    ## conic programming. Comput Stat 36, 1721–1754
+    ## (2021). https://doi.org/10.1007/s00180-021-01084-5
 
     direction <- ifelse(y == 0, ROI::leq(1), ROI::eq(1))
     op <- ROI::OP(objective = -colSums(x), maximum = TRUE,
@@ -108,8 +108,8 @@ dielb_ROI <- function(x, y,
     sol <- ROI::solution(result)
     names(sol) <- colnames(x)
     status <- ROI::solution(result, "status_code")
-    # A nonoptimal status need not mean unboundedness. Other statuses leave
-    # the global decision unresolved; coordinate LPs can still supply evidence.
+    ## A nonoptimal status need not mean unboundedness. Other statuses leave
+    ## the global decision unresolved; coordinate LPs can still supply evidence.
     symbol <- as.character(result$status$msg$symbol)
     unbounded <- length(symbol) == 1L &&
         symbol %in% c("LPS_UNBOUNDED", "GLP_UNBND", "ECOS_DINF")
@@ -123,8 +123,8 @@ dielb_ROI <- function(x, y,
          status = status)
 }
 
-#  Port of the separator function from the safeBinaryRegression
-#  (version 0.1-3) R package (see safeBinaryRegression/R/separator.R)
+##  Port of the separator function from the safeBinaryRegression
+##  (version 0.1-3) R package (see safeBinaryRegression/R/separator.R)
 separator_lpSolveAPI <- function(x, y,
                                  linear_program = c("primal", "dual"),
                                  purpose = c("test", "find"),
@@ -220,8 +220,8 @@ separator_lpSolveAPI <- function(x, y,
         for (j in p_seq) {
             status <- lpSolveAPI::set.column(lp, n+j, -1.0, j)
         }
-        # IK, 12 April 2017: p_seq instead 1:n below;
-        # safeBinaryRegression:::separator (version 0.1-3) has 1:n
+        ## IK, 12 April 2017: p_seq instead 1:n below;
+        ## safeBinaryRegression:::separator (version 0.1-3) has 1:n
         for (j in p_seq) {
             status <- lpSolveAPI::set.column(lp, n+p+j, 1.0, j)
         }
@@ -252,9 +252,9 @@ separator_lpSolveAPI <- function(x, y,
     ans
 }
 
-# Cone constraints for initialized responses, after removing zero weights.
-# Mixed responses contribute both signs of a row. For the log link, success
-# predictors must remain constant and failure predictors must not increase.
+## Cone constraints for initialized responses, after removing zero weights.
+## Mixed responses contribute both signs of a row. For the log link, success
+## predictors must remain constant and failure predictors must not increase.
 binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     x <- as.matrix(x)
     if (length(y) != nrow(x) || any(!is.finite(y)) || any(y < 0 | y > 1)) {
@@ -269,17 +269,17 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     }
 }
 
-# Ranges of a %*% d over {d: A d >= 0, -1 <= d <= 1}, with one
-# objective per row of a, in the column order of A. A vector specifies one
-# objective; NULL supplies the standard basis without allocating an identity
-# matrix. These are directional ranges, not intervals for estimates.
-# Nonzero objectives are divided by their maximum absolute entry for solving
-# and numerical checks. Ranges are returned on the supplied scale; scale
-# records the divisor so that classification can use normalized ranges.
-# Each backend supplies an optimality status, a primal solution, and its
-# objective. An NA range denotes a nonoptimal or numerically unusable solve;
-# status codes retain their backend-specific meanings (zero means optimal).
-# Callers supply finite real inputs and a validated tolerance.
+## Ranges of a %*% d over {d: A d >= 0, -1 <= d <= 1}, with one
+## objective per row of the matrix a, in the column order of A.
+## NULL supplies the standard basis without allocating an identity
+## matrix. These are directional ranges, not intervals for estimates.
+## Nonzero objectives are divided by their maximum absolute entry for solving
+## and numerical checks. Ranges are returned on the supplied scale; scale
+## records the divisor so that classification can use normalized ranges.
+## Each backend supplies an optimality status, a primal solution, and its
+## objective. An NA range denotes a nonoptimal or numerically unusable solve;
+## status codes retain their backend-specific meanings (zero means optimal).
+## Callers supply finite real inputs and a validated tolerance.
 .linear_combination_ranges <- function(A, a, solve, tolerance, make_solver = NULL) {
     A <- as.matrix(A)
     q <- ncol(A)
@@ -289,7 +289,6 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
         objective_names <- colnames(A)
         scale <- rep.int(1, n)
     } else {
-        a <- if (is.null(dim(a))) matrix(a, nrow = 1L) else as.matrix(a)
         if (ncol(a) != q) {
             stop("a must have one column per column of A")
         }
@@ -309,18 +308,18 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
         return(list(ranges = ranges, status = status, scale = scale))
     }
     if (nrow(A) == 0L) {
-        # On the box alone, the extrema are +/- the objective's one-norm.
+        ## On the box alone, the extrema are +/- the objective's one-norm.
         upper <- if (coordinates) rep.int(1, n) else rowSums(abs(a))
-        upper[!is.finite(upper)] <- NA_real_
+        upper[!is.finite(upper)] <- NA_real_ç∂
         ranges[, "lower"] <- -upper
         ranges[, "upper"] <- upper
         status[] <- 0L
     } else if (any(!zero)) {
-        # Construct reusable solver objects only after handling empty cases.
+        ## Construct reusable solver objects only after handling empty cases.
         if (!is.null(make_solver)) {
             solve <- make_solver(A)
         }
-        # Check primal feasibility with row-relative residual tolerances.
+        ## Margin tolerance will be -margin tolerance instead of zero
         margin_tolerance <- tolerance * pmax(1, rowSums(abs(A)))
         for (j in which(!zero)) {
             if (coordinates) {
