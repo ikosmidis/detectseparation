@@ -84,8 +84,8 @@ The common components returned by both \code{\link[=detect_separation]{detect_se
 the processed \code{x}, \code{y}, and \code{control}, and the LP diagnostics. The named
 character vector \code{coefficient_status} uses \code{"finite"}, \code{"positive_infinity"},
 \code{"negative_infinity"}, \code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.
-When coordinate LPs are run, \code{coordinate_lp} contains their \code{ranges} and
-backend-specific \code{status} matrices; otherwise it is \code{NULL}. \code{lp_status}
+When coefficient-wise LPs are run, \code{coordinate_lp} contains their \code{ranges}
+and backend-specific \code{status} matrices; otherwise it is \code{NULL}. \code{lp_status}
 records the global LP status. In non-log models with
 \code{implementation = "lpSolveAPI"} and \code{purpose = "test"}, no coefficient
 classifications are returned. Empty models also return no classifications.
@@ -140,7 +140,7 @@ estimates has infinite components.
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} method. Separation
 detection, as separation is defined above, takes place using the
 linear programming methods in Konis (2007) regardless of the link
-function. Coefficient classifications are obtained from coordinate-wise
+function. Coefficient classifications are obtained from coefficient-wise
 LPs over the likelihood recession cone. For the \code{"log"} link, this cone
 uses the constraints in Schwendinger et al. (2021), while the global
 separation decision uses Konis (2007). If the link function
@@ -171,8 +171,8 @@ formulation.
 Coefficient classification first checks finiteness using \code{separator_ROI()},
 \code{separator_lpSolveAPI()} (a modified version of \code{separator()} from
 \pkg{safeBinaryRegression}), or \code{dielb_ROI()} for the \code{"log"} link.
-If finiteness is established, no coordinate LPs are needed. Otherwise, two
-coordinate-wise LPs per non-aliased coefficient minimize and maximize its
+If finiteness is established, no coefficient-wise LPs are needed. Otherwise,
+two coefficient-wise LPs per non-aliased coefficient minimize and maximize its
 directional component over the likelihood recession cone, subject to each
 direction coordinate lying in \eqn{[-1, 1]}. The minimum and maximum
 determine the reported coefficient flag:
@@ -202,11 +202,11 @@ these cases. A finite classification does not guarantee a unique coefficient
 value. For the \code{"log"} and \code{"cauchit"} links, distinct finite coefficient
 vectors can maximize the likelihood.
 
-An unavailable coordinate bound leaves that coefficient unresolved; it is
+An unavailable LP bound leaves that coefficient unresolved; it is
 distinct from an indeterminate limit, where both LPs succeeded and established
 attainable signs of either kind. Other coefficient classifications and an
-established global decision are retained. Coordinate LP failures issue one
-warning identifying the affected coefficients and whether the minimum or
+established global decision are retained. Coefficient-wise LP failures issue
+one warning identifying the affected coefficients and whether the minimum or
 maximum calculation failed. The warning distinguishes solver failures from
 solutions that fail numerical checks. Unresolved calculations are also
 recorded in the returned components; invalid arguments or errors constructing

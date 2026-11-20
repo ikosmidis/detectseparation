@@ -16,7 +16,7 @@ mempty <- update(m_inf_log, y ~ -1)
 expect_null(coef(mempty))
 expect_false(mempty$outcome)
 
-## Coordinate classifications through both public methods and implementations.
+## Coefficient classifications through both public methods and implementations.
 missed <- data.frame(y = c(0, 1, 1, 1, 1),
                      x1 = c(0, 0, 1, 0, -1),
                      x2 = c(0, 0, 0, 1, -1),
@@ -152,15 +152,15 @@ with_mock_lp <- function(name, value, code, package = "detectseparation") {
     force(code)
 }
 
-## No coordinate solves after overlap, or in the lpSolveAPI test-only mode.
-unexpected <- function(...) stop("unexpected coordinate LP")
-with_mock_lp(".coordinate_ranges", unexpected, {
+## No coefficient-wise LP solves after overlap, or in the lpSolveAPI test-only mode.
+unexpected <- function(...) stop("unexpected coefficient-wise LP")
+with_mock_lp(".coefficient_ranges", unexpected, {
     fit_shortcut <- glm(y ~ x, data = overlap, family = binomial(),
                         method = "detect_infinite_estimates")
     expect_false(fit_shortcut$outcome)
     expect_equal(unname(coef(fit_shortcut)), c(0, 0))
 })
-with_mock_lp(".coordinate_ranges", unexpected, {
+with_mock_lp(".coefficient_ranges", unexpected, {
     for (linear_program in c("primal", "dual")) {
         fit_test <- glm(y ~ x, data = two, family = binomial(),
                        method = "detect_infinite_estimates", implementation = "lpSolveAPI",
@@ -179,7 +179,7 @@ with_mock_lp("linear_combination_ranges_lpSolveAPI", unexpected, {
     expect_equal(log_api$coordinate_lp, log_inf$coordinate_lp)
 })
 
-## A coordinate warning leaves successful classifications and separation intact.
+## A coefficient-wise LP warning leaves successful classifications and separation intact.
 partial_lp <- function(A, ...) {
     detectseparation:::.linear_combination_ranges(A, a = NULL,
         make_solver = function(A) function(objective, maximum) {
@@ -201,7 +201,7 @@ with_mock_lp("linear_combination_ranges_ROI", partial_lp, {
     }
 })
 
-## A failed global LP can be resolved by coordinate evidence, not by its status.
+## A failed global LP can be resolved by coefficient-wise LP evidence, not by its status.
 failed_global <- function(...) list(outcome = NA, beta = NULL, status = 1L)
 upper_bounds_only <- function(A, ...) {
     detectseparation:::.linear_combination_ranges(A, a = NULL,
@@ -231,12 +231,12 @@ with_mock_lp("separator_ROI", failed_global, {
         expect_equal(unname(partial_recovery$coefficient_status), c("unresolved", "unresolved"))
     })
 })
-failed_coordinates <- function(A, ...) {
+failed_coefficient_lps <- function(A, ...) {
     detectseparation:::.linear_combination_ranges(A, a = NULL,
         make_solver = function(A) function(...) list(status = 2L), tolerance = 1e-04)
 }
 with_mock_lp("separator_ROI", failed_global, {
-    with_mock_lp("linear_combination_ranges_ROI", failed_coordinates, {
+    with_mock_lp("linear_combination_ranges_ROI", failed_coefficient_lps, {
         expect_warning(failed_fit <- glm(y ~ x, data = two, family = binomial(),
                                         method = "detect_infinite_estimates"),
                        pattern = "affected coefficient classifications are unresolved")
@@ -245,13 +245,13 @@ with_mock_lp("separator_ROI", failed_global, {
         expect_equal(unname(failed_fit$coefficient_status), c("unresolved", "unresolved"))
     })
 })
-unusable_coordinates <- function(A, ...) {
+unusable_coefficient_lps <- function(A, ...) {
     detectseparation:::.linear_combination_ranges(A, a = NULL,
         make_solver = function(A) function(...) {
         list(status = 0L, solution = rep(NA_real_, ncol(A)), objective = NA_real_)
     }, tolerance = 1e-04)
 }
-with_mock_lp("linear_combination_ranges_ROI", unusable_coordinates, {
+with_mock_lp("linear_combination_ranges_ROI", unusable_coefficient_lps, {
     expect_warning(unusable_fit <- glm(y ~ x, data = two, family = binomial(),
                                       method = "detect_infinite_estimates"),
                    pattern = "solution failed numerical checks")

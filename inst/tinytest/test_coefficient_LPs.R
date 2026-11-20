@@ -1,5 +1,5 @@
 cone <- detectseparation:::binomial_cone_constraints
-coordinate_ranges <- detectseparation:::.coordinate_ranges
+coefficient_ranges <- detectseparation:::.coefficient_ranges
 
 expected_ranges <- function(lower, upper, coefficient_names) {
     matrix(c(lower, upper), ncol = 2L,
@@ -45,17 +45,17 @@ cases <- list(
                             expected = expected_ranges(c(0, 0), c(0.5, 1), c("a", "b"))),
     one_column = list(A = matrix(c(1, -1), ncol = 1L, dimnames = list(NULL, "a")),
                       expected = expected_ranges(0, 0, "a")),
-    no_coordinates = list(A = matrix(numeric(), 2L, 0L),
+    no_coefficients = list(A = matrix(numeric(), 2L, 0L),
                           expected = expected_ranges(numeric(), numeric(), NULL)))
 
 ## Required backends always run. Optional ROI plugins are checked separately.
-backends <- list(ROI_lpsolve = function(A) coordinate_ranges(A),
-                 lpSolveAPI = function(A) coordinate_ranges(A, implementation = "lpSolveAPI"))
+backends <- list(ROI_lpsolve = function(A) coefficient_ranges(A),
+                 lpSolveAPI = function(A) coefficient_ranges(A, implementation = "lpSolveAPI"))
 for (solver in c("glpk", "ecos")) {
     if (requireNamespace(paste0("ROI.plugin.", solver), quietly = TRUE)) {
         backends[[paste0("ROI_", solver)]] <- local({
             selected_solver <- solver
-            function(A) coordinate_ranges(A, solver = selected_solver)
+            function(A) coefficient_ranges(A, solver = selected_solver)
         })
     }
 }
@@ -79,16 +79,16 @@ expect_equal(cone(X_mixed, c(0.5, 0), log_link = TRUE),
 ## Successful and empty calculations issue no warnings.
 for (backend in backends) {
     expect_silent(backend(cases$ambiguous$A))
-    expect_silent(backend(cases$no_coordinates$A))
+    expect_silent(backend(cases$no_coefficients$A))
 }
 
 expect_error(cone(X_two, 1), "initialized binomial response")
 expect_error(cone(X_two, c(-1, 1)), "initialized binomial response")
 
-## Solver controls must not override whether each coordinate LP minimizes or maximizes.
-controlled <- coordinate_ranges(cases$ambiguous$A, implementation = "lpSolveAPI",
+## Solver controls must not override whether each coefficient-wise LP minimizes or maximizes.
+controlled <- coefficient_ranges(cases$ambiguous$A, implementation = "lpSolveAPI",
                                  solver_control = list(sense = "max", presolve = "rows"))
 expect_equal(controlled$ranges, cases$ambiguous$expected)
 expect_true(all(controlled$status == 0L))
 
-expect_error(coordinate_ranges(diag(2), implementation = "unknown"), "arg")
+expect_error(coefficient_ranges(diag(2), implementation = "unknown"), "arg")

@@ -48,7 +48,7 @@ infinite? Only relevant for non-log models with
 \code{implementation = "lpSolveAPI"}.}
 
 \item{tolerance}{finite nonnegative numerical threshold for global margin
-objectives and coordinate ranges, also used to check primal residuals.
+objectives and directional ranges, also used to check primal residuals.
 Default is \code{1e-04}. Solver accuracy is controlled separately through
 \code{solver_control}.}
 

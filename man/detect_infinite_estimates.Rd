@@ -94,7 +94,7 @@ al. (2021). For all the other supported links
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} relies on the linear programming
 methods developed in Konis (2007). Log-binomial calculations use ROI;
 non-log models use the selected implementation. See \code{\link[=detect_separation]{detect_separation()}}
-for definitions, the coordinate-wise LP calculation, coefficient flag
+for definitions, the coefficient-wise LP calculation, coefficient flag
 meanings, numerical failure handling, and the log-binomial feasibility
 assumption.
 

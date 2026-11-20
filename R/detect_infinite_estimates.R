@@ -48,7 +48,7 @@
 #' [detect_infinite_estimates()] relies on the linear programming
 #' methods developed in Konis (2007). Log-binomial calculations use ROI;
 #' non-log models use the selected implementation. See [detect_separation()]
-#' for definitions, the coordinate-wise LP calculation, coefficient flag
+#' for definitions, the coefficient-wise LP calculation, coefficient flag
 #' meanings, numerical failure handling, and the log-binomial feasibility
 #' assumption.
 #'
@@ -251,27 +251,27 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
             out$outcome <- sum(A %*% d) > control$tolerance
         }
     }
-    coordinate_lp <- NULL
+    coefficient_lp <- NULL
     if (!find_coefficients) {
         betas_all <- NULL
         coefficient_status <- NULL
     } else if (identical(out$outcome, FALSE)) {
-        # A successful global finiteness check needs no coordinate LPs.
+        # A successful global finiteness check needs no coefficient-wise LPs.
         betas_all[estimable] <- 0
         coefficient_status[estimable] <- "finite"
     } else {
-        coordinate_lp <- .coordinate_ranges(A,
+        coefficient_lp <- .coefficient_ranges(A,
             implementation = if (log_link) "ROI" else control$implementation,
             solver = control$solver, tolerance = control$tolerance,
             solver_control = control$solver_control)
-        classified <- .classify_lp_ranges(coordinate_lp, tolerance = control$tolerance)
+        classified <- .classify_lp_ranges(coefficient_lp, tolerance = control$tolerance)
         betas_all[estimable] <- classified$flags
         coefficient_status[estimable] <- classified$classification
         if (is.na(out$outcome)) {
             # Any successfully established nonzero range certifies an improving
             # direction. A negative global decision needs every bound resolved.
-            ranges <- coordinate_lp$ranges
-            valid <- is.finite(ranges) & !is.na(coordinate_lp$status) & coordinate_lp$status == 0L
+            ranges <- coefficient_lp$ranges
+            valid <- is.finite(ranges) & !is.na(coefficient_lp$status) & coefficient_lp$status == 0L
             if (any(valid[, "upper"] & ranges[, "upper"] > control$tolerance, na.rm = TRUE) ||
                 any(valid[, "lower"] & ranges[, "lower"] < -control$tolerance, na.rm = TRUE)) {
                 out$outcome <- TRUE
@@ -284,7 +284,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
                 y = y,
                 coefficients = betas_all,
                 coefficient_status = coefficient_status,
-                coordinate_lp = coordinate_lp,
+                coordinate_lp = coefficient_lp,
                 outcome = out$outcome,
                 lp_status = out$status,
                 control = control)

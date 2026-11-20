@@ -109,7 +109,8 @@ dielb_ROI <- function(x, y,
     names(sol) <- colnames(x)
     status <- ROI::solution(result, "status_code")
     ## A nonoptimal status need not mean unboundedness. Other statuses leave
-    ## the global decision unresolved; coordinate LPs can still supply evidence.
+    ## the global decision unresolved; coefficient-wise LPs can still supply
+    ## evidence.
     symbol <- as.character(result$status$msg$symbol)
     unbounded <- length(symbol) == 1L &&
         symbol %in% c("LPS_UNBOUNDED", "GLP_UNBND", "ECOS_DINF")
@@ -284,8 +285,8 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
 .linear_combination_ranges <- function(A, a, tolerance, make_solver) {
     A <- as.matrix(A)
     q <- ncol(A)
-    coordinates <- is.null(a)
-    if (coordinates) {
+    coefficient_wise <- is.null(a)
+    if (coefficient_wise) {
         n <- q
         objective_names <- colnames(A)
         scale <- rep.int(1, n)
@@ -314,7 +315,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
         ## Margin tolerance will be -margin tolerance instead of zero
         margin_tolerance <- tolerance * pmax(1, rowSums(abs(A)))
         for (j in which(!zero)) {
-            if (coordinates) {
+            if (coefficient_wise) {
                 objective <- numeric(q)
                 objective[j] <- 1
             } else {
@@ -353,7 +354,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     failed <- which(is.na(ranges), arr.ind = TRUE)
     if (nrow(failed) > 0L) {
         if (is.null(objective_names)) {
-            objective_names <- paste(if (coordinates) "coefficient" else "linear combination",
+            objective_names <- paste(if (coefficient_wise) "coefficient" else "linear combination",
                                      seq_len(n))
         }
         details <- vapply(seq_len(nrow(failed)), function(i) {
@@ -366,10 +367,10 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
             }
             paste0(objective_names[j], " (", c("minimum", "maximum")[k], ": ", reason, ")")
         }, character(1L))
-        warning(if (coordinates) "Coordinate LP calculations failed for: " else
+        warning(if (coefficient_wise) "Coefficient-wise LP calculations failed for: " else
                 "Linear combination LP calculations failed for: ",
                 paste(details, collapse = "; "),
-                if (coordinates) ". The affected coefficient classifications are unresolved." else
+                if (coefficient_wise) ". The affected coefficient classifications are unresolved." else
                 ". The affected linear combination classifications are unresolved.",
                 call. = FALSE)
     }
@@ -433,7 +434,7 @@ linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
                                make_solver = make_solver)
 }
 
-.coordinate_ranges <- function(A, implementation = c("ROI", "lpSolveAPI"),
+.coefficient_ranges <- function(A, implementation = c("ROI", "lpSolveAPI"),
                                 solver = "lpsolve", tolerance = 1e-04,
                                 solver_control = list()) {
     implementation <- match.arg(implementation)
@@ -448,8 +449,8 @@ linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
 }
 
 # Convert successful directional ranges to flags and classifications. Missing
-# scales denote coordinate objectives, whose scales are one. Dividing by the
-# objective scales makes comparisons with tolerance invariant to positive
+# scales denote coefficient-wise objectives, whose scales are one. Dividing
+# by the objective scales makes comparisons with tolerance invariant to positive
 # rescaling. Zero objectives have exact zero bounds and need no division.
 # Aliasing is handled before this calculation; numerical failures remain
 # unresolved, rather than being interpreted as indeterminate limits.

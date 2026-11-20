@@ -2,7 +2,7 @@
 
 ## Bug fixes
 
-+ Coefficient classifications now use coordinate-wise LPs when the
++ Coefficient classifications now use coefficient-wise LPs when the
   global calculation does not establish finiteness. The methods return
   `NA` for indeterminate limits and unresolved calculations, with their
   interpretation explicitly recorded. This also distinguishes finite

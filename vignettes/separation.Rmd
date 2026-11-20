@@ -77,7 +77,7 @@ Clearly, the ratios of estimated standard errors diverge for `NV`.
 quasi-complete separation in datasets for binomial response
 generalized linear models, and classifies coefficient limits.
 Separation detection uses the linear programming methods developed in
-the 2007 PhD thesis by Kjell Konis [@konis:2007]. Coordinate-wise LPs
+the 2007 PhD thesis by Kjell Konis [@konis:2007]. Coefficient-wise LPs
 provide the coefficient classifications.
 
 `detect_separation` is *pre-fit* method, in the sense that it does not

@@ -75,7 +75,7 @@
 #' [detect_infinite_estimates()] method. Separation
 #' detection, as separation is defined above, takes place using the
 #' linear programming methods in Konis (2007) regardless of the link
-#' function. Coefficient classifications are obtained from coordinate-wise
+#' function. Coefficient classifications are obtained from coefficient-wise
 #' LPs over the likelihood recession cone. For the `"log"` link, this cone
 #' uses the constraints in Schwendinger et al. (2021), while the global
 #' separation decision uses Konis (2007). If the link function
@@ -106,8 +106,8 @@
 #' Coefficient classification first checks finiteness using `separator_ROI()`,
 #' `separator_lpSolveAPI()` (a modified version of `separator()` from
 #' \pkg{safeBinaryRegression}), or `dielb_ROI()` for the `"log"` link.
-#' If finiteness is established, no coordinate LPs are needed. Otherwise, two
-#' coordinate-wise LPs per non-aliased coefficient minimize and maximize its
+#' If finiteness is established, no coefficient-wise LPs are needed. Otherwise,
+#' two coefficient-wise LPs per non-aliased coefficient minimize and maximize its
 #' directional component over the likelihood recession cone, subject to each
 #' direction coordinate lying in \eqn{[-1, 1]}. The minimum and maximum
 #' determine the reported coefficient flag:
@@ -136,11 +136,11 @@
 #' value. For the `"log"` and `"cauchit"` links, distinct finite coefficient
 #' vectors can maximize the likelihood.
 #'
-#' An unavailable coordinate bound leaves that coefficient unresolved; it is
+#' An unavailable LP bound leaves that coefficient unresolved; it is
 #' distinct from an indeterminate limit, where both LPs succeeded and established
 #' attainable signs of either kind. Other coefficient classifications and an
-#' established global decision are retained. Coordinate LP failures issue one
-#' warning identifying the affected coefficients and whether the minimum or
+#' established global decision are retained. Coefficient-wise LP failures issue
+#' one warning identifying the affected coefficients and whether the minimum or
 #' maximum calculation failed. The warning distinguishes solver failures from
 #' solutions that fail numerical checks. Unresolved calculations are also
 #' recorded in the returned components; invalid arguments or errors constructing
@@ -189,8 +189,8 @@
 #' the processed `x`, `y`, and `control`, and the LP diagnostics. The named
 #' character vector `coefficient_status` uses `"finite"`, `"positive_infinity"`,
 #' `"negative_infinity"`, `"indeterminate"`, `"aliased"`, and `"unresolved"`.
-#' When coordinate LPs are run, `coordinate_lp` contains their `ranges` and
-#' backend-specific `status` matrices; otherwise it is `NULL`. `lp_status`
+#' When coefficient-wise LPs are run, `coordinate_lp` contains their `ranges`
+#' and backend-specific `status` matrices; otherwise it is `NULL`. `lp_status`
 #' records the global LP status. In non-log models with
 #' `implementation = "lpSolveAPI"` and `purpose = "test"`, no coefficient
 #' classifications are returned. Empty models also return no classifications.
@@ -389,7 +389,7 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #' @param implementation should the implementation using `ROI` or the
 #'     implementation using `lpSolveAPI` be used? Default is `ROI`.
 #' @param tolerance finite nonnegative numerical threshold for global margin
-#'     objectives and coordinate ranges, also used to check primal residuals.
+#'     objectives and directional ranges, also used to check primal residuals.
 #'     Default is `1e-04`. Solver accuracy is controlled separately through
 #'     `solver_control`.
 #' @param linear_program should [detect_separation()] solve the

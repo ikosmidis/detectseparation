@@ -27,7 +27,7 @@ for (value in list(0, 1L, 1e-12)) {
 }
 
 ## Invalid controls are also rejected through glm(), including for overlap
-## where the global check would otherwise skip the coordinate calculations.
+## where the global check would otherwise skip the coefficient-wise calculations.
 for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_error(glm(c(0, 1) ~ 1, family = binomial(), method = method,
                      tolerance = NA_real_),
