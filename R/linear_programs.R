@@ -279,8 +279,9 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
 ## Each backend supplies an optimality status, a primal solution, and its
 ## objective. An NA range denotes a nonoptimal or numerically unusable solve;
 ## status codes retain their backend-specific meanings (zero means optimal).
-## Callers supply finite real inputs and a validated tolerance.
-.linear_combination_ranges <- function(A, a, solve, tolerance, make_solver = NULL) {
+## Callers supply finite real inputs, at least one constraint row, and a
+## validated tolerance.
+.linear_combination_ranges <- function(A, a, tolerance, make_solver) {
     A <- as.matrix(A)
     q <- ncol(A)
     coordinates <- is.null(a)
@@ -307,18 +308,9 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     if (n == 0L) {
         return(list(ranges = ranges, status = status, scale = scale))
     }
-    if (nrow(A) == 0L) {
-        ## On the box alone, the extrema are +/- the objective's one-norm.
-        upper <- if (coordinates) rep.int(1, n) else rowSums(abs(a))
-        upper[!is.finite(upper)] <- NA_real_ç∂
-        ranges[, "lower"] <- -upper
-        ranges[, "upper"] <- upper
-        status[] <- 0L
-    } else if (any(!zero)) {
+    if (any(!zero)) {
         ## Construct reusable solver objects only after handling empty cases.
-        if (!is.null(make_solver)) {
-            solve <- make_solver(A)
-        }
+        solve <- make_solver(A)
         ## Margin tolerance will be -margin tolerance instead of zero
         margin_tolerance <- tolerance * pmax(1, rowSums(abs(A)))
         for (j in which(!zero)) {
@@ -336,8 +328,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
                 }
                 d <- result$solution
                 value <- result$objective
-                if (length(d) != q || any(!is.finite(d)) ||
-                    length(value) != 1L || !is.finite(value)) {
+                if (any(!is.finite(d)) || length(value) != 1L || !is.finite(value)) {
                     next
                 }
                 directional_value <- sum(objective * d)
@@ -349,8 +340,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
                 }
                 # Zero is feasible, so minima cannot be positive and maxima cannot
                 # be negative, apart from the allowed numerical residual.
-                if ((k == 1L && value > tolerance) ||
-                    (k == 2L && value < -tolerance)) {
+                if ((k == 1L && value > tolerance) || (k == 2L && value < -tolerance)) {
                     next
                 }
                 value <- value * scale[j]
@@ -374,8 +364,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
             } else {
                 paste("solver status", status[j, k])
             }
-            paste0(objective_names[j], " (", c("minimum", "maximum")[k],
-                   ": ", reason, ")")
+            paste0(objective_names[j], " (", c("minimum", "maximum")[k], ": ", reason, ")")
         }, character(1L))
         warning(if (coordinates) "Coordinate LP calculations failed for: " else
                 "Linear combination LP calculations failed for: ",
@@ -407,7 +396,7 @@ linear_combination_ranges_ROI <- function(A, a, solver = "lpsolve", tolerance = 
                  objective = ROI::solution(result, "objval"))
         }
     }
-    .linear_combination_ranges(A, a = a, solve = NULL, tolerance = tolerance,
+    .linear_combination_ranges(A, a = a, tolerance = tolerance,
                                make_solver = make_solver)
 }
 
@@ -440,7 +429,7 @@ linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
                  objective = lpSolveAPI::get.objective(lp))
         }
     }
-    .linear_combination_ranges(A, a = a, solve = NULL, tolerance = tolerance,
+    .linear_combination_ranges(A, a = a, tolerance = tolerance,
                                make_solver = make_solver)
 }
 

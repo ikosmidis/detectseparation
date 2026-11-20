@@ -181,7 +181,8 @@ with_mock_lp("linear_combination_ranges_lpSolveAPI", unexpected, {
 
 ## A coordinate warning leaves successful classifications and separation intact.
 partial_lp <- function(A, ...) {
-    detectseparation:::.linear_combination_ranges(A, a = NULL, solve = function(objective, maximum) {
+    detectseparation:::.linear_combination_ranges(A, a = NULL,
+        make_solver = function(A) function(objective, maximum) {
         if (objective[1L] == 1 && !maximum) return(list(status = 2L))
         d <- numeric(ncol(A))
         if (objective[2L] == 1 && maximum) d[2L] <- 1
@@ -203,7 +204,8 @@ with_mock_lp("linear_combination_ranges_ROI", partial_lp, {
 ## A failed global LP can be resolved by coordinate evidence, not by its status.
 failed_global <- function(...) list(outcome = NA, beta = NULL, status = 1L)
 upper_bounds_only <- function(A, ...) {
-    detectseparation:::.linear_combination_ranges(A, a = NULL, solve = function(objective, maximum) {
+    detectseparation:::.linear_combination_ranges(A, a = NULL,
+        make_solver = function(A) function(objective, maximum) {
         if (!maximum) return(list(status = 2L))
         d <- numeric(ncol(A))
         if (objective[2L] == 1) d[2L] <- 1
@@ -231,7 +233,7 @@ with_mock_lp("separator_ROI", failed_global, {
 })
 failed_coordinates <- function(A, ...) {
     detectseparation:::.linear_combination_ranges(A, a = NULL,
-        solve = function(...) list(status = 2L), tolerance = 1e-04)
+        make_solver = function(A) function(...) list(status = 2L), tolerance = 1e-04)
 }
 with_mock_lp("separator_ROI", failed_global, {
     with_mock_lp("linear_combination_ranges_ROI", failed_coordinates, {
@@ -244,7 +246,8 @@ with_mock_lp("separator_ROI", failed_global, {
     })
 })
 unusable_coordinates <- function(A, ...) {
-    detectseparation:::.linear_combination_ranges(A, a = NULL, solve = function(...) {
+    detectseparation:::.linear_combination_ranges(A, a = NULL,
+        make_solver = function(A) function(...) {
         list(status = 0L, solution = rep(NA_real_, ncol(A)), objective = NA_real_)
     }, tolerance = 1e-04)
 }

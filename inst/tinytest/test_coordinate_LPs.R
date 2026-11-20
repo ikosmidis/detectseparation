@@ -45,9 +45,6 @@ cases <- list(
                             expected = expected_ranges(c(0, 0), c(0.5, 1), c("a", "b"))),
     one_column = list(A = matrix(c(1, -1), ncol = 1L, dimnames = list(NULL, "a")),
                       expected = expected_ranges(0, 0, "a")),
-    no_constraints = list(A = matrix(numeric(), 0L, 2L,
-                                     dimnames = list(NULL, c("a", "b"))),
-                          expected = expected_ranges(c(-1, -1), c(1, 1), c("a", "b"))),
     no_coordinates = list(A = matrix(numeric(), 2L, 0L),
                           expected = expected_ranges(numeric(), numeric(), NULL)))
 
@@ -82,7 +79,6 @@ expect_equal(cone(X_mixed, c(0.5, 0), log_link = TRUE),
 ## Successful and empty calculations issue no warnings.
 for (backend in backends) {
     expect_silent(backend(cases$ambiguous$A))
-    expect_silent(backend(cases$no_constraints$A))
     expect_silent(backend(cases$no_coordinates$A))
 }
 
