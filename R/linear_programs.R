@@ -438,12 +438,14 @@ linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
                                 solver = "lpsolve", tolerance = 1e-04,
                                 solver_control = list()) {
     implementation <- match.arg(implementation)
-    out <- if (implementation == "ROI") {
-        linear_combination_ranges_ROI(A, a = NULL, solver = solver,
-                                       tolerance = tolerance, solver_control = solver_control)
+    if (implementation == "ROI") {
+        out <- linear_combination_ranges_ROI(A, a = NULL, solver = solver,
+                                             tolerance = tolerance,
+                                             solver_control = solver_control)
     } else {
-        linear_combination_ranges_lpSolveAPI(A, a = NULL, tolerance = tolerance,
-                                              solver_control = solver_control)
+        out <- linear_combination_ranges_lpSolveAPI(A, a = NULL,
+                                                    tolerance = tolerance,
+                                                    solver_control = solver_control)
     }
     out[c("ranges", "status")]
 }
