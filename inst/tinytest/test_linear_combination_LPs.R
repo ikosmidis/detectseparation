@@ -92,14 +92,14 @@ expect_equal(unname(mixed$value$status), matrix(c(2L, 0L, NA, 0L, 0L, 0L), 3L, 2
 ## signs, but their sum is zero on the cone.
 A <- rbind(c(first = 1, second = 1, third = 0),
            c(-1, -1, 0), c(1, 0, 1), c(-1, 0, 1))
-a <- rbind(sum = c(1, 1, 0), first = c(1, 0, 0), second = c(0, 1, 0),
-           positive = c(0, 0, 2), negative = c(0, 0, -3),
-           unequal = c(2, 1, 0), zero = c(0, 0, 0))
+contrasts <- list(sum = c(1, 1, 0), first = c(1, 0, 0), second = c(0, 1, 0),
+                  positive = c(0, 0, 2), negative = c(0, 0, -3),
+                  unequal = c(2, 1, 0), zero = c(0, 0, 0))
 expected <- cbind(lower = c(0, -1, -1, 0, -3, -1, 0),
                   upper = c(0, 1, 1, 2, 0, 1, 0))
-rownames(expected) <- rownames(a)
-expected_status <- matrix(0L, nrow(a), 2L, dimnames = dimnames(expected))
-expected_scale <- setNames(c(1, 1, 1, 2, 3, 2, 0), rownames(a))
+rownames(expected) <- names(contrasts)
+expected_status <- matrix(0L, length(contrasts), 2L, dimnames = dimnames(expected))
+expected_scale <- setNames(c(1, 1, 1, 2, 3, 2, 0), names(contrasts))
 
 backends <- list(ROI_lpsolve = function(A, a) roi(A, a), lpSolveAPI = api)
 coefficient_backends <- list(ROI_lpsolve = function(A) coefficient_ranges(A),
@@ -119,28 +119,31 @@ for (solver in c("glpk", "ecos")) {
 
 for (backend in names(backends)) {
     calculate <- backends[[backend]]
-    out <- calculate(A, a)
-    expect_equal(out$ranges, expected, tolerance = 1e-04, info = backend)
-    expect_equal(out$status, expected_status, info = backend)
-    expect_equal(out$scale, expected_scale, info = backend)
-    classified <- classify(out)
-    expect_equal(classified$flags,
-                 setNames(c(0, NA, NA, Inf, -Inf, NA, 0), rownames(a)), info = backend)
-    expect_equal(classified$classification,
+    out <- lapply(contrasts, function(a) calculate(A, a))
+    expect_equal(do.call(rbind, lapply(out, function(x) drop(x$ranges))),
+                 expected, tolerance = 1e-04, info = backend)
+    expect_equal(do.call(rbind, lapply(out, function(x) drop(x$status))),
+                 expected_status, info = backend)
+    expect_equal(vapply(out, function(x) x$scale, numeric(1L)), expected_scale, info = backend)
+    classified <- lapply(out, classify)
+    expect_equal(vapply(classified, function(x) x$flags, numeric(1L)),
+                 setNames(c(0, NA, NA, Inf, -Inf, NA, 0), names(contrasts)), info = backend)
+    expect_equal(vapply(classified, function(x) x$classification, character(1L)),
                  setNames(c("finite", "indeterminate", "indeterminate", "positive_infinity",
-                            "negative_infinity", "indeterminate", "finite"), rownames(a)),
+                            "negative_infinity", "indeterminate", "finite"), names(contrasts)),
                  info = backend)
 
-    ## A single contrast is supplied as a one-row matrix.
-    single <- calculate(A, matrix(c(2, 1, 0), nrow = 1L))
+    ## A contrast vector produces one row; its names refer to coefficients.
+    single <- calculate(A, c(2, 1, 0))
     expect_equal(single$ranges, matrix(c(-1, 1), 1L, 2L,
                                       dimnames = list(NULL, c("lower", "upper"))),
                  tolerance = 1e-04, info = backend)
     expect_equal(single$scale, 2, info = backend)
+    expect_equal(calculate(A, setNames(c(2, 1, 0), colnames(A))), single, info = backend)
 
     ## Positive scaling preserves the normalized bounds; negative scaling
     ## interchanges the minimum and maximum and reverses their signs.
-    positive_objective <- matrix(c(0, 0, 2), nrow = 1L)
+    positive_objective <- c(0, 0, 2)
     original <- calculate(A, positive_objective)
     for (multiplier in c(1e-12, 1e12, -3)) {
         scaled <- calculate(A, multiplier * positive_objective)
@@ -159,28 +162,32 @@ for (backend in names(backends)) {
                      info = backend)
     }
 
-    ## Identity objectives reproduce the coefficient-wise calculation, including labels.
-    identity <- diag(ncol(A))
-    rownames(identity) <- colnames(A)
-    basis <- calculate(A, identity)
+    ## Separate standard basis vectors reproduce the coefficient-wise calculation.
+    basis <- lapply(seq_len(ncol(A)), function(j) {
+        a <- numeric(ncol(A))
+        a[j] <- 1
+        calculate(A, a)
+    })
+    names(basis) <- colnames(A)
+    basis <- list(ranges = do.call(rbind, lapply(basis, function(x) drop(x$ranges))),
+                  status = do.call(rbind, lapply(basis, function(x) drop(x$status))))
     coefficient_result <- coefficient_backends[[backend]](A)
     expect_identical(names(coefficient_result), c("ranges", "status"), info = backend)
-    expect_equal(basis[c("ranges", "status")], coefficient_result,
+    expect_equal(basis, coefficient_result,
                  tolerance = 1e-04, info = backend)
     expect_equal(calculate(A, NULL)[c("ranges", "status")], coefficient_result,
                  tolerance = 1e-04, info = backend)
     expect_equal(classify(coefficient_result), classify(basis), info = backend)
 
-    ## Zero objectives remain finite when there are no variables, and an empty
-    ## set of objectives produces an empty result.
-    no_variables <- calculate(matrix(numeric(), 2L, 0L),
-                              matrix(numeric(), 2L, 0L))
-    expect_equal(no_variables$ranges, matrix(0, 2L, 2L,
+    ## An empty vector is the zero contrast when there are no variables.
+    no_variables <- calculate(matrix(numeric(), 2L, 0L), numeric())
+    expect_equal(no_variables$ranges, matrix(0, 1L, 2L,
                                             dimnames = list(NULL, c("lower", "upper"))),
                  info = backend)
     expect_true(all(no_variables$status == 0L), info = backend)
-    expect_equal(no_variables$scale, c(0, 0), info = backend)
-    no_objectives <- calculate(A, matrix(numeric(), 0L, 3L))
+    expect_equal(no_variables$scale, 0, info = backend)
+    expect_equal(unname(classify(no_variables)$flags), 0, info = backend)
+    no_objectives <- calculate(matrix(numeric(), 2L, 0L), NULL)
     expect_equal(dim(no_objectives$ranges), c(0L, 2L), info = backend)
     expect_equal(dim(no_objectives$status), c(0L, 2L), info = backend)
     expect_equal(no_objectives$scale, numeric(), info = backend)
@@ -193,58 +200,80 @@ d <- transform(endometrial, NV = factor(NV, levels = c(1, 0),
                                         labels = c("present", "absent")))
 X <- model.matrix(~ NV * PI + EH, d)
 endo_A <- detectseparation:::binomial_cone_constraints(X, d$HG)
-endo_a <- matrix(0, 3L, ncol(X),
-                  dimnames = list(c("PI", "adjustment", "absent_slope"), colnames(X)))
-endo_a[c("PI", "absent_slope"), "PI"] <- 1
-endo_a[c("adjustment", "absent_slope"), "NVabsent:PI"] <- 1
+endo_a <- endo_adjustment <- setNames(numeric(ncol(X)), colnames(X))
+endo_a["PI"] <- 1
+endo_adjustment["NVabsent:PI"] <- 1
+endo_contrasts <- list(PI = endo_a, adjustment = endo_adjustment,
+                       absent_slope = endo_a + endo_adjustment)
 endo_expected <- cbind(lower = c(-1 / 49, -1, 0), upper = c(1, 1 / 49, 0))
-rownames(endo_expected) <- rownames(endo_a)
+rownames(endo_expected) <- names(endo_contrasts)
 for (calculate in backends) {
-    out <- calculate(endo_A, endo_a)
-    expect_equal(out$ranges, endo_expected, tolerance = 1e-04)
-    expect_true(all(out$status == 0L))
-    expect_equal(unname(classify(out)$classification),
+    out <- lapply(endo_contrasts, function(a) calculate(endo_A, a))
+    expect_equal(do.call(rbind, lapply(out, function(x) drop(x$ranges))),
+                 endo_expected, tolerance = 1e-04)
+    expect_true(all(vapply(out, function(x) all(x$status == 0L), logical(1L))))
+    expect_equal(unname(vapply(out, function(x) classify(x)$classification, character(1L))),
                  c("indeterminate", "indeterminate", "finite"))
 }
 
 ## Zero objectives need no solver setup.
 unexpected <- function(...) stop("solver should not be called")
-expect_silent(zero <- engine(A, matrix(0, 1L, 3L),
+expect_silent(zero <- engine(A, numeric(3),
                              tolerance = 1e-04, make_solver = unexpected))
 expect_equal(unname(zero$ranges), matrix(0, 1L, 2L))
 
-## Failure of one bound leaves the other bound and zero objectives intact.
-partial <- capture_warnings(engine(diag(2), rbind(net = c(2, -3), zero = c(0, 0)),
+## Failure of one bound leaves the other bound intact.
+partial <- capture_warnings(engine(diag(2), c(2, -3),
     make_solver = function(A) function(objective, maximum) {
         if (!maximum) return(list(status = 2L))
         list(status = 0L, solution = c(1, 0), objective = objective[1L])
     }, tolerance = 1e-04))
 expect_equal(partial$warnings,
              paste0("Linear combination LP calculations failed for: ",
-                    "net (minimum: solver status 2). ",
-                    "The affected linear combination classifications are unresolved."))
-expect_equal(unname(partial$value$ranges), matrix(c(NA, 0, 2, 0), 2L, 2L))
-expect_equal(unname(partial$value$status), matrix(c(2L, 0L, 0L, 0L), 2L, 2L))
+                    "linear combination (minimum: solver status 2). ",
+                    "The linear combination classification is unresolved."))
+expect_equal(unname(partial$value$ranges), matrix(c(NA, 2), 1L, 2L))
+expect_equal(unname(partial$value$status), matrix(c(2L, 0L), 1L, 2L))
+expect_equal(unname(classify(partial$value)$classification), "unresolved")
 
 ## The objective must agree with a^T d, rather than an individual coordinate.
-inconsistent <- capture_warnings(engine(diag(2), matrix(c(2, -3), nrow = 1L),
+inconsistent <- capture_warnings(engine(diag(2), c(2, -3),
     make_solver = function(A) function(objective, maximum) {
         if (maximum) return(list(status = 0L, solution = c(1, 0), objective = 1))
         list(status = 0L, solution = c(0, 1), objective = -1)
     }, tolerance = 1e-04))
 expect_equal(length(inconsistent$warnings), 1L)
-expect_true(grepl("linear combination 1 (maximum: solution failed numerical checks)",
+expect_true(grepl("linear combination (maximum: solution failed numerical checks)",
                   inconsistent$warnings, fixed = TRUE))
 expect_equal(unname(inconsistent$value$ranges), matrix(c(-3, NA), 1L, 2L))
 expect_true(all(inconsistent$value$status == 0L))
 
-## Objective dimensions are checked to prevent recycling across coordinates.
+## Only vectors with one entry per coefficient are accepted.
 for (calculate in backends) {
-    expect_error(calculate(A, matrix(c(1, 2), nrow = 1L)), "one column per column of A")
-    expect_error(calculate(A, matrix(1, 2L, 4L)), "one column per column of A")
+    expect_error(calculate(A, c(1, 2)), "a must be a vector with one entry per column of A")
+    expect_error(calculate(A, numeric()), "a must be a vector with one entry per column of A")
+    expect_error(calculate(A, matrix(c(1, 2, 3), nrow = 1L)),
+                 "a must be a vector with one entry per column of A")
+    expect_error(calculate(A, diag(3)), "a must be a vector with one entry per column of A")
 }
 
 ## Solver controls cannot override minimization or maximization.
-controlled <- api(A, a, solver_control = list(sense = "max", presolve = "rows"))
-expect_equal(controlled$ranges, expected, tolerance = 1e-04)
-expect_equal(controlled$status, expected_status)
+controlled <- api(A, contrasts$unequal, solver_control = list(sense = "max", presolve = "rows"))
+expect_equal(unname(controlled$ranges), matrix(c(-1, 1), 1L, 2L), tolerance = 1e-04)
+expect_true(all(controlled$status == 0L))
+
+## Reuse one solver setup across two solves per nonzero objective.
+for (a in list(NULL, c(2, 3))) {
+    calls <- new.env(parent = emptyenv())
+    calls$setup <- calls$solve <- 0L
+    engine(diag(2), a, tolerance = 1e-04, make_solver = function(A) {
+        calls$setup <- calls$setup + 1L
+        function(objective, maximum) {
+            calls$solve <- calls$solve + 1L
+            d <- rep.int(as.numeric(maximum), ncol(A))
+            list(status = 0L, solution = d, objective = sum(objective * d))
+        }
+    })
+    expect_equal(calls$setup, 1L)
+    expect_equal(calls$solve, if (is.null(a)) 4L else 2L)
+}

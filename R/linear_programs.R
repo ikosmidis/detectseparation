@@ -270,8 +270,8 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     }
 }
 
-## Ranges of a %*% d over {d: A d >= 0, -1 <= d <= 1}, with one
-## objective per row of the matrix a, in the column order of A.
+## Range of a^T d over {d: A d >= 0, -1 <= d <= 1}, with the vector a
+## in the column order of A.
 ## NULL supplies the standard basis without allocating an identity
 ## matrix. These are directional ranges, not intervals for estimates.
 ## Nonzero objectives are divided by their maximum absolute entry for solving
@@ -291,13 +291,12 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
         objective_names <- colnames(A)
         scale <- rep.int(1, n)
     } else {
-        if (ncol(a) != q) {
-            stop("a must have one column per column of A")
+        if (!is.null(dim(a)) || length(a) != q) {
+            stop("a must be a vector with one entry per column of A")
         }
-        n <- nrow(a)
-        objective_names <- rownames(a)
-        scale <- if (q == 0L) numeric(n) else
-            vapply(seq_len(n), function(j) max(abs(a[j, ])), numeric(1L))
+        n <- 1L
+        objective_names <- NULL
+        scale <- if (q == 0L) 0 else max(abs(a))
     }
     names(scale) <- objective_names
     labels <- list(objective_names, c("lower", "upper"))
@@ -319,7 +318,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
                 objective <- numeric(q)
                 objective[j] <- 1
             } else {
-                objective <- a[j, ] / scale[j]
+                objective <- a / scale
             }
             for (k in seq_len(2L)) {
                 result <- solve(objective, maximum = k == 2L)
@@ -354,8 +353,8 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     failed <- which(is.na(ranges), arr.ind = TRUE)
     if (nrow(failed) > 0L) {
         if (is.null(objective_names)) {
-            objective_names <- paste(if (coefficient_wise) "coefficient" else "linear combination",
-                                     seq_len(n))
+            objective_names <- if (coefficient_wise) paste("coefficient", seq_len(n)) else
+                "linear combination"
         }
         details <- vapply(seq_len(nrow(failed)), function(i) {
             j <- failed[i, 1L]
@@ -371,7 +370,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
                 "Linear combination LP calculations failed for: ",
                 paste(details, collapse = "; "),
                 if (coefficient_wise) ". The affected coefficient classifications are unresolved." else
-                ". The affected linear combination classifications are unresolved.",
+                ". The linear combination classification is unresolved.",
                 call. = FALSE)
     }
     list(ranges = ranges, status = status, scale = scale)
