@@ -186,8 +186,16 @@
 #'
 #' The common components returned by both [detect_separation()] and
 #' [detect_infinite_estimates()] are `coefficients`, `coefficient_status`,
-#' the processed `x`, `y`, and `control`, and the LP diagnostics. The named
-#' character vector `coefficient_status` uses `"finite"`, `"positive_infinity"`,
+#' the processed `x` and `y`, `family`, `parameterization`, `control`, and the
+#' LP diagnostics. The `parameterization` list records the original coefficient
+#' `names`, the `retained` column indices in the order used by `x`, the `alias`
+#' matrix, and the QR rank `tolerance`. The alias matrix expresses dropped
+#' columns as linear combinations of retained columns: its rows correspond to
+#' the retained columns and its columns to the dropped columns in their original
+#' order. Its dimension is rank by the number of dropped columns, including
+#' zero dimensions when there are no retained or no dropped columns. These
+#' components are also retained when no coefficient classifications are returned.
+#' The named character vector `coefficient_status` uses `"finite"`, `"positive_infinity"`,
 #' `"negative_infinity"`, `"indeterminate"`, `"aliased"`, and `"unresolved"`.
 #' When coefficient-wise LPs are run, `coordinate_lp` contains their `ranges`
 #' and backend-specific `status` matrices; otherwise it is `NULL`. `lp_status`

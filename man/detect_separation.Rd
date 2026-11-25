@@ -81,8 +81,16 @@ not imply infinite estimates for the log link.
 
 The common components returned by both \code{\link[=detect_separation]{detect_separation()}} and
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} are \code{coefficients}, \code{coefficient_status},
-the processed \code{x}, \code{y}, and \code{control}, and the LP diagnostics. The named
-character vector \code{coefficient_status} uses \code{"finite"}, \code{"positive_infinity"},
+the processed \code{x} and \code{y}, \code{family}, \code{parameterization}, \code{control}, and the
+LP diagnostics. The \code{parameterization} list records the original coefficient
+\code{names}, the \code{retained} column indices in the order used by \code{x}, the \code{alias}
+matrix, and the QR rank \code{tolerance}. The alias matrix expresses dropped
+columns as linear combinations of retained columns: its rows correspond to
+the retained columns and its columns to the dropped columns in their original
+order. Its dimension is rank by the number of dropped columns, including
+zero dimensions when there are no retained or no dropped columns. These
+components are also retained when no coefficient classifications are returned.
+The named character vector \code{coefficient_status} uses \code{"finite"}, \code{"positive_infinity"},
 \code{"negative_infinity"}, \code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.
 When coefficient-wise LPs are run, \code{coordinate_lp} contains their \code{ranges}
 and backend-specific \code{status} matrices; otherwise it is \code{NULL}. \code{lp_status}

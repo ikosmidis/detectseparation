@@ -171,8 +171,6 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
                                        control = list(), intercept = TRUE, singular.ok = TRUE,
                                        log_link = FALSE, classify = TRUE) {
     control <- do.call("detect_separation_control", control)
-    find_coefficients <- classify && (log_link || control$implementation == "ROI" ||
-                                      control$purpose == "find")
     lp <- if (log_link) {
         dielb_ROI
     } else {
@@ -184,9 +182,8 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     #
     nobs <- NROW(y)
     nvars <- ncol(x)
-    if (nvars == 0) {
-        return(list(outcome = FALSE, control = control))
-    }
+    find_coefficients <- nvars > 0L && classify &&
+        (log_link || control$implementation == "ROI" || control$purpose == "find")
     if (is.null(weights)) {
         weights <- rep.int(1, nobs)
     }
@@ -202,17 +199,31 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     y <- y[keep]
     # Detect aliasing
     estimable <- seq_len(nvars)
-    qrx <- qr(x)
+    rank_tolerance <- 1e-7
+    qrx <- qr(x, tol = rank_tolerance)
     rank <- qrx$rank
     is_full_rank <- rank == nvars
     if (!singular.ok && !is_full_rank) {
         stop("singular fit encountered")
     }
+    aliased <- integer()
     if (!isTRUE(is_full_rank)) {
         aliased <- qrx$pivot[seq.int(qrx$rank + 1, nvars)]
         x <- x[, -aliased, drop = FALSE]
         estimable <- estimable[-aliased]
     }
+    # X_dropped = X_retained %*% alias, in original column order.
+    alias <- matrix(0, rank, length(aliased))
+    if (rank > 0L && length(aliased) > 0L) {
+        R <- qr.R(qrx)
+        alias <- backsolve(R[seq_len(rank), seq_len(rank), drop = FALSE],
+                           R[seq_len(rank), seq.int(rank + 1L, nvars), drop = FALSE])
+        alias <- alias[match(estimable, qrx$pivot[seq_len(rank)]),
+                       order(aliased), drop = FALSE]
+    }
+    dimnames(alias) <- list(betas_names_all[estimable], betas_names_all[sort(aliased)])
+    parameterization <- list(names = betas_names_all, retained = estimable,
+                             alias = alias, tolerance = rank_tolerance)
     betas_all <- structure(rep(NA_real_, length(betas_names_all)), .Names = betas_names_all)
     coefficient_status <- structure(rep("aliased", nvars), .Names = betas_names_all)
     coefficient_status[estimable] <- "unresolved"
@@ -282,6 +293,8 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     }
     out <- list(x = x,
                 y = y,
+                family = family,
+                parameterization = parameterization,
                 coefficients = betas_all,
                 coefficient_status = coefficient_status,
                 coordinate_lp = coefficient_lp,
