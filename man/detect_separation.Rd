@@ -4,7 +4,7 @@
 \alias{detect_separation}
 \alias{detectSeparation}
 \alias{print.detect_separation}
-\title{Detect Separation}
+\title{Detect separation}
 \usage{
 detect_separation(
   x,
@@ -90,6 +90,8 @@ the retained columns and its columns to the dropped columns in their original
 order. Its dimension is rank by the number of dropped columns, including
 zero dimensions when there are no retained or no dropped columns. These
 components are also retained when no coefficient classifications are returned.
+Linear combinations in the original parameterization can be classified using
+\code{\link[=classify_linear_combination]{classify_linear_combination()}}.
 The named character vector \code{coefficient_status} uses \code{"finite"}, \code{"positive_infinity"},
 \code{"negative_infinity"}, \code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.
 When coefficient-wise LPs are run, \code{coordinate_lp} contains their \code{ranges}
@@ -109,15 +111,15 @@ quasi-complete separation. Otherwise, the \code{complete} component is
 Method for \code{\link[=glm]{glm()}} that tests for data separation and
 finds which parameters have infinite maximum likelihood estimates
 in generalized linear models with binomial responses
-
+}
+\details{
 \code{\link[=detect_separation]{detect_separation()}} is a method for \code{\link[=glm]{glm()}}
 that tests for the occurrence of complete or quasi-complete
 separation in datasets for binomial response generalized linear
 models, and finds which of the parameters will have infinite
 maximum likelihood estimates. \code{\link[=detect_separation]{detect_separation()}}
 relies on the linear programming methods developed in Konis (2007).
-}
-\details{
+
 Following the definitions in Albert and Anderson (1984), the data
 for a binomial-response generalized linear model with logistic link
 exhibit quasi-complete separation if there exists a non-zero

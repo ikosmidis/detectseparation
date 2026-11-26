@@ -13,9 +13,7 @@
 #  A copy of the GNU General Public License is available at
 #  http://www.r-project.org/Licenses/
 
-#' @title Detect Infinite Estimates
-#'
-#' @description
+#' Detect infinite estimates
 #'
 #' Method for [glm()] that detects infinite components in
 #' the maximum likelihood estimates of generalized linear models

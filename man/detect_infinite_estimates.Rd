@@ -4,7 +4,7 @@
 \name{detect_infinite_estimates}
 \alias{detect_infinite_estimates}
 \alias{detectInfiniteEstimates}
-\title{Detect Infinite Estimates}
+\title{Detect infinite estimates}
 \usage{
 detect_infinite_estimates(
   x,

@@ -1,0 +1,158 @@
+#' Classify the maximum likelihood estimates of linear combinations
+#'
+#' Classify the limit of the maximum likelihood estimate of a linear
+#' combination of parameters in a binomial-response generalized linear
+#' model.
+#'
+#' @param object an object returned by [detect_separation()] or
+#'     [detect_infinite_estimates()], directly or as a [glm()] method.
+#' @param a a finite real numeric vector of weights in the original
+#'     parameterization. An unnamed vector must contain one weight per
+#'     original coefficient, in the order recorded in
+#'     `object$parameterization$names`. A named vector may specify a subset
+#'     of those coefficients, in any order; omitted weights are zero.
+#' @param control `NULL` to use the controls stored in `object`, or a named
+#'     list overriding selected entries. See [detect_separation_control()].
+#'     `purpose`, `linear_program`, and `separation_type` do not affect
+#'     these calculations. Log-binomial calculations use ROI.
+#' @param ... currently not used.
+#'
+#' @details
+#' The weights define \eqn{a^\top\beta} in the original parameterization,
+#' including coefficients whose model-matrix columns were dropped because
+#' of aliasing. Let \eqn{X_R} and \eqn{X_D} denote the retained and dropped
+#' columns, and let \eqn{B} be `object$parameterization$alias`, so that
+#' \eqn{X_D = X_R B}. The linear combination is estimable if
+#' \eqn{a_D = B^\top a_R}. This is checked numerically using the stored
+#' QR rank tolerance, independently of the LP tolerance.
+#'
+#' For an estimable combination,
+#' \eqn{a^\top\beta = a_R^\top\gamma}, where
+#' \eqn{\gamma = \beta_R + B\beta_D} is the reduced parameter vector.
+#' Two LPs minimize and maximize \eqn{a_R^\top d} over the model's cone
+#' with \eqn{-1 \leq d_j \leq 1}. The resulting signs determine its
+#' classification. The zero combination is finite and needs no LP solves.
+#'
+#' Nonestimable combinations return `NA` with classification `"aliased"`.
+#' This differs from `"indeterminate"`, which concerns an estimable
+#' combination without a unique limit under separation. The retained
+#' coefficient flags in `object` describe its chosen reduced
+#' parameterization; this function checks estimability in the original
+#' parameterization before classifying a combination.
+#'
+#' See [detect_separation()] for the classification meanings, assumptions
+#' on the response link and log-binomial feasibility, and numerical failure
+#' handling. LP failures issue a warning and produce an `"unresolved"`
+#' classification. Objects fitted before parameterization metadata was
+#' introduced must be refitted before using this function.
+#'
+#' @return A list with components:
+#' \describe{
+#' \item{a}{The full named vector of weights in the original coefficient order.}
+#' \item{flag}{`0`, `Inf`, `-Inf`, or `NA`, with the same interpretation
+#'     as the coefficient flags returned by [detect_separation()].}
+#' \item{classification}{One of `"finite"`, `"positive_infinity"`,
+#'     `"negative_infinity"`, `"indeterminate"`, `"aliased"`, or `"unresolved"`.}
+#' \item{lp}{The directional `ranges`, backend-specific solver `status`,
+#'     and normalization `scale` returned by the LP workhorse. This is `NULL`
+#'     for nonestimable combinations. For the zero combination, both bounds
+#'     and statuses are zero without calling a solver.}
+#' }
+#'
+#' @seealso [detect_separation()], [detect_infinite_estimates()]
+#'
+#' @examples
+#' data("endometrial", package = "detectseparation")
+#' d <- transform(endometrial,
+#'                NV = factor(NV, levels = c(1, 0),
+#'                            labels = c("present", "absent")))
+#' sep <- glm(HG ~ NV * PI + EH, data = d, family = binomial(),
+#'            method = "detect_separation")
+#' # Both PI coefficients have indeterminate limits. Their sum is the
+#' # finite PI slope among observations without neovascularization.
+#' sep$coefficient_status[c("PI", "NVabsent:PI")]
+#' classify_linear_combination(sep, c(PI = 1, "NVabsent:PI" = 1))
+#'
+#' # Account for redundant parameters using weights in the original model.
+#' aliased <- update(sep, . ~ . + I(2 * PI))
+#' classify_linear_combination(aliased, c(PI = 1))
+#' classify_linear_combination(aliased,
+#'                             c(PI = 1, "I(2 * PI)" = 2, "NVabsent:PI" = 1))
+#' @export
+classify_linear_combination <- function(object, a, ...) {
+    UseMethod("classify_linear_combination")
+}
+
+#' @rdname classify_linear_combination
+#' @export
+classify_linear_combination.detect_infinite_estimates <- function(object, a, control = NULL, ...) {
+    p <- object$parameterization
+    if (is.null(p) || is.null(object$family)) {
+        stop("Parameterization or family information is required")
+    }
+    if (!isTRUE(object$family$family == "binomial")) {
+        stop("Classification requires a binomial-response model")
+    }
+    if (!is.numeric(a) || is.complex(a) || !is.null(dim(a)) || any(!is.finite(a))) {
+        stop("`a` must be a finite real numeric vector")
+    }
+    a_names <- names(a)
+    if (is.null(a_names)) {
+        if (length(a) != length(p$names)) {
+            stop("`a` must have one entry per original coefficient")
+        }
+        names(a) <- p$names
+    } else {
+        if (anyNA(a_names) || any(!nzchar(a_names)) || anyDuplicated(a_names)) {
+            stop("`a` must be a named vector")
+        }
+        if (anyDuplicated(p$names)) {
+            stop("The names of `a` must unique and correspod to the coefficient names")
+        }
+        unknown <- setdiff(a_names, p$names)
+        if (length(unknown)) {
+            stop("Unknown coefficient names in a: ", paste(unknown, collapse = ", "))
+        }
+        full_a <- structure(numeric(length(p$names)), names = p$names)
+        full_a[match(a_names, p$names)] <- a
+        a <- full_a
+    }
+    if (is.null(control)) {
+        control <- object$control
+    } else {
+        if (!is.list(control) || (length(control) &&
+                                  (is.null(names(control)) || anyNA(names(control)) ||
+                                   any(!nzchar(names(control))) || anyDuplicated(names(control))))) {
+            stop("control must be `NULL` or a named list with unique names")
+        }
+        control <- do.call("detect_separation_control", utils::modifyList(object$control, control))
+    }
+    if (any(a != 0)) {
+        ## Normalize before the relative estimability check, so that changing
+        ## the overall scale of the weights does not change the decision.
+        normalized <- a / max(abs(a))
+        dropped <- setdiff(seq_along(a), p$retained)
+        implied <- drop(crossprod(p$alias, normalized[p$retained]))
+        reference <- drop(crossprod(abs(p$alias), abs(normalized[p$retained])))
+        if (any(abs(normalized[dropped] - implied) > p$tolerance * pmax(1, reference))) {
+            return(list(a = a, flag = NA_real_, classification = "aliased", lp = NULL))
+        }
+    }
+    log_link <- isTRUE(object$family$link == "log")
+    A <- binomial_cone_constraints(object$x, object$y, log_link = log_link)
+    if (log_link || control$implementation == "ROI") {
+        lp <- linear_combination_ranges_ROI(A, a[p$retained], solver = control$solver,
+                                            tolerance = control$tolerance,
+                                            solver_control = control$solver_control)
+    } else {
+        lp <- linear_combination_ranges_lpSolveAPI(A, a[p$retained], tolerance = control$tolerance,
+                                                   solver_control = control$solver_control)
+    }
+    classified <- .classify_lp_ranges(lp, tolerance = control$tolerance)
+    list(a = a, flag = unname(classified$flags),
+         classification = unname(classified$classification), lp = lp)
+}
+
+#' @rdname classify_linear_combination
+#' @export
+classify_linear_combination.detect_separation <- classify_linear_combination.detect_infinite_estimates

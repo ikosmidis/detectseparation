@@ -13,9 +13,7 @@
 #  A copy of the GNU General Public License is available at
 #  http://www.r-project.org/Licenses/
 
-#' @title Detect Separation
-#'
-#' @description
+#' Detect separation
 #'
 #' Method for [glm()] that tests for data separation and
 #' finds which parameters have infinite maximum likelihood estimates
@@ -195,6 +193,8 @@
 #' order. Its dimension is rank by the number of dropped columns, including
 #' zero dimensions when there are no retained or no dropped columns. These
 #' components are also retained when no coefficient classifications are returned.
+#' Linear combinations in the original parameterization can be classified using
+#' [classify_linear_combination()].
 #' The named character vector `coefficient_status` uses `"finite"`, `"positive_infinity"`,
 #' `"negative_infinity"`, `"indeterminate"`, `"aliased"`, and `"unresolved"`.
 #' When coefficient-wise LPs are run, `coordinate_lp` contains their `ranges`

@@ -2,10 +2,10 @@
 
 ## Bug fixes
 
-+ Coefficient classifications now use coefficient-wise LPs when the
-  global calculation does not establish finiteness. The methods return
-  `NA` for indeterminate limits and unresolved calculations, with their
-  interpretation explicitly recorded. This also distinguishes finite
++ Coefficient classifications now rely on two LPs per coefficient,
+  when the global check through the LP of Konis (2007) does not
+  establish finiteness. The methods return `NA` for indeterminate
+  limits and unresolved calculations. This also distinguishes finite
   and infinite components in log-binomial models whose global LP is
   unbounded.
 
@@ -14,6 +14,10 @@
   totals. 
 
 ## Other improvements, updates and additions
+
++ `classify_linear_combination()` classifies a single linear
+  combination of parameters in binomial-response models, accounting
+  for aliasing in the original parameterization.
 
 + Documentation and README updates.
 
