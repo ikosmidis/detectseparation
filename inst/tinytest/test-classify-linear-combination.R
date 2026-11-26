@@ -145,8 +145,8 @@ for (a in list(NULL, TRUE, "PI", 1 + 0i, c(NA, 0), c(Inf, 0), c(NaN, 0),
                matrix(0, 1L, 5L), array(0, c(1L, 1L, 5L)))) {
     expect_error(classify(fit, a), "`a` must be a finite real numeric vector")
 }
-expect_error(classify(fit, c(1, 2)), "at least one entry per coefficient")
-expect_error(classify(fit, numeric()), "at least one entry per coefficient")
+expect_error(classify(fit, c(1, 2)), "exactly one entry per coefficient")
+expect_error(classify(fit, numeric()), "exactly one entry per coefficient")
 expect_error(classify(fit, c(PI = 1, PI = 2)), "names of `a` must")
 expect_error(classify(fit, c(PI = 1, 2)), "names of `a` must be")
 expect_error(classify(fit, structure(1, names = NA_character_)), "names of `a` must be")

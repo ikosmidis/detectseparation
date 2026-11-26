@@ -3,11 +3,10 @@
 ## Bug fixes
 
 + Coefficient classifications now rely on two LPs per coefficient,
-  when the global check through the LP of Konis (2007) does not
-  establish finiteness. The methods return `NA` for indeterminate
-  limits and unresolved calculations. This also distinguishes finite
-  and infinite components in log-binomial models whose global LP is
-  unbounded.
+  when the check through the global LP does not establish
+  finiteness. The methods return `NA` for indeterminate limits and
+  unresolved calculations. This also distinguishes finite and infinite
+  components in log-binomial models whose global LP is unbounded.
 
 + Aliasing is now detected after excluding observations with zero
   effective weight, including binomial responses with zero trial
