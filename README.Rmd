@@ -27,7 +27,8 @@ provides *pre-fit* and *post-fit* methods for the detection of
 separation and of infinite maximum likelihood estimates in binomial
 response generalized linear models.
 
-The key methods are `detect_infinite_estimates()`, `detect_separation()` and `check_infinite_estimates()`.
+The key methods are `detect_infinite_estimates()`, `detect_separation()`,
+`check_infinite_estimates()` and `classify_linear_combination()`.
 
 ## Installation
 
@@ -64,8 +65,8 @@ summary(endo_glm)
 The maximum likelihood (ML) estimate of the parameter for `NV` is
 actually infinite. The reported, apparently finite value is merely due
 to false convergence of the iterative estimation procedure. The same
-is true for the estimated standard error, and, hence the value `r
-round(coef(summary(endo_glm))["NV", "z value"], 3)` for the
+is true for the estimated standard error, and, hence the value
+`r round(coef(summary(endo_glm))["NV", "z value"], 3)` for the
 $z$-statistic cannot be trusted for inference on the size of the
 effect for `NV`.
 
@@ -83,7 +84,7 @@ endo_sep
 ```
 
 The printed coefficient flags distinguish finite estimates (`0`) from
-positive or negative infinity (`Inf` or `-Inf`). `NA(UD)` indicates that
+positive or negative infinity (`Inf` or `-Inf`). `NA(ID)` indicates that
 there is no unique coefficient limit. Here, the `NV` coefficient tends
 to positive infinity, while `NV:PI` can tend to either infinity or any
 finite value, provided `NV` grows sufficiently fast.
@@ -143,6 +144,34 @@ plot(inf_check)
 
 The ratios grow for both `NV` and `NV:PI`, although only `NV` is classified
 as positive infinity; `NV:PI` has an indeterminate coefficient limit.
+
+## Classifying linear combinations of parameters
+
+Individual coefficients can have indeterminate limits while a linear
+combination of them has a finite limit. To illustrate, we update
+`endo_sep`, recoding `NV` so that 1 denotes absence of neovascularization
+and 0 denotes presence:
+
+```{r classify-model}
+endo_sep_absent <- update(endo_sep,
+                          data = transform(endometrial, NV = 1 - NV))
+endo_sep_absent
+```
+
+Both `PI` and `NV:PI` now have indeterminate coefficient limits. Their
+sum is the effect of `PI` among patients without neovascularization,
+adjusted for `EH`. We can classify this effect directly using
+`classify_linear_combination()`:
+
+```{r classify-combination}
+classify_linear_combination(endo_sep_absent, c(PI = 1, "NV:PI" = 1))
+```
+
+The `0` flag establishes that this effect has a finite limit. Named
+weights identify the coefficients in the combination; omitted weights
+set to zero. See `?classify_linear_combination` for further details,
+including how nonestimable combinations are handled in models with
+aliased coefficients.
 
 
 # References
