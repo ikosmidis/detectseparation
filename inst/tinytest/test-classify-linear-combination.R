@@ -143,14 +143,14 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
 ## Invalid specifications are errors at the public boundary.
 for (a in list(NULL, TRUE, "PI", 1 + 0i, c(NA, 0), c(Inf, 0), c(NaN, 0),
                matrix(0, 1L, 5L), array(0, c(1L, 1L, 5L)))) {
-    expect_error(classify(fit, a), "a must be a finite real numeric vector")
+    expect_error(classify(fit, a), "`a` must be a finite real numeric vector")
 }
-expect_error(classify(fit, c(1, 2)), "one entry per original coefficient")
-expect_error(classify(fit, numeric()), "one entry per original coefficient")
-expect_error(classify(fit, c(PI = 1, PI = 2)), "names of a must be")
-expect_error(classify(fit, c(PI = 1, 2)), "names of a must be")
-expect_error(classify(fit, structure(1, names = NA_character_)), "names of a must be")
-expect_error(classify(fit, c(unknown = 1)), "unknown coefficient names in a: unknown")
+expect_error(classify(fit, c(1, 2)), "at least one entry per coefficient")
+expect_error(classify(fit, numeric()), "at least one entry per coefficient")
+expect_error(classify(fit, c(PI = 1, PI = 2)), "names of `a` must")
+expect_error(classify(fit, c(PI = 1, 2)), "names of `a` must be")
+expect_error(classify(fit, structure(1, names = NA_character_)), "names of `a` must be")
+expect_error(classify(fit, c(ABCDE = 1)), "Unknown coefficient names in `a`: ABCDE")
 for (control in list(1, list(1), list(tolerance = 1, tolerance = 2),
                      structure(list(1), names = NA_character_))) {
     expect_error(classify(fit, c(PI = 1), control = control), "control must be")
@@ -163,10 +163,10 @@ expect_error(classify(fit, c(PI = 1), control = list(unknown = TRUE)), "unused a
 expect_error(classify(structure(list(), class = "glm"), 1), "no applicable method")
 old <- fit
 old$parameterization <- NULL
-expect_error(classify(old, c(PI = 1)), "refit the model")
+expect_error(classify(old, c(PI = 1)), "information is required")
 old <- fit
 old$family <- NULL
-expect_error(classify(old, c(PI = 1)), "refit the model")
+expect_error(classify(old, c(PI = 1)), "information is required")
 other_family <- fit
 other_family$family <- gaussian()
 expect_error(classify(other_family, c(PI = 1)), "requires a binomial-response model")
@@ -176,7 +176,7 @@ expect_error(classify(other_family, c(PI = 1)), "requires a binomial-response mo
 X <- cbind(1, overlap$x)
 colnames(X) <- c("x", "x")
 duplicate_names <- detectseparation::detect_separation(X, overlap$y, family = binomial())
-expect_error(classify(duplicate_names, c(x = 1)), "unique original coefficient names")
+expect_error(classify(duplicate_names, c(x = 1)), "unique coefficient names")
 expect_equal(classify(duplicate_names, c(0, 1))$classification, "finite")
 generated <- detectseparation::detect_separation(unname(X), overlap$y, family = binomial())
 expect_equal(classify(generated, c(X2 = 1))$classification, "finite")

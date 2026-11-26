@@ -99,19 +99,19 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
     a_names <- names(a)
     if (is.null(a_names)) {
         if (length(a) != length(p$names)) {
-            stop("`a` must have one entry per original coefficient")
+            stop("`a` must have at least one entry per coefficient")
         }
         names(a) <- p$names
     } else {
         if (anyNA(a_names) || any(!nzchar(a_names)) || anyDuplicated(a_names)) {
-            stop("`a` must be a named vector")
+            stop("The names of `a` must be uniquely specified and correspond to the coefficient names")
         }
         if (anyDuplicated(p$names)) {
-            stop("The names of `a` must unique and correspod to the coefficient names")
+            stop("Using a named `a` required unique coefficient names; specify `a` as an unnamed vector")
         }
         unknown <- setdiff(a_names, p$names)
         if (length(unknown)) {
-            stop("Unknown coefficient names in a: ", paste(unknown, collapse = ", "))
+            stop("Unknown coefficient names in `a`: ", paste(unknown, collapse = ", "))
         }
         full_a <- structure(numeric(length(p$names)), names = p$names)
         full_a[match(a_names, p$names)] <- a
