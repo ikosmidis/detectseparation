@@ -157,7 +157,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
 
         print(display, quote = FALSE, right = TRUE)
         cat("0: finite value, Inf: infinity, -Inf: -infinity, ",
-            "NA(A): aliased, NA(UD): indeterminate, NA(ID): unresolved\n",
+            "NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved\n",
             sep = "")
     }
 }

@@ -4,6 +4,7 @@
 \alias{classify_linear_combination}
 \alias{classify_linear_combination.detect_infinite_estimates}
 \alias{classify_linear_combination.detect_separation}
+\alias{print.linear_combination}
 \title{Classify the maximum likelihood estimates of linear combinations}
 \usage{
 classify_linear_combination(object, a, ...)
@@ -11,6 +12,8 @@ classify_linear_combination(object, a, ...)
 \method{classify_linear_combination}{detect_infinite_estimates}(object, a, control = NULL, ...)
 
 \method{classify_linear_combination}{detect_separation}(object, a, control = NULL, ...)
+
+\method{print}{linear_combination}(x, digits = max(5L, getOption("digits") - 3L), ...)
 }
 \arguments{
 \item{object}{an object returned by \code{\link[=detect_separation]{detect_separation()}} or
@@ -28,9 +31,14 @@ of those coefficients, in any order; omitted weights are zero.}
 list overriding selected entries. See \code{\link[=detect_separation_control]{detect_separation_control()}}.
 \code{purpose}, \code{linear_program}, and \code{separation_type} do not affect
 these calculations. Log-binomial calculations use ROI.}
+
+\item{x}{an object of class \code{"linear_combination"}.}
+
+\item{digits}{number of significant digits used to display the weights.}
 }
 \value{
-A list with components:
+A list of class \code{"linear_combination"}, with a \code{\link[=print]{print()}} method
+and components:
 \describe{
 \item{a}{The full named vector of weights in the original coefficient order.}
 \item{flag}{\code{0}, \code{Inf}, \code{-Inf}, or \code{NA}, with the same interpretation
@@ -41,7 +49,17 @@ as the coefficient flags returned by \code{\link[=detect_separation]{detect_sepa
 and normalization \code{scale} returned by the LP workhorse. This is \code{NULL}
 for nonestimable combinations. For the zero combination, both bounds
 and statuses are zero without calling a solver.}
+\item{control}{The effective controls for the linear-combination
+calculation, including overrides. The implementation is \code{"ROI"}
+for log-binomial models.}
+\item{model}{A list recording the original model's \code{family}, \code{link},
+source \code{method}, global \code{outcome}, and separation type \code{complete}
+when available. The source method is \code{"detect_separation"} or
+\code{"detect_infinite_estimates"}; it determines the meaning of \code{outcome}.}
 }
+The print method displays the implementation, model context, nonzero
+weights, and classification flag. The zero combination is displayed as
+zero. It returns its input invisibly and performs no LP calculations.
 }
 \description{
 Classify the limit of the maximum likelihood estimate of a linear

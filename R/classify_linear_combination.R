@@ -46,7 +46,8 @@
 #' classification. Objects fitted before parameterization metadata was
 #' introduced must be refitted before using this function.
 #'
-#' @return A list with components:
+#' @return A list of class `"linear_combination"`, with a [print()] method
+#'     and components:
 #' \describe{
 #' \item{a}{The full named vector of weights in the original coefficient order.}
 #' \item{flag}{`0`, `Inf`, `-Inf`, or `NA`, with the same interpretation
@@ -57,7 +58,17 @@
 #'     and normalization `scale` returned by the LP workhorse. This is `NULL`
 #'     for nonestimable combinations. For the zero combination, both bounds
 #'     and statuses are zero without calling a solver.}
+#' \item{control}{The effective controls for the linear-combination
+#'     calculation, including overrides. The implementation is `"ROI"`
+#'     for log-binomial models.}
+#' \item{model}{A list recording the original model's `family`, `link`,
+#'     source `method`, global `outcome`, and separation type `complete`
+#'     when available. The source method is `"detect_separation"` or
+#'     `"detect_infinite_estimates"`; it determines the meaning of `outcome`.}
 #' }
+#' The print method displays the implementation, model context, nonzero
+#' weights, and classification flag. The zero combination is displayed as
+#' zero. It returns its input invisibly and performs no LP calculations.
 #'
 #' @seealso [detect_separation()], [detect_infinite_estimates()]
 #'
@@ -127,6 +138,16 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
         }
         control <- do.call("detect_separation_control", utils::modifyList(object$control, control))
     }
+    log_link <- isTRUE(object$family$link == "log")
+    if (log_link) {
+        control$implementation <- "ROI"
+    }
+    model <- list(family = object$family$family, link = object$family$link,
+                  method = if (inherits(object, "detect_separation")) "detect_separation" else
+                      "detect_infinite_estimates",
+                  outcome = object$outcome, complete = object$complete)
+    out <- structure(list(a = a, flag = NA_real_, classification = NA_character_, lp = NULL,
+                          control = control, model = model), class = "linear_combination")
     if (any(a != 0)) {
         ## Normalize before the relative estimability check, so that changing
         ## the overall scale of the weights does not change the decision.
@@ -135,24 +156,68 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
         implied <- drop(crossprod(p$alias, normalized[p$retained]))
         reference <- drop(crossprod(abs(p$alias), abs(normalized[p$retained])))
         if (any(abs(normalized[dropped] - implied) > p$tolerance * pmax(1, reference))) {
-            return(list(a = a, flag = NA_real_, classification = "aliased", lp = NULL))
+            out$classification <- "aliased"
+            return(out)
         }
     }
-    log_link <- isTRUE(object$family$link == "log")
     A <- binomial_cone_constraints(object$x, object$y, log_link = log_link)
-    if (log_link || control$implementation == "ROI") {
-        lp <- linear_combination_ranges_ROI(A, a[p$retained], solver = control$solver,
-                                            tolerance = control$tolerance,
-                                            solver_control = control$solver_control)
+    if (control$implementation == "ROI") {
+        out$lp <- linear_combination_ranges_ROI(A, a[p$retained], solver = control$solver,
+                                                tolerance = control$tolerance,
+                                                solver_control = control$solver_control)
     } else {
-        lp <- linear_combination_ranges_lpSolveAPI(A, a[p$retained], tolerance = control$tolerance,
-                                                   solver_control = control$solver_control)
+        out$lp <- linear_combination_ranges_lpSolveAPI(A, a[p$retained], tolerance = control$tolerance,
+                                                       solver_control = control$solver_control)
     }
-    classified <- .classify_lp_ranges(lp, tolerance = control$tolerance)
-    list(a = a, flag = unname(classified$flags),
-         classification = unname(classified$classification), lp = lp)
+    classified <- .classify_lp_ranges(out$lp, tolerance = control$tolerance)
+    out$flag <- unname(classified$flags)
+    out$classification <- unname(classified$classification)
+    out
 }
 
 #' @rdname classify_linear_combination
 #' @export
 classify_linear_combination.detect_separation <- classify_linear_combination.detect_infinite_estimates
+
+#' @rdname classify_linear_combination
+#' @param x an object of class `"linear_combination"`.
+#' @param digits number of significant digits used to display the weights.
+#' @export
+print.linear_combination <- function(x, digits = max(5L, getOption("digits") - 3L), ...) {
+    cat("Implementation:", x$control$implementation)
+    if (identical(x$control$implementation, "ROI")) {
+        cat(" | Solver:", x$control$solver)
+    }
+    cat("\nFamily:", x$model$family, "| Link:", x$model$link, "\n")
+    if (identical(x$model$method, "detect_separation")) {
+        cat("Separation in original model:", x$model$outcome)
+        if (!is.null(x$model$complete)) {
+            if (is.na(x$model$complete)) {
+                cat(" (type indeterminate)")
+            } else {
+                cat(if (x$model$complete) " (complete)" else " (quasi-complete)")
+            }
+        }
+        cat("\n")
+    } else {
+        cat("Infinite estimates in original model:", x$model$outcome, "\n")
+    }
+    weights <- x$a[x$a != 0]
+    if (length(weights)) {
+        cat("\nLinear combination weights\n")
+        print(weights, digits = digits)
+    } else {
+        cat("\nLinear combination: 0\n")
+    }
+    cat("\nExistence of maximum likelihood estimate\n")
+    display <- format(x$flag, digits = digits, trim = TRUE)
+    if (is.na(x$flag)) {
+        labels <- c(aliased = "NA(A)", indeterminate = "NA(ID)", unresolved = "NA(UR)")
+        display <- unname(labels[x$classification])
+    }
+    names(display) <- "sum(a * beta)"
+    print(display, quote = FALSE, right = TRUE)
+    cat("0: finite value, Inf: infinity, -Inf: -infinity, ",
+        "NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved\n", sep = "")
+    invisible(x)
+}

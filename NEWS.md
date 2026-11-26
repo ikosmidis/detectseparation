@@ -16,7 +16,8 @@
 
 + `classify_linear_combination()` classifies a single linear
   combination of parameters in binomial-response models, accounting
-  for aliasing in the original parameterization.
+  for aliasing in the original parameterization. Its print method
+  displays the classification alongside the original model context.
 
 + Documentation and README updates.
 

@@ -37,7 +37,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
         }
         ## A finite sum of two indeterminate coefficients has zero bounds.
         out <- classify(fit, c("NVabsent:PI" = 1, PI = 1), control = control)
-        expect_identical(names(out), c("a", "flag", "classification", "lp"))
+        expect_identical(names(out), c("a", "flag", "classification", "lp", "control", "model"))
         expect_equal(out$a, structure(c(0, 0, 1, 0, 1), names = coefficient_names))
         expect_equal(out$flag, 0)
         expect_equal(out$classification, "finite")
