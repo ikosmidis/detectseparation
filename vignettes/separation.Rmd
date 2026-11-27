@@ -1,6 +1,6 @@
 ---
 title: "Detect/check for separation and infinite maximum likelihood estimates in logistic regression"
-author: "[Ioannis Kosmidis](https://www.ikosmidis.com) and [Dirk Schumacher](https://www.dirk-schumacher.net)"
+author: "[Ioannis Kosmidis](https://www.ikosmidis.com) and [Dirk Schumacher](https://dirk-schumacher.net)"
 date: "5 January 2020"
 output: rmarkdown::html_vignette
 bibliography: detectseparation.bib
@@ -49,8 +49,8 @@ summary(endo_glm)
 The maximum likelihood (ML) estimate of the parameter for `NV` is actually
 infinite. The reported, apparently finite value is merely due to false
 convergence of the iterative estimation procedure. The same is true
-for the estimated standard error, and, hence the value `r
-round(coef(summary(endo_glm))["NV", "z value"], 3)` for the $z$-statistic
+for the estimated standard error, and, hence the value
+`r round(coef(summary(endo_glm))["NV", "z value"], 3)` for the $z$-statistic
 cannot be trusted for inference on the size of the effect for `NV`.
 
 @lesaffre+albert:1989[, Section 4] describe a procedure that can hint
@@ -94,7 +94,7 @@ endo_sep
 The `detect_separation` method reports that there is separation in the
 data, that the estimates for `(Intercept)`, `PI` and `EH` are finite
 (coded 0), and that the estimate for `NV` is plus infinity. In other
-models, the printed flag `NA(UD)` indicates that there is no unique
+models, the printed flag `NA(ID)` indicates that there is no unique
 coefficient limit. See `?detect_separation` for all coefficient
 classifications and the `coefficient_status` component.
 
