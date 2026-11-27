@@ -145,7 +145,7 @@ plot(inf_check)
 The ratios grow for both `NV` and `NV:PI`, although only `NV` is classified
 as positive infinity; `NV:PI` has an indeterminate coefficient limit.
 
-## Classifying linear combinations of parameters
+## `classify_linear_combination()`
 
 Individual coefficients can have indeterminate limits while a linear
 combination of them has a finite limit. To illustrate, we update
