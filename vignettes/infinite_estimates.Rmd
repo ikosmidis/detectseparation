@@ -198,7 +198,7 @@ The output above provides much information:
 2. The line `Separation: TRUE` indicates that the data is separated.
 3. The flags `-Inf` for `(Intercept)` and `Inf` for `b` indicate negative
    and positive infinite coefficient limits, respectively.
-4. The flag `NA(UD)` for `a` indicates that there is no unique coefficient
+4. The flag `NA(ID)` for `a` indicates that there is no unique coefficient
    limit: it can tend to either infinity or any finite value along
    different likelihood-maximizing sequences.
 
