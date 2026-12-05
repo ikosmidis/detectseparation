@@ -129,8 +129,8 @@ for (backend in names(backends)) {
     expect_equal(vapply(classified, function(x) x$flags, numeric(1L)),
                  setNames(c(0, NA, NA, Inf, -Inf, NA, 0), names(contrasts)), info = backend)
     expect_equal(vapply(classified, function(x) x$classification, character(1L)),
-                 setNames(c("finite", "indeterminate", "indeterminate", "positive_infinity",
-                            "negative_infinity", "indeterminate", "finite"), names(contrasts)),
+                 setNames(c("finite", "indeterminate", "indeterminate", "positive infinity",
+                            "negative infinity", "indeterminate", "finite"), names(contrasts)),
                  info = backend)
 
     ## A contrast vector produces one row; its names refer to coefficients.
@@ -158,7 +158,7 @@ for (backend in names(backends)) {
         expect_equal(unname(classify(scaled)$flags),
                      if (multiplier > 0) Inf else -Inf, info = backend)
         expect_equal(unname(classify(scaled)$classification),
-                     if (multiplier > 0) "positive_infinity" else "negative_infinity",
+                     if (multiplier > 0) "positive infinity" else "negative infinity",
                      info = backend)
     }
 

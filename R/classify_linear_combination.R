@@ -50,10 +50,12 @@
 #'     and components:
 #' \describe{
 #' \item{a}{The full named vector of weights in the original coefficient order.}
-#' \item{flag}{`0`, `Inf`, `-Inf`, or `NA`, with the same interpretation
-#'     as the coefficient flags returned by [detect_separation()].}
-#' \item{classification}{One of `"finite"`, `"positive_infinity"`,
-#'     `"negative_infinity"`, `"indeterminate"`, `"aliased"`, or `"unresolved"`.}
+#' \item{coefficients}{A numeric vector of length one containing `0`, `Inf`,
+#'     `-Inf`, or `NA`, with the same interpretation as the coefficient flags
+#'     returned by [detect_separation()]. Extract it using [coef()] or
+#'     [coefficients()].}
+#' \item{classification}{One of `"finite"`, `"positive infinity"`,
+#'     `"negative infinity"`, `"indeterminate"`, `"aliased"`, or `"unresolved"`.}
 #' \item{lp}{The directional `ranges`, backend-specific solver `status`,
 #'     and normalization `scale` returned by the LP workhorse. This is `NULL`
 #'     for nonestimable combinations. For the zero combination, both bounds
@@ -81,8 +83,11 @@
 #'            method = "detect_separation")
 #' # Both PI coefficients have indeterminate limits. Their sum is the
 #' # finite PI slope among observations without neovascularization.
-#' sep$coefficient_status[c("PI", "NVabsent:PI")]
-#' classify_linear_combination(sep, c(PI = 1, "NVabsent:PI" = 1))
+#' sep$classification[c("PI", "NVabsent:PI")]
+#' lc <- classify_linear_combination(sep, c(PI = 1, "NVabsent:PI" = 1))
+#' lc
+#' coef(lc)
+#' lc$classification
 #'
 #' # Account for redundant parameters using weights in the original model.
 #' aliased <- update(sep, . ~ . + I(2 * PI))
@@ -146,7 +151,7 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
                   method = if (inherits(object, "detect_separation")) "detect_separation" else
                       "detect_infinite_estimates",
                   outcome = object$outcome, complete = object$complete)
-    out <- structure(list(a = a, flag = NA_real_, classification = NA_character_, lp = NULL,
+    out <- structure(list(a = a, coefficients = NA_real_, classification = NA_character_, lp = NULL,
                           control = control, model = model), class = "linear_combination")
     if (any(a != 0)) {
         ## Normalize before the relative estimability check, so that changing
@@ -170,7 +175,7 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
                                                        solver_control = control$solver_control)
     }
     classified <- .classify_lp_ranges(out$lp, tolerance = control$tolerance)
-    out$flag <- unname(classified$flags)
+    out$coefficients <- unname(classified$flags)
     out$classification <- unname(classified$classification)
     out
 }
@@ -210,8 +215,9 @@ print.linear_combination <- function(x, digits = max(5L, getOption("digits") - 3
         cat("\nLinear combination: 0\n")
     }
     cat("\nExistence of maximum likelihood estimate\n")
-    display <- format(x$flag, digits = digits, trim = TRUE)
-    if (is.na(x$flag)) {
+    coefs <- coef(x)
+    display <- format(coefs, digits = digits, trim = TRUE)
+    if (is.na(coefs)) {
         labels <- c(aliased = "NA(A)", indeterminate = "NA(ID)", unresolved = "NA(UR)")
         display <- unname(labels[x$classification])
     }

@@ -203,7 +203,7 @@ The output above provides much information:
    different likelihood-maximizing sequences.
 
 The annotations are for display: `coef()` returns ordinary numeric `NA`s,
-with their interpretation recorded in `coefficient_status`. See
+with their interpretation recorded in `classification`. See
 `?detect_separation` for all coefficient classifications.
 
 ## Detect infinite estimates

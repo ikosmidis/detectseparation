@@ -96,7 +96,7 @@ data, that the estimates for `(Intercept)`, `PI` and `EH` are finite
 (coded 0), and that the estimate for `NV` is plus infinity. In other
 models, the printed flag `NA(ID)` indicates that there is no unique
 coefficient limit. See `?detect_separation` for all coefficient
-classifications and the `coefficient_status` component.
+classifications and the `classification` component.
 
 We can combine the classifications with the fitted coefficients
 

@@ -40,7 +40,7 @@ expect_null(aliased$lp)
 ## This fixture has the same shape as a failed-bound result; the classifier's
 ## warning and diagnostics are covered in test-classify-linear-combination.R.
 unresolved <- positive
-unresolved$flag <- NA_real_
+unresolved$coefficients <- NA_real_
 unresolved$classification <- "unresolved"
 unresolved$lp$ranges[1L, "lower"] <- NA_real_
 unresolved$lp$status[1L, "lower"] <- 2L
@@ -52,6 +52,8 @@ legend <- paste0("0: finite value, Inf: infinity, -Inf: -infinity, ",
                  "NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved")
 for (i in seq_along(cases)) {
     object <- cases[[i]]
+    expect_identical(coef(object), object$coefficients, info = names(cases)[i])
+    expect_identical(coefficients(object), coef(object), info = names(cases)[i])
     text <- capture.output(result <- withVisible(print(object)))
     expect_identical(result$value, object, info = names(cases)[i])
     expect_false(result$visible, info = names(cases)[i])
@@ -146,3 +148,12 @@ text <- capture.output(print(inf_fit))
 expect_equal(tail(text, 1L), legend)
 expect_false(any(grepl("NA(UD)", text, fixed = TRUE)))
 expect_true(any(grepl("NA(ID)", text, fixed = TRUE)))
+
+## All three object classes expose the same numeric and character fields.
+## Default extraction retains their lengths, names, and ordinary numeric NAs.
+for (object in list(fit, inf_fit, log_fit, empty_fit, finite, aliased, zero, empty, unresolved)) {
+    expect_identical(length(object$classification), length(coef(object)))
+    expect_identical(names(object$classification), names(coef(object)))
+}
+expect_identical(coef(aliased, complete = FALSE), numeric())
+expect_identical(coefficients(unresolved, complete = FALSE), numeric())

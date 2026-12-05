@@ -153,7 +153,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
                     indeterminate = "NA(ID)",
                     unresolved = "NA(UR)")
         missing <- is.na(coefs)
-        display[missing] <- unname(labels[x$coefficient_status[missing]])
+        display[missing] <- unname(labels[x$classification[missing]])
 
         print(display, quote = FALSE, right = TRUE)
         cat("0: finite value, Inf: infinity, -Inf: -infinity, ",
@@ -223,8 +223,8 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     parameterization <- list(names = betas_names_all, retained = estimable,
                              alias = alias, tolerance = rank_tolerance)
     betas_all <- structure(rep(NA_real_, length(betas_names_all)), .Names = betas_names_all)
-    coefficient_status <- structure(rep("aliased", nvars), .Names = betas_names_all)
-    coefficient_status[estimable] <- "unresolved"
+    classification <- structure(rep("aliased", nvars), .Names = betas_names_all)
+    classification[estimable] <- "unresolved"
     if (control$solver == "alabama" & is.null(control$solver_control$start)) {
         control$solver_control$start <- rep(0, rank)
     }
@@ -263,11 +263,11 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     coefficient_lp <- NULL
     if (!find_coefficients) {
         betas_all <- NULL
-        coefficient_status <- NULL
+        classification <- NULL
     } else if (identical(out$outcome, FALSE)) {
         # A successful global finiteness check needs no coefficient-wise LPs.
         betas_all[estimable] <- 0
-        coefficient_status[estimable] <- "finite"
+        classification[estimable] <- "finite"
     } else {
         coefficient_lp <- .coefficient_ranges(A,
             implementation = if (log_link) "ROI" else control$implementation,
@@ -275,7 +275,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
             solver_control = control$solver_control)
         classified <- .classify_lp_ranges(coefficient_lp, tolerance = control$tolerance)
         betas_all[estimable] <- classified$flags
-        coefficient_status[estimable] <- classified$classification
+        classification[estimable] <- classified$classification
         if (is.na(out$outcome)) {
             # Any successfully established nonzero range certifies an improving
             # direction. A negative global decision needs every bound resolved.
@@ -294,7 +294,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
                 family = family,
                 parameterization = parameterization,
                 coefficients = betas_all,
-                coefficient_status = coefficient_status,
+                classification = classification,
                 coordinate_lp = coefficient_lp,
                 outcome = out$outcome,
                 lp_status = out$status,

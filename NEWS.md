@@ -14,6 +14,10 @@
 
 ## Other improvements, updates and additions
 
++ Detection and linear-combination objects use `coefficients` for numeric
+  flags and `classification` for character classifications. `coef()` and
+  `coefficients()` extract the flags from all three object classes.
+
 + `classify_linear_combination()` classifies a single linear
   combination of parameters in binomial-response models, accounting
   for aliasing in the original parameterization. Its print method

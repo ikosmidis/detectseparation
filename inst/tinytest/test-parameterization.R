@@ -47,7 +47,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
                  X[, dropped, drop = FALSE], tolerance = 1e-12)
     expect_equal(fit$x, X[row_order, p$retained, drop = FALSE])
     expect_equal(unname(coef(fit)), c(NA, 0, NA, 0, 0, NA, NA))
-    expect_equal(unname(fit$coefficient_status),
+    expect_equal(unname(fit$classification),
                  c("aliased", "finite", "aliased", "finite", "finite",
                    "aliased", "aliased"))
 
@@ -81,7 +81,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
                          implementation = "lpSolveAPI", linear_program = linear_program,
                          purpose = "test")
         expect_null(coef(test_only))
-        expect_null(test_only$coefficient_status)
+        expect_null(test_only$classification)
         expect_equal(test_only$parameterization, p)
         expect_identical(test_only$family$link, "logit")
     }
@@ -116,7 +116,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_equal(dim(empty$x), c(5L, 0L))
     expect_equal(unname(empty$y), c(1, 0, 0, 0, 1))
     expect_null(coef(empty))
-    expect_null(empty$coefficient_status)
+    expect_null(empty$classification)
     expect_false(empty$outcome)
 
     ## The family remains log-binomial in detect_separation's two-pass path.

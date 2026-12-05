@@ -41,10 +41,12 @@ A list of class \code{"linear_combination"}, with a \code{\link[=print]{print()}
 and components:
 \describe{
 \item{a}{The full named vector of weights in the original coefficient order.}
-\item{flag}{\code{0}, \code{Inf}, \code{-Inf}, or \code{NA}, with the same interpretation
-as the coefficient flags returned by \code{\link[=detect_separation]{detect_separation()}}.}
-\item{classification}{One of \code{"finite"}, \code{"positive_infinity"},
-\code{"negative_infinity"}, \code{"indeterminate"}, \code{"aliased"}, or \code{"unresolved"}.}
+\item{coefficients}{A numeric vector of length one containing \code{0}, \code{Inf},
+\code{-Inf}, or \code{NA}, with the same interpretation as the coefficient flags
+returned by \code{\link[=detect_separation]{detect_separation()}}. Extract it using \code{\link[=coef]{coef()}} or
+\code{\link[=coefficients]{coefficients()}}.}
+\item{classification}{One of \code{"finite"}, \code{"positive infinity"},
+\code{"negative infinity"}, \code{"indeterminate"}, \code{"aliased"}, or \code{"unresolved"}.}
 \item{lp}{The directional \code{ranges}, backend-specific solver \code{status},
 and normalization \code{scale} returned by the LP workhorse. This is \code{NULL}
 for nonestimable combinations. For the zero combination, both bounds
@@ -104,8 +106,11 @@ sep <- glm(HG ~ NV * PI + EH, data = d, family = binomial(),
            method = "detect_separation")
 # Both PI coefficients have indeterminate limits. Their sum is the
 # finite PI slope among observations without neovascularization.
-sep$coefficient_status[c("PI", "NVabsent:PI")]
-classify_linear_combination(sep, c(PI = 1, "NVabsent:PI" = 1))
+sep$classification[c("PI", "NVabsent:PI")]
+lc <- classify_linear_combination(sep, c(PI = 1, "NVabsent:PI" = 1))
+lc
+coef(lc)
+lc$classification
 
 # Account for redundant parameters using weights in the original model.
 aliased <- update(sep, . ~ . + I(2 * PI))

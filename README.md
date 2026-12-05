@@ -99,7 +99,7 @@ finite value, provided `NV` grows sufficiently fast.
 
 These annotations are for display: `coef()` returns ordinary numeric
 `NA`s, with their interpretation recorded in
-`endo_sep$coefficient_status`. See `?detect_separation` for details of
+`endo_sep$classification`. See `?detect_separation` for details of
 all coefficient classifications, including aliasing and unresolved
 numerical calculations.
 

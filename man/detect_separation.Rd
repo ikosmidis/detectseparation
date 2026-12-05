@@ -80,7 +80,7 @@ and \code{NA} if the decision remains unresolved. Geometric separation need
 not imply infinite estimates for the log link.
 
 The common components returned by both \code{\link[=detect_separation]{detect_separation()}} and
-\code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} are \code{coefficients}, \code{coefficient_status},
+\code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} are \code{coefficients}, \code{classification},
 the processed \code{x} and \code{y}, \code{family}, \code{parameterization}, \code{control}, and the
 LP diagnostics. The \code{parameterization} list records the original coefficient
 \code{names}, the \code{retained} column indices in the order used by \code{x}, the \code{alias}
@@ -92,8 +92,9 @@ zero dimensions when there are no retained or no dropped columns. These
 components are also retained when no coefficient classifications are returned.
 Linear combinations in the original parameterization can be classified using
 \code{\link[=classify_linear_combination]{classify_linear_combination()}}.
-The named character vector \code{coefficient_status} uses \code{"finite"}, \code{"positive_infinity"},
-\code{"negative_infinity"}, \code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.
+The named character vector \code{classification} is aligned with \code{coefficients}.
+It uses \code{"finite"}, \code{"positive infinity"}, \code{"negative infinity"},
+\code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.
 When coefficient-wise LPs are run, \code{coordinate_lp} contains their \code{ranges}
 and backend-specific \code{status} matrices; otherwise it is \code{NULL}. \code{lp_status}
 records the global LP status. In non-log models with
@@ -194,7 +195,7 @@ classified as positive infinity (\code{Inf}).
 \item The minimum is negative and the maximum is zero: the coefficient is
 classified as negative infinity (\code{-Inf}).
 \item The minimum is negative and the maximum is positive: there is no unique
-coefficient limit; the flag is \code{NA} with status \code{"indeterminate"}.
+coefficient limit; the flag is \code{NA} with classification \code{"indeterminate"}.
 }
 
 Comparisons with zero use \code{tolerance} in
@@ -207,7 +208,7 @@ for each of the model parameters under the following convention:
 \code{0} for a finite classification, and \code{Inf} or \code{-Inf} if the coefficient
 diverges along every likelihood-maximizing sequence with that sign.
 \code{NA} denotes an indeterminate limit, an aliased coefficient, or
-an unresolved numerical calculation; \code{coefficient_status} distinguishes
+an unresolved numerical calculation; \code{classification} distinguishes
 these cases. A finite classification does not guarantee a unique coefficient
 value. For the \code{"log"} and \code{"cauchit"} links, distinct finite coefficient
 vectors can maximize the likelihood.
@@ -273,12 +274,12 @@ endometrial_sep_type
 endometrial_alias <- update(endometrial_sep,
                            HG ~ NV + I(2 * NV) + PI + EH)
 coef(endometrial_alias)
-endometrial_alias$coefficient_status
+endometrial_alias$classification
 
 # Here the model matrix has full column rank, so there is no aliasing.
 endometrial_interaction <- update(endometrial_sep, HG ~ NV * PI + EH)
 endometrial_interaction
-endometrial_interaction$coefficient_status
+endometrial_interaction$classification
 # All observations with `NV = 1` have `HG = 1`, including one with
 # `PI = 0`.  The `NV` coefficient must tend to positive infinity
 # along maximizing sequences. The `NV:PI` coefficient can tend to

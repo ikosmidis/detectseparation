@@ -486,8 +486,8 @@ linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
     flags[pos_inf] <- Inf
     flags[neg_inf] <- -Inf
     classification[finite] <- "finite"
-    classification[pos_inf] <- "positive_infinity"
-    classification[neg_inf] <- "negative_infinity"
+    classification[pos_inf] <- "positive infinity"
+    classification[neg_inf] <- "negative infinity"
     classification[indeterminate] <- "indeterminate"
     names(flags) <- names(classification) <- rownames(ranges)
     list(flags = flags, classification = classification)

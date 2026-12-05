@@ -117,7 +117,7 @@
 #' * The minimum is negative and the maximum is zero: the coefficient is
 #'   classified as negative infinity (`-Inf`).
 #' * The minimum is negative and the maximum is positive: there is no unique
-#'   coefficient limit; the flag is `NA` with status `"indeterminate"`.
+#'   coefficient limit; the flag is `NA` with classification `"indeterminate"`.
 #'
 #' Comparisons with zero use `tolerance` in
 #' [detect_separation_control()].
@@ -129,7 +129,7 @@
 #' `0` for a finite classification, and `Inf` or `-Inf` if the coefficient
 #' diverges along every likelihood-maximizing sequence with that sign.
 #' `NA` denotes an indeterminate limit, an aliased coefficient, or
-#' an unresolved numerical calculation; `coefficient_status` distinguishes
+#' an unresolved numerical calculation; `classification` distinguishes
 #' these cases. A finite classification does not guarantee a unique coefficient
 #' value. For the `"log"` and `"cauchit"` links, distinct finite coefficient
 #' vectors can maximize the likelihood.
@@ -183,7 +183,7 @@
 #' not imply infinite estimates for the log link.
 #'
 #' The common components returned by both [detect_separation()] and
-#' [detect_infinite_estimates()] are `coefficients`, `coefficient_status`,
+#' [detect_infinite_estimates()] are `coefficients`, `classification`,
 #' the processed `x` and `y`, `family`, `parameterization`, `control`, and the
 #' LP diagnostics. The `parameterization` list records the original coefficient
 #' `names`, the `retained` column indices in the order used by `x`, the `alias`
@@ -195,8 +195,9 @@
 #' components are also retained when no coefficient classifications are returned.
 #' Linear combinations in the original parameterization can be classified using
 #' [classify_linear_combination()].
-#' The named character vector `coefficient_status` uses `"finite"`, `"positive_infinity"`,
-#' `"negative_infinity"`, `"indeterminate"`, `"aliased"`, and `"unresolved"`.
+#' The named character vector `classification` is aligned with `coefficients`.
+#' It uses `"finite"`, `"positive infinity"`, `"negative infinity"`,
+#' `"indeterminate"`, `"aliased"`, and `"unresolved"`.
 #' When coefficient-wise LPs are run, `coordinate_lp` contains their `ranges`
 #' and backend-specific `status` matrices; otherwise it is `NULL`. `lp_status`
 #' records the global LP status. In non-log models with
@@ -263,12 +264,12 @@
 #' endometrial_alias <- update(endometrial_sep,
 #'                            HG ~ NV + I(2 * NV) + PI + EH)
 #' coef(endometrial_alias)
-#' endometrial_alias$coefficient_status
+#' endometrial_alias$classification
 #'
 #' # Here the model matrix has full column rank, so there is no aliasing.
 #' endometrial_interaction <- update(endometrial_sep, HG ~ NV * PI + EH)
 #' endometrial_interaction
-#' endometrial_interaction$coefficient_status
+#' endometrial_interaction$classification
 #' # All observations with `NV = 1` have `HG = 1`, including one with
 #' # `PI = 0`.  The `NV` coefficient must tend to positive infinity
 #' # along maximizing sequences. The `NV:PI` coefficient can tend to
@@ -340,7 +341,7 @@ detect_separation <- function(x, y, weights = NULL,
                                                        intercept = control, singular.ok = singular.ok,
                                                        log_link = TRUE)
         out$coefficients <- limits$coefficients
-        out$coefficient_status <- limits$coefficient_status
+        out$classification <- limits$classification
         out$coordinate_lp <- limits$coordinate_lp
     }
     class(out) <- out$class <- "detect_separation"
@@ -378,7 +379,7 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
                     indeterminate = "NA(ID)",
                     unresolved = "NA(UR)")
         missing <- is.na(coefs)
-        display[missing] <- unname(labels[x$coefficient_status[missing]])
+        display[missing] <- unname(labels[x$classification[missing]])
 
         print(display, quote = FALSE, right = TRUE)
         cat("0: finite value, Inf: infinity, -Inf: -infinity, ",

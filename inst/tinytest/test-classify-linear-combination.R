@@ -19,7 +19,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     fit <- glm(HG ~ NV * PI + EH, data = d, family = binomial(), method = method)
     coefficient_names <- fit$parameterization$names
     expected_flags <- c(Inf, -Inf, NA_real_, 0, NA_real_)
-    expected_classes <- c("positive_infinity", "negative_infinity", "indeterminate",
+    expected_classes <- c("positive infinity", "negative infinity", "indeterminate",
                           "finite", "indeterminate")
     for (backend in names(controls)) {
         control <- controls[[backend]]
@@ -30,16 +30,16 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
             a[j] <- 1
             out <- classify(fit, a, control = control)
             info <- paste(method, backend, coefficient_names[j])
-            expect_equal(out$flag, expected_flags[j], info = info)
+            expect_equal(out$coefficients, expected_flags[j], info = info)
             expect_equal(out$classification, expected_classes[j], info = info)
             expect_equal(names(out$a), coefficient_names, info = info)
             expect_true(all(out$lp$status == 0L), info = info)
         }
         ## A finite sum of two indeterminate coefficients has zero bounds.
         out <- classify(fit, c("NVabsent:PI" = 1, PI = 1), control = control)
-        expect_identical(names(out), c("a", "flag", "classification", "lp", "control", "model"))
+        expect_identical(names(out), c("a", "coefficients", "classification", "lp", "control", "model"))
         expect_equal(out$a, structure(c(0, 0, 1, 0, 1), names = coefficient_names))
-        expect_equal(out$flag, 0)
+        expect_equal(out$coefficients, 0)
         expect_equal(out$classification, "finite")
         expect_true(all(abs(out$lp$ranges) < 1e-04))
     }
@@ -56,20 +56,20 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     ## Positive rescaling preserves signs and negative rescaling reverses them.
     for (multiplier in c(1e-12, 1e12, -3)) {
         out <- classify(fit, c("(Intercept)" = multiplier))
-        expect_equal(out$flag, sign(multiplier) * Inf)
+        expect_equal(out$coefficients, sign(multiplier) * Inf)
         expect_equal(out$classification,
-                     if (multiplier > 0) "positive_infinity" else "negative_infinity")
+                     if (multiplier > 0) "positive infinity" else "negative infinity")
     }
 
     ## The original PI coefficient becomes nonestimable after a redundant
     ## term is added. Its identifiable PI slope still has a finite limit.
     aliased <- update(fit, . ~ . + I(2 * PI))
     out <- classify(aliased, c(PI = 1))
-    expect_true(is.na(out$flag))
+    expect_true(is.na(out$coefficients))
     expect_equal(out$classification, "aliased")
     expect_null(out$lp)
     out <- classify(aliased, c(PI = 1, "I(2 * PI)" = 2, "NVabsent:PI" = 1))
-    expect_equal(out$flag, 0)
+    expect_equal(out$coefficients, 0)
     expect_equal(out$classification, "finite")
 
     ## A retained finite flag describes the reduced parameterization;
@@ -109,7 +109,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
         expect_null(coef(test_only))
         expect_equal(classify(test_only, c(PI = 1, "NVabsent:PI" = 1))$classification,
                      "finite")
-        expect_equal(classify(test_only, c("(Intercept)" = 1))$flag, Inf)
+        expect_equal(classify(test_only, c("(Intercept)" = 1))$coefficients, Inf)
     }
 
     ## Zero contrasts and zero-rank designs keep aliasing and finiteness
@@ -125,7 +125,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_equal(classify(no_weight, c(x = 0))$classification, "finite")
     empty <- glm(y ~ 0, data = overlap, family = binomial(), method = method)
     expect_equal(classify(empty, numeric())$classification, "finite")
-    expect_equal(classify(empty, numeric())$flag, 0)
+    expect_equal(classify(empty, numeric())$coefficients, 0)
 
     ## The log-binomial cone, rather than the geometric separation decision,
     ## determines the classification through either public entry point.
@@ -136,8 +136,8 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     log_data <- data.frame(y = c(1, 0), x = c(0, 1))
     log_fit <- suppressMessages(glm(y ~ x, data = log_data,
                                     family = binomial("log"), method = method))
-    expect_equal(classify(log_fit, c(x = 1))$flag, -Inf)
-    expect_equal(classify(log_fit, c(x = -1))$flag, Inf)
+    expect_equal(classify(log_fit, c(x = 1))$coefficients, -Inf)
+    expect_equal(classify(log_fit, c(x = -1))$coefficients, Inf)
 }
 
 ## Invalid specifications are errors at the public boundary.
@@ -206,20 +206,20 @@ with_mock_lp("make.lp", unexpected, {
                           control = list(implementation = "lpSolveAPI"))$classification, "finite")
 }, package = "lpSolveAPI")
 with_mock_lp("separator_ROI", unexpected, {
-    expect_equal(classify(fit, c("(Intercept)" = 1))$flag, Inf)
+    expect_equal(classify(fit, c("(Intercept)" = 1))$coefficients, Inf)
 })
 
 ## Explicit overrides select a new backend; log-binomial classification
 ## still uses ROI when the inherited or supplied implementation is lpSolveAPI.
 with_mock_lp("linear_combination_ranges_ROI", unexpected, {
     expect_equal(classify(fit, c("(Intercept)" = 1),
-                          control = list(implementation = "lpSolveAPI"))$flag, Inf)
+                          control = list(implementation = "lpSolveAPI"))$coefficients, Inf)
 })
 with_mock_lp("linear_combination_ranges_lpSolveAPI", unexpected, {
     expect_equal(classify(test_only, c("(Intercept)" = 1),
-                          control = list(implementation = "ROI"))$flag, Inf)
+                          control = list(implementation = "ROI"))$coefficients, Inf)
     expect_equal(classify(log_fit, c(x = 1),
-                          control = list(implementation = "lpSolveAPI"))$flag, -Inf)
+                          control = list(implementation = "lpSolveAPI"))$coefficients, -Inf)
 })
 
 ## Partial controls retain inherited solver options, and the classifier uses
@@ -239,7 +239,7 @@ with_mock_lp("linear_combination_ranges_ROI", small_bounds, {
     expect_equal(classify(controlled, c(PI = 1))$classification, "finite")
     expect_equal(classify(controlled, c(PI = 1),
                           control = list(tolerance = 1e-8,
-                                         solver_control = list(replaced = 3)))$flag, Inf)
+                                         solver_control = list(replaced = 3)))$coefficients, Inf)
     expect_equal(captured$solver, controlled$control$solver)
     expect_equal(captured$tolerance, 1e-8)
     expect_equal(captured$solver_control, list(inherited = 1, replaced = 3))
@@ -259,7 +259,7 @@ partial_lp <- function(A, a, tolerance, ...) {
 }
 with_mock_lp("linear_combination_ranges_ROI", partial_lp, {
     expect_warning(out <- classify(two, c(x = 1)), "minimum: solver status 2")
-    expect_true(is.na(out$flag))
+    expect_true(is.na(out$coefficients))
     expect_equal(out$classification, "unresolved")
     expect_equal(unname(out$lp$ranges), matrix(c(NA, 1), 1L, 2L))
     expect_equal(unname(out$lp$status), matrix(c(2L, 0L), 1L, 2L))

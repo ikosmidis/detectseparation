@@ -17,7 +17,7 @@ expect_silent(out <- classify(lp))
 expect_identical(names(out), c("flags", "classification"))
 expect_equal(out$flags, setNames(c(0, Inf, -Inf, rep(NA_real_, 8)), rownames(ranges)))
 expect_equal(out$classification,
-             setNames(c("finite", "positive_infinity", "negative_infinity",
+             setNames(c("finite", "positive infinity", "negative infinity",
                         "indeterminate", rep("unresolved", 7)), rownames(ranges)))
 
 ## Omitted scales are the unit scales used by coefficient-wise objectives.
@@ -33,9 +33,9 @@ thresholds <- list(ranges = rbind(small = c(-1e-6, 1e-6),
                    status = matrix(0L, 4L, 2L))
 colnames(thresholds$ranges) <- c("lower", "upper")
 expect_equal(unname(classify(thresholds)$classification),
-             c("finite", "finite", "positive_infinity", "negative_infinity"))
+             c("finite", "finite", "positive infinity", "negative infinity"))
 expect_equal(unname(classify(thresholds, tolerance = 1e-7)$classification),
-             c("indeterminate", "indeterminate", "positive_infinity", "negative_infinity"))
+             c("indeterminate", "indeterminate", "positive infinity", "negative infinity"))
 
 scaled <- list(ranges = rbind(tiny = c(0, 2e-12), large = c(0, 2e12),
                              negative = c(-6, 0), zero = c(0, 0)),
@@ -43,10 +43,10 @@ scaled <- list(ranges = rbind(tiny = c(0, 2e-12), large = c(0, 2e12),
 colnames(scaled$ranges) <- c("lower", "upper")
 expect_equal(unname(classify(scaled)$flags), c(Inf, Inf, -Inf, 0))
 expect_equal(unname(classify(scaled)$classification),
-             c("positive_infinity", "positive_infinity", "negative_infinity", "finite"))
+             c("positive infinity", "positive infinity", "negative infinity", "finite"))
 scaled$scale[1L] <- 0
 expect_equal(unname(classify(scaled)$classification),
-             c("unresolved", "positive_infinity", "negative_infinity", "finite"))
+             c("unresolved", "positive infinity", "negative infinity", "finite"))
 
 ## Empty requests retain the result structure without adding a classification.
 empty <- list(ranges = matrix(numeric(), 0L, 2L,
