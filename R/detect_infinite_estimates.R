@@ -17,7 +17,7 @@
 #'
 #' Method for [glm()] that detects infinite components in
 #' the maximum likelihood estimates of generalized linear models
-#' with binomial responses.
+#' with binomial or Poisson responses.
 #'
 #' @inheritParams stats::glm.fit
 #'
@@ -39,16 +39,25 @@
 #'
 #' For binomial-response generalized linear models with `"log"` link,
 #' separated data allocations do not necessarily lead to infinite
-#' maximum likelihood estimates. For this reason, for models with the
-#' `"log"` link [detect_infinite_estimates()] relies on an alternative
+#' maximum likelihood estimates. For these models,
+#' [detect_infinite_estimates()] relies on an alternative
 #' linear optimization model developed in Schwendinger et
 #' al. (2021). For all the other supported links
 #' [detect_infinite_estimates()] relies on the linear programming
 #' methods developed in Konis (2007). Log-binomial calculations use ROI;
-#' non-log models use the selected implementation. See [detect_separation()]
-#' for definitions, the coefficient-wise LP calculation, coefficient flag
+#' other supported models use the selected implementation. See
+#' [detect_separation()] for definitions, the coefficient-wise LP calculation, coefficient flag
 #' meanings, numerical failure handling, and the log-binomial feasibility
 #' assumption.
+#'
+#' For Poisson-response models, the inverse link must be continuous and
+#' strictly increasing from the real line onto `(0, Inf)`, as for the log
+#' link. Each positive response is represented internally by one success
+#' and one failure, and each zero response by one failure. The resulting
+#' binomial cone is used for global detection and coefficient classification,
+#' retaining the original Poisson family. The built-in identity and square-root
+#' links are not supported. See [detect_separation()] for the Poisson
+#' separation conditions and assumptions on custom links.
 #'
 #' [detect_infinite_estimates()] can be passed directly as
 #' a method to the [glm()] function. See, examples.
@@ -108,13 +117,20 @@
 #' # The maximum likelihood fit is
 #' glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"), start = c(-1, 0))
 #'
+#' # A group with only zero counts has an infinite log-rate estimate.
+#' counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
+#' glm(y ~ group, data = counts, family = poisson(),
+#'     method = "detect_infinite_estimates")
+#'
 #' @export
 detect_infinite_estimates <- function(x, y, weights = NULL,
                                       start = NULL, etastart = NULL,  mustart = NULL,
                                       offset = NULL, family = gaussian(),
                                       control = list(), intercept = TRUE, singular.ok = TRUE) {
-    if (isTRUE(family$family != "binomial")) {
-        warning("`detect_infinite_estimates()` has been developed for use with binomial-response GLMs")
+    if (isTRUE(family$family == "poisson")) {
+        y <- .poisson_pseudo_response(y, family)
+    } else if (isTRUE(family$family != "binomial")) {
+        warning("`detect_infinite_estimates()` has been developed for use with binomial- or Poisson-response GLMs")
     }
     nobs <- NROW(y)
     if (is.null(weights)) {
@@ -126,8 +142,10 @@ detect_infinite_estimates <- function(x, y, weights = NULL,
     out <- .detect_infinite_estimates(x = x, y = y, weights = weights, start = start,
                                       etastart = etastart,  mustart = mustart,
                                       offset = offset, family = family, control = control,
-                                      intercept = control, singular.ok = singular.ok,
-                                      log_link = isTRUE(family$link == "log"))
+                                      intercept = intercept, singular.ok = singular.ok,
+                                      log_link = isTRUE(family$family == "binomial") &&
+                                          isTRUE(family$link == "log"))
+    out$converged <- !is.na(out$outcome)
     class(out) <- out$class <- "detect_infinite_estimates"
     out
 }

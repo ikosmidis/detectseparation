@@ -12,5 +12,5 @@ expect_warning(endometrial_separation <- glm(HG ~ I(-NV) + PI + EH, data = endom
 
 
 expect_warning(endometrial_separation <- glm(HG ~ I(-NV) + PI + EH, data = endometrial,
-                                             family = poisson("log"),
-                                             method = "detect_separation"), pattern = "for use with binomial-response")
+                                             family = gaussian(),
+                                             method = "detect_separation"), pattern = "for use with binomial- or Poisson-response")

@@ -1,9 +1,10 @@
 #' detectseparation: Methods for Detecting and Checking for Separation
 #' and Infinite Maximum Likelihood Estimates
 #'
-#' \pkg{detectseparation} provides pre-fit and post-fit methods for
-#' the detection of separation and of infinite maximum likelihood
-#' estimates in binomial response generalized linear models.
+#' \pkg{detectseparation} provides pre-fit methods for detecting separation
+#' and infinite maximum likelihood estimates in binomial- and Poisson-response
+#' generalized linear models, and post-fit diagnostics for models with
+#' categorical or Poisson responses.
 #'
 #' The key methods are [detect_separation()], [detect_infinite_estimates()] and
 #' [check_infinite_estimates()].

@@ -1,8 +1,8 @@
 #' Classify the maximum likelihood estimates of linear combinations
 #'
 #' Classify the limit of the maximum likelihood estimate of a linear
-#' combination of parameters in a binomial-response generalized linear
-#' model.
+#' combination of parameters in a binomial- or Poisson-response
+#' generalized linear model.
 #'
 #' @param object an object returned by [detect_separation()] or
 #'     [detect_infinite_estimates()], directly or as a [glm()] method.
@@ -32,6 +32,9 @@
 #' Two LPs minimize and maximize \eqn{a_R^\top d} over the model's cone
 #' with \eqn{-1 \leq d_j \leq 1}. The resulting signs determine its
 #' classification. The zero combination is finite and needs no LP solves.
+#' For Poisson models, the stored pseudo-response representation supplies
+#' the Poisson separation cone, and the selected implementation is used
+#' regardless of the Poisson link.
 #'
 #' Nonestimable combinations return `NA` with classification `"aliased"`.
 #' This differs from `"indeterminate"`, which concerns an estimable
@@ -106,8 +109,8 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
     if (is.null(p) || is.null(object$family)) {
         stop("Parameterization or family information is required")
     }
-    if (!isTRUE(object$family$family == "binomial")) {
-        stop("Classification requires a binomial-response model")
+    if (!isTRUE(object$family$family %in% c("binomial", "poisson"))) {
+        stop("Classification requires a binomial- or Poisson-response model")
     }
     if (!is.numeric(a) || is.complex(a) || !is.null(dim(a)) || any(!is.finite(a))) {
         stop("`a` must be a finite real numeric vector")
@@ -143,7 +146,7 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
         }
         control <- do.call("detect_separation_control", utils::modifyList(object$control, control))
     }
-    log_link <- isTRUE(object$family$link == "log")
+    log_link <- isTRUE(object$family$family == "binomial") && isTRUE(object$family$link == "log")
     if (log_link) {
         control$implementation <- "ROI"
     }

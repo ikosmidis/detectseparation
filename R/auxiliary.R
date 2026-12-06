@@ -7,3 +7,15 @@ check_ROI_solver <- function(solver) {
         requireNamespace(roi_plugin_name, quietly = TRUE)
     }
 }
+
+## Preserve the original Poisson family while preparing binomial cone inputs.
+.poisson_pseudo_response <- function(y, family) {
+    if (isTRUE(family$link %in% c("identity", "sqrt"))) {
+        stop("Poisson detection requires a continuous, strictly increasing inverse link from the real line onto (0, Inf)")
+    }
+    if (!is.numeric(y) || is.complex(y) || NCOL(y) != 1L || length(y) != NROW(y) ||
+        any(!is.finite(y)) || any(y < 0)) {
+        stop("Poisson responses must be finite nonnegative numeric values, with one response per observation")
+    }
+    ifelse(y > 0, 0.5, 0)
+}

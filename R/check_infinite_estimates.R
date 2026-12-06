@@ -31,7 +31,7 @@
 #' @details
 #'
 #' [check_infinite_estimates()] attempts to identify the occurrence
-#' of infinite estimates in GLMs with binomial responses by
+#' of infinite estimates in GLMs with binomial or Poisson responses by
 #' successively refitting the model. At each iteration the maximum
 #' number of allowed IWLS iterations is fixed starting from 1 to
 #' `nsteps` (by setting `control = glm.control(maxit = j)`,
@@ -40,12 +40,20 @@
 #' asymptotic standard errors are divided to the corresponding ones
 #' from `control = glm.control(maxit = 1)`. Following the diagnostic
 #' approach of Lesaffre & Albert (1989), diverging ratios indicate loss
-#' of information associated with complete or quasi-complete separation.
+#' of information associated with separation.
 #' They do not determine the sign of an infinite coefficient limit or
 #' distinguish it from an indeterminate coefficient limit. In particular,
 #' a coefficient may remain finite along the fitting sequence while its
 #' standard-error ratios grow. For coefficient classifications in
-#' binomial-response GLMs, see [detect_separation()].
+#' binomial- and Poisson-response GLMs, see [detect_separation()].
+#'
+#' For Poisson models, the original responses and fitting method are used
+#' in the successive refits. With the log link, the expected information
+#' is \eqn{X^\top \mathrm{diag}(w_i\mu_i)X}, where \eqn{w_i} are the
+#' prior weights. As separated zero-response means tend to zero, their
+#' information contributions vanish, and the standard-error ratios can
+#' reveal the resulting loss of information. This is a numerical diagnostic;
+#' it does not supply the classifications established by the LP methods.
 #'
 #' [check_infinite_estimates()] can also be used to identify the
 #' occurrence of infinite estimates in baseline category logit models
@@ -96,6 +104,11 @@
 #' (estimates <- check_infinite_estimates(endometrial_ml))
 #' plot(estimates)
 #'
+#' # The log-rate coefficient for a group with only zero counts diverges.
+#' counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
+#' poisson_ml <- glm(y ~ group, data = counts, family = poisson())
+#' check_infinite_estimates(poisson_ml)
+#'
 #'
 #' \donttest{
 #' # Aligator data (Agresti, 2002, Table~7.1)
@@ -119,8 +132,8 @@ check_infinite_estimates.glm <- function(object, nsteps = 20, ...) {
     if (!inherits(object, valid_classes)) {
         warning("`check_infinite_estimates()` has been designed for objects of class 'glm', 'brglmFit', 'brmultinom'")
     }
-    if ((object$family$family != "binomial") & (!is_brmultinom)) {
-        warning("`check_infinite_estimates()` has been designed for binomial- or multinomial-response models")
+    if (!(object$family$family %in% c("binomial", "poisson")) && !is_brmultinom) {
+        warning("`check_infinite_estimates()` has been designed for binomial-, Poisson-, or multinomial-response models")
     }
     if (is_brmultinom) {
         betas <- coef(object)

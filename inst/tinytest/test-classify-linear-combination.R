@@ -169,7 +169,7 @@ old$family <- NULL
 expect_error(classify(old, c(PI = 1)), "information is required")
 other_family <- fit
 other_family$family <- gaussian()
-expect_error(classify(other_family, c(PI = 1)), "requires a binomial-response model")
+expect_error(classify(other_family, c(PI = 1)), "requires a binomial- or Poisson-response model")
 
 ## Named inputs cannot identify duplicated original names; unnamed vectors
 ## remain unambiguous. Generated names work for unnamed original matrices.

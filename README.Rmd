@@ -24,8 +24,8 @@ knitr::opts_chunk$set(
 
 [**detectseparation**](https://github.com/ikosmidis/detectseparation)
 provides *pre-fit* and *post-fit* methods for the detection of
-separation and of infinite maximum likelihood estimates in binomial
-response generalized linear models.
+separation and of infinite maximum likelihood estimates in binomial-
+and Poisson-response generalized linear models.
 
 The key methods are `detect_infinite_estimates()`, `detect_separation()`,
 `check_infinite_estimates()` and `classify_linear_combination()`.
@@ -173,5 +173,37 @@ set to zero. See `?classify_linear_combination` for further details,
 including how nonestimable combinations are handled in models with
 aliased coefficients.
 
+
+## Poisson models
+
+Both detection methods and `classify_linear_combination()` support Poisson
+models with a continuous, strictly increasing inverse link from the real
+line onto `(0, Inf)`, including the log link. For example, a group with
+only zero counts has an infinite log-rate estimate:
+
+```{r poisson, eval = FALSE}
+counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
+poisson_sep <- glm(y ~ group, data = counts, family = poisson(),
+                   method = "detect_separation")
+coef(poisson_sep) # (Intercept): 0 (finite); group: -Inf
+classify_linear_combination(poisson_sep, c(group = 1))
+```
+
+`method = "detect_infinite_estimates"` gives the same classifications.
+The selected LP implementation is used for Poisson models, and
+`separation_type` is ignored. The built-in identity and square-root links
+are outside the supported inverse-link class.
+
+The post-fit diagnostic `check_infinite_estimates()` also accepts Poisson
+fits. It refits the original model and monitors standard-error ratios:
+
+```{r poisson-check, eval = FALSE}
+poisson_ml <- glm(y ~ group, data = counts, family = poisson())
+check_infinite_estimates(poisson_ml)
+```
+
+Growing ratios indicate loss of information; they do not distinguish signed
+infinite limits from indeterminate limits. Use the LP methods for those
+classifications.
 
 # References

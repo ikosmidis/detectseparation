@@ -14,12 +14,27 @@
 
 ## Other improvements, updates and additions
 
++ `detect_separation()`, `detect_infinite_estimates()`, and
+  `classify_linear_combination()` now support Poisson-response models
+  with continuous, strictly increasing inverse links from the real line
+  onto `(0, Inf)`, including the log link. Positive counts contribute
+  one success and one failure to the existing binomial LP representation;
+  zero counts contribute one failure. Both LP implementations are supported.
+  For Poisson models, `separation_type` is ignored.
+
++ Detection methods now return a `converged` flag recording whether the
+  global decision is resolved, allowing use through `glm()` with offsets.
+
++ `check_infinite_estimates()` also supports Poisson-response fits, using
+  the original model in its successive refits to monitor standard-error
+  ratios for loss of information associated with separation.
+
 + Detection and linear-combination objects use `coefficients` for numeric
   flags and `classification` for character classifications. `coef()` and
   `coefficients()` extract the flags from all three object classes.
 
 + `classify_linear_combination()` classifies a single linear
-  combination of parameters in binomial-response models, accounting
+  combination of parameters in binomial- and Poisson-response models, accounting
   for aliasing in the original parameterization. Its print method
   displays the classification alongside the original model context.
 

@@ -17,12 +17,11 @@
 #'
 #' Method for [glm()] that tests for data separation and
 #' finds which parameters have infinite maximum likelihood estimates
-#' in generalized linear models with binomial responses
+#' in generalized linear models with binomial or Poisson responses.
 #'
 #' [detect_separation()] is a method for [glm()]
-#' that tests for the occurrence of complete or quasi-complete
-#' separation in datasets for binomial response generalized linear
-#' models, and finds which of the parameters will have infinite
+#' that tests for separation in datasets for binomial- or Poisson-response
+#' generalized linear models, and finds which parameters will have infinite
 #' maximum likelihood estimates. [detect_separation()]
 #' relies on the linear programming methods developed in Konis (2007).
 #'
@@ -64,21 +63,40 @@
 #' probit and complementary log-log.
 #'
 #' [detect_separation()] determines whether or not the
-#' data exhibits (quasi-)complete separation. Then, if separation is
-#' detected and the link function \eqn{G(t)} is such that \eqn{\log
+#' binomial data exhibit (quasi-)complete separation. Then, if separation
+#' is detected and the link function \eqn{G(t)} is such that \eqn{\log
 #' G(t)} and \eqn{\log (1 - G(t))} are concave, the maximum likelihood
 #' estimates has infinite components.
 #'
 #' [detect_separation()] is a wrapper to the
 #' [detect_infinite_estimates()] method. Separation
-#' detection, as separation is defined above, takes place using the
-#' linear programming methods in Konis (2007) regardless of the link
-#' function. Coefficient classifications are obtained from coefficient-wise
-#' LPs over the likelihood recession cone. For the `"log"` link, this cone
-#' uses the constraints in Schwendinger et al. (2021), while the global
-#' separation decision uses Konis (2007). If the link function
-#' is not one of `"logit"`, `"log"`,
+#' detection for binomial models uses the linear programming methods in
+#' Konis (2007) regardless of the link function. Coefficient classifications
+#' are obtained from coefficient-wise LPs over the likelihood recession
+#' cone. For the binomial `"log"` link, this cone uses the constraints in
+#' Schwendinger et al. (2021), while the global separation decision uses
+#' Konis (2007). For binomial models, if the link function is not one of
+#' `"logit"`, `"log"`,
 #' `"probit"`, `"cauchit"`, `"cloglog"` then a warning is issued.
+#'
+#' For Poisson-response models, the inverse link \eqn{h(t)} must be
+#' continuous and strictly increasing, with limits zero and infinity as
+#' \eqn{t} tends to negative and positive infinity, respectively. The log
+#' link satisfies these conditions. Custom links, such as a soft-plus
+#' inverse link, are supported assuming the same properties; these are
+#' not checked for custom links. The built-in identity and square-root
+#' links are not supported.
+#'
+#' Let \eqn{X_+} and \eqn{X_0} contain the model-matrix rows for positive
+#' and zero Poisson responses. The Poisson separation cone is
+#' \eqn{\{d: X_+ d = 0, X_0 d \le 0\}}. A separating direction strictly
+#' decreases at least one zero-response predictor. Internally, each positive
+#' response is recoded as one success and one failure, and each zero response
+#' as one failure. The resulting binomial representation has the same cone,
+#' so the existing global and coefficient-wise LPs apply. The selected
+#' implementation is used, including for log-Poisson models, and the original
+#' Poisson family is retained in the output. Finite offsets and positive
+#' weights do not affect the cone; zero-weight observations are excluded.
 #'
 #' If `separation_type = TRUE` in
 #' `detect_separation_control()`, then, whenever
@@ -100,10 +118,12 @@
 #' detected. See Konis (2007, Section 1.3 and Chapter 4) for the
 #' definitions of separation and the transformed linear programming
 #' formulation.
+#' For Poisson models, `separation_type` is ignored and no distinction
+#' between complete and quasi-complete separation is reported.
 #'
 #' Coefficient classification first checks finiteness using `separator_ROI()`,
 #' `separator_lpSolveAPI()` (a modified version of `separator()` from
-#' \pkg{safeBinaryRegression}), or `dielb_ROI()` for the `"log"` link.
+#' \pkg{safeBinaryRegression}), or `dielb_ROI()` for the binomial `"log"` link.
 #' If finiteness is established, no coefficient-wise LPs are needed. Otherwise,
 #' two coefficient-wise LPs per non-aliased coefficient minimize and maximize its
 #' directional component over the likelihood recession cone, subject to each
@@ -131,8 +151,8 @@
 #' `NA` denotes an indeterminate limit, an aliased coefficient, or
 #' an unresolved numerical calculation; `classification` distinguishes
 #' these cases. A finite classification does not guarantee a unique coefficient
-#' value. For the `"log"` and `"cauchit"` links, distinct finite coefficient
-#' vectors can maximize the likelihood.
+#' value. For binomial models with the `"log"` and `"cauchit"` links,
+#' distinct finite coefficient vectors can maximize the likelihood.
 #'
 #' An unavailable LP bound leaves that coefficient unresolved; it is
 #' distinct from an indeterminate limit, where both LPs succeeded and established
@@ -180,7 +200,12 @@
 #' `"lm"` when used as a [glm()] method. A `print` method is provided.
 #' Here `outcome` is `TRUE` for geometric separation, `FALSE` for overlap,
 #' and `NA` if the decision remains unresolved. Geometric separation need
-#' not imply infinite estimates for the log link.
+#' not imply infinite estimates for the binomial log link. For supported
+#' Poisson models, separation is equivalent to the absence of a finite
+#' maximizing parameter vector in the retained parameterization.
+#' The `converged` component indicates whether the global detection decision
+#' is resolved. It supports the [glm()] interface, including models with
+#' offsets, and does not indicate convergence of a likelihood fit.
 #'
 #' The common components returned by both [detect_separation()] and
 #' [detect_infinite_estimates()] are `coefficients`, `classification`,
@@ -200,7 +225,7 @@
 #' `"indeterminate"`, `"aliased"`, and `"unresolved"`.
 #' When coefficient-wise LPs are run, `coordinate_lp` contains their `ranges`
 #' and backend-specific `status` matrices; otherwise it is `NULL`. `lp_status`
-#' records the global LP status. In non-log models with
+#' records the global LP status. Except for log-binomial models, with
 #' `implementation = "lpSolveAPI"` and `purpose = "test"`, no coefficient
 #' classifications are returned. Empty models also return no classifications.
 #'
@@ -209,7 +234,7 @@
 #' separation is detected, then the returned object has a `complete`
 #' component, which is `TRUE` for complete separation and `FALSE` for
 #' quasi-complete separation. Otherwise, the `complete` component is
-#' `NULL`.
+#' `NULL`. For Poisson models, `complete` is always `NULL`.
 #'
 #'
 #' @author Ioannis Kosmidis \[aut, cre\] \email{ioannis.kosmidis@warwick.ac.uk}, Dirk Schumacher \[aut\] \email{mail@dirk-schumacher.net}, Florian Schwendinger \[aut\] \email{FlorianSchwendinger@gmx.at}, Kjell Konis \[ctb\] \email{kjell.konis@me.com}
@@ -303,7 +328,8 @@ detect_separation <- function(x, y, weights = NULL,
                               start = NULL, etastart = NULL,  mustart = NULL,
                               offset = NULL, family = gaussian(),
                               control = list(), intercept = TRUE, singular.ok = TRUE) {
-    log_link <- isTRUE(family$link == "log")
+    poisson_family <- isTRUE(family$family == "poisson")
+    log_link <- isTRUE(family$family == "binomial") && isTRUE(family$link == "log")
     if (isTRUE(family$family == "binomial")) {
         reliable_links <- c("logit", "log", "probit", "cauchit", "cloglog")
         if (!isTRUE(family$link %in% reliable_links)) {
@@ -314,16 +340,19 @@ detect_separation <- function(x, y, weights = NULL,
             message("Data separation in log-binomial models does not necessarily result in infinite estimates")
         }
     }
+    else if (poisson_family) {
+        y <- .poisson_pseudo_response(y, family)
+    }
     else {
-        warning("`detect_separation()` has been developed for use with binomial-response GLMs")
+        warning("`detect_separation()` has been developed for use with binomial- or Poisson-response GLMs")
     }
     out <- .detect_infinite_estimates(x = x, y = y, weights = weights, start = start,
                                       etastart = etastart,  mustart = mustart,
                                       offset = offset, family = family, control = control,
-                                      intercept = control, singular.ok = singular.ok,
+                                      intercept = intercept, singular.ok = singular.ok,
                                       log_link = FALSE, classify = !log_link)
     out$complete <- NULL
-    if (isTRUE(out$control$separation_type) && isTRUE(out$outcome)) {
+    if (!poisson_family && isTRUE(out$control$separation_type) && isTRUE(out$outcome)) {
         complete <- separation_type_ROI(x = out$x, y = out$y,
                                         solver = out$control$solver,
                                         tolerance = out$control$tolerance,
@@ -338,12 +367,13 @@ detect_separation <- function(x, y, weights = NULL,
         limits <- .detect_infinite_estimates(x = x, y = y, weights = weights, start = start,
                                                        etastart = etastart,  mustart = mustart,
                                                        offset = offset, family = family, control = control,
-                                                       intercept = control, singular.ok = singular.ok,
+                                                       intercept = intercept, singular.ok = singular.ok,
                                                        log_link = TRUE)
         out$coefficients <- limits$coefficients
         out$classification <- limits$classification
         out$coordinate_lp <- limits$coordinate_lp
     }
+    out$converged <- !is.na(out$outcome)
     class(out) <- out$class <- "detect_separation"
     out
 }
@@ -406,7 +436,8 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     detection? Only relevant if `implementation = "lpSolveAPI"`.
 #' @param purpose should [detect_separation()] simply `"test"` for
 #'     separation or also `"find"` (default) which parameters are
-#'     infinite? Only relevant for non-log models with
+#'     infinite? Relevant for Poisson models and binomial models with
+#'     links other than `"log"`, using
 #'     `implementation = "lpSolveAPI"`.
 #' @param solver should the linear program be solved using the
 #'     `"lpsolve"` (using the `ROI.plugin.lpsolve` package; default)
@@ -424,7 +455,7 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     attempt to distinguish complete from quasi-complete separation
 #'     after separation has been detected? If `TRUE` and separation is
 #'     detected, then an additional linear program is solved. Default
-#'     is `FALSE`.
+#'     is `FALSE`. Ignored for Poisson models.
 #'
 #'
 #' @return
