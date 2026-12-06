@@ -14,8 +14,7 @@
 #  http://www.r-project.org/Licenses/
 
 
-#' A simple diagnostic of whether the maximum likelihood estimates are
-#' infinite
+#' Check for separation using ratios of estimated standard errors
 #'
 #'
 #' @param object the result of a [glm()] call.
@@ -24,41 +23,31 @@
 #'     nsteps`. Default value is `20`.
 #' @param ... currently not used.
 #'
-#' @return
-#'
-#' An object of class `inf_check` that has a [plot()] method.
-#'
 #' @details
 #'
-#' [check_infinite_estimates()] attempts to identify the occurrence
-#' of infinite estimates in GLMs with binomial or Poisson responses by
-#' successively refitting the model. At each iteration the maximum
+#' [check_infinite_estimates()] successively refits a binomial- or
+#' Poisson-response generalized linear model and monitors ratios of
+#' estimated standard errors. At each refit the maximum
 #' number of allowed IWLS iterations is fixed starting from 1 to
 #' `nsteps` (by setting `control = glm.control(maxit = j)`,
 #' where `j` takes values `1, ..., nsteps` in
 #' [glm()]. For each value of `maxit`, the estimated
 #' asymptotic standard errors are divided to the corresponding ones
 #' from `control = glm.control(maxit = 1)`. Following the diagnostic
-#' approach of Lesaffre & Albert (1989), diverging ratios indicate loss
-#' of information associated with separation.
-#' They do not determine the sign of an infinite coefficient limit or
-#' distinguish it from an indeterminate coefficient limit. In particular,
-#' a coefficient may remain finite along the fitting sequence while its
-#' standard-error ratios grow. For coefficient classifications in
-#' binomial- and Poisson-response GLMs, see [detect_separation()].
+#' approach of Lesaffre & Albert (1989), growth in these ratios can indicate
+#' separation.
 #'
-#' For Poisson models, the original responses and fitting method are used
-#' in the successive refits. With the log link, the expected information
-#' is \eqn{X^\top \mathrm{diag}(w_i\mu_i)X}, where \eqn{w_i} are the
-#' prior weights. As separated zero-response means tend to zero, their
-#' information contributions vanish, and the standard-error ratios can
-#' reveal the resulting loss of information. This is a numerical diagnostic;
-#' it does not supply the classifications established by the LP methods.
+#' For Poisson models, the original responses and fitting method are
+#' used in the successive refits. Growing standard-error ratios can
+#' indicate separation.
 #'
-#' [check_infinite_estimates()] can also be used to identify the
-#' occurrence of infinite estimates in baseline category logit models
-#' for nominal responses (see [brglm2::brmultinom()]), and adjacent category
-#' logit models for ordinal responses (see [brglm2::bracl()]).
+#' For definitive coefficient classifications in binomial- and
+#' Poisson-response GLMs, see [detect_separation()].
+#'
+#' [check_infinite_estimates()] can also monitor ratios of estimated
+#' standard errors in baseline category logit models for nominal
+#' responses (see [brglm2::brmultinom()]), and adjacent category logit
+#' models for ordinal responses (see [brglm2::bracl()]).
 #'
 #' @return
 #'
@@ -99,12 +88,11 @@
 #' data("endometrial", package = "detectseparation")
 #' endometrial_ml <- glm(HG ~ NV + PI + EH, data = endometrial,
 #'                       family = binomial("probit"))
-#' # clearly the maximum likelihood estimate for the coefficient of
-#' # NV is infinite
+#' # The standard-error ratios for NV grow under separation.
 #' (estimates <- check_infinite_estimates(endometrial_ml))
 #' plot(estimates)
 #'
-#' # The log-rate coefficient for a group with only zero counts diverges.
+#' # The log-rate estimate for a group with only zero counts diverges to -Inf.
 #' counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
 #' poisson_ml <- glm(y ~ group, data = counts, family = poisson())
 #' check_infinite_estimates(poisson_ml)

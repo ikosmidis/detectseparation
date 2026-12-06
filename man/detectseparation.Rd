@@ -4,18 +4,28 @@
 \name{detectseparation}
 \alias{detectseparation-package}
 \alias{detectseparation}
-\title{detectseparation: Methods for Detecting and Checking for Separation
-and Infinite Maximum Likelihood Estimates}
+\title{detectseparation: Detect Separation and Classify Maximum Likelihood Estimates}
 \description{
-\pkg{detectseparation} provides pre-fit and post-fit methods for
-the detection of separation and of infinite maximum likelihood
-estimates in binomial response generalized linear models.
+\pkg{detectseparation} detects separation and classifies maximum likelihood
+estimates of regression parameters and their linear combinations in
+binomial- and Poisson-response generalized linear models. It also provides
+post-fit checks for separation in
+models with categorical or Poisson responses.
 }
 \details{
-The key methods are \code{\link[=detect_separation]{detect_separation()}}, \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} and
-\code{\link[=check_infinite_estimates]{check_infinite_estimates()}}.
+The key methods are \code{\link[=detect_separation]{detect_separation()}}, \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}},
+\code{\link[=classify_linear_combination]{classify_linear_combination()}}, and \code{\link[=check_infinite_estimates]{check_infinite_estimates()}}.
 
-#' @details
+Classifications describe likelihood-maximizing sequences. Finite means
+bounded along every such sequence; positive and negative infinity mean
+divergence with that sign along every such sequence. Indeterminate means
+that any prescribed sequence of real values can be realized along a
+likelihood-maximizing sequence. Aliasing and unresolved numerical
+calculations are recorded separately. See \code{\link[=detect_separation]{detect_separation()}} for the
+assumptions, coefficient flags, and uniqueness of finite limits, and
+\code{\link[=classify_linear_combination]{classify_linear_combination()}} for combinations in the original
+parameterization. Post-fit diagnostics monitor ratios of estimated
+standard errors; use the LP methods for these classifications.
 }
 \section{Declaration of AI-Assisted Development}{
 Generative artificial intelligence tools were used to assist with
@@ -35,7 +45,8 @@ software.
 }
 
 \seealso{
-\code{\link[=detect_separation]{detect_separation()}}, \code{\link[=check_infinite_estimates]{check_infinite_estimates()}}
+\code{\link[=detect_separation]{detect_separation()}}, \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}},
+\code{\link[=classify_linear_combination]{classify_linear_combination()}}, \code{\link[=check_infinite_estimates]{check_infinite_estimates()}}
 }
 \author{
 \strong{Maintainer}: Ioannis Kosmidis \email{ioannis.kosmidis@warwick.ac.uk} (\href{https://orcid.org/0000-0003-1556-0302}{ORCID})

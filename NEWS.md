@@ -26,8 +26,8 @@
   global decision is resolved, allowing use through `glm()` with offsets.
 
 + `check_infinite_estimates()` also supports Poisson-response fits, using
-  the original model in its successive refits to monitor standard-error
-  ratios for loss of information associated with separation.
+  the original model in its successive refits to monitor ratios of
+  estimated standard errors as a diagnostic of separation.
 
 + Detection and linear-combination objects use `coefficients` for numeric
   flags and `classification` for character classifications. `coef()` and

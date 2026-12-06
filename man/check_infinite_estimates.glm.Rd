@@ -2,8 +2,7 @@
 % Please edit documentation in R/check_infinite_estimates.R
 \name{check_infinite_estimates.glm}
 \alias{check_infinite_estimates.glm}
-\title{A simple diagnostic of whether the maximum likelihood estimates are
-infinite}
+\title{Check for separation using ratios of estimated standard errors}
 \usage{
 \method{check_infinite_estimates}{glm}(object, nsteps = 20, ...)
 }
@@ -16,8 +15,6 @@ for \code{maxit = 2}, \code{maxit = 3}, \ldots, \code{maxit = nsteps}. Default v
 \item{...}{currently not used.}
 }
 \value{
-An object of class \code{inf_check} that has a \code{\link[=plot]{plot()}} method.
-
 A matrix inheriting from class \code{inf_check}, with \code{nsteps}
 rows and \code{p} columns, where \code{p} is the number of model
 parameters. A \code{\link[=plot]{plot()}} method is provided for \code{inf_check}
@@ -25,31 +22,32 @@ objects for the easy inspection of the ratios of the standard
 errors.
 }
 \description{
-A simple diagnostic of whether the maximum likelihood estimates are
-infinite
+Check for separation using ratios of estimated standard errors
 }
 \details{
-\code{\link[=check_infinite_estimates]{check_infinite_estimates()}} attempts to identify the occurrence
-of infinite estimates in GLMs with binomial responses by
-successively refitting the model. At each iteration the maximum
+\code{\link[=check_infinite_estimates]{check_infinite_estimates()}} successively refits a binomial- or
+Poisson-response generalized linear model and monitors ratios of
+estimated standard errors. At each refit the maximum
 number of allowed IWLS iterations is fixed starting from 1 to
 \code{nsteps} (by setting \code{control = glm.control(maxit = j)},
 where \code{j} takes values \verb{1, ..., nsteps} in
 \code{\link[=glm]{glm()}}. For each value of \code{maxit}, the estimated
 asymptotic standard errors are divided to the corresponding ones
 from \code{control = glm.control(maxit = 1)}. Following the diagnostic
-approach of Lesaffre & Albert (1989), diverging ratios indicate loss
-of information associated with complete or quasi-complete separation.
-They do not determine the sign of an infinite coefficient limit or
-distinguish it from an indeterminate coefficient limit. In particular,
-a coefficient may remain finite along the fitting sequence while its
-standard-error ratios grow. For coefficient classifications in
-binomial-response GLMs, see \code{\link[=detect_separation]{detect_separation()}}.
+approach of Lesaffre & Albert (1989), growth in these ratios can indicate
+separation.
 
-\code{\link[=check_infinite_estimates]{check_infinite_estimates()}} can also be used to identify the
-occurrence of infinite estimates in baseline category logit models
-for nominal responses (see \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}), and adjacent category
-logit models for ordinal responses (see \code{\link[brglm2:bracl]{brglm2::bracl()}}).
+For Poisson models, the original responses and fitting method are
+used in the successive refits. Growing standard-error ratios can
+indicate separation.
+
+For definitive coefficient classifications in binomial- and
+Poisson-response GLMs, see \code{\link[=detect_separation]{detect_separation()}}.
+
+\code{\link[=check_infinite_estimates]{check_infinite_estimates()}} can also monitor ratios of estimated
+standard errors in baseline category logit models for nominal
+responses (see \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}), and adjacent category logit
+models for ordinal responses (see \code{\link[brglm2:bracl]{brglm2::bracl()}}).
 }
 \note{
 For the definition of complete and quasi-complete separation, see
@@ -66,10 +64,14 @@ are infinite. The reduced-bias estimates can be computed using the
 data("endometrial", package = "detectseparation")
 endometrial_ml <- glm(HG ~ NV + PI + EH, data = endometrial,
                       family = binomial("probit"))
-# clearly the maximum likelihood estimate for the coefficient of
-# NV is infinite
+# The standard-error ratios for NV grow under separation.
 (estimates <- check_infinite_estimates(endometrial_ml))
 plot(estimates)
+
+# The log-rate estimate for a group with only zero counts diverges to -Inf.
+counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
+poisson_ml <- glm(y ~ group, data = counts, family = poisson())
+check_infinite_estimates(poisson_ml)
 
 
 \donttest{

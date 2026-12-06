@@ -4,7 +4,7 @@
 \alias{detect_separation}
 \alias{detectSeparation}
 \alias{print.detect_separation}
-\title{Detect separation}
+\title{Detect separation and classify regression parameter estimates}
 \usage{
 detect_separation(
   x,
@@ -37,7 +37,8 @@ detectSeparation(
 \arguments{
 \item{x}{\code{x} is a design matrix of dimension \code{n * p}.}
 
-\item{y}{\code{y} is a vector of observations of length \code{n}.}
+\item{y}{a response vector of length \code{n}, or for binomial models a
+two-column matrix of success and failure counts.}
 
 \item{weights}{an optional vector of \sQuote{prior weights} to be used
     in the fitting process.  Should be \code{NULL} or a numeric vector.}
@@ -75,9 +76,14 @@ error.}
 \value{
 A list of class \code{"detect_separation"}, also inheriting from \code{"glm"} and
 \code{"lm"} when used as a \code{\link[=glm]{glm()}} method. A \code{print} method is provided.
-Here \code{outcome} is \code{TRUE} for geometric separation, \code{FALSE} for overlap,
+Here \code{outcome} is \code{TRUE} for separation, \code{FALSE} for overlap,
 and \code{NA} if the decision remains unresolved. Geometric separation need
-not imply infinite estimates for the log link.
+not imply infinite estimates for the binomial log link. For supported
+Poisson models, separation is equivalent to the absence of a finite
+maximizing parameter vector in the retained parameterization.
+The \code{converged} component indicates whether the global detection decision
+is resolved. It supports the \code{\link[=glm]{glm()}} interface, including models with
+offsets, and does not indicate convergence of a likelihood fit.
 
 The common components returned by both \code{\link[=detect_separation]{detect_separation()}} and
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} are \code{coefficients}, \code{classification},
@@ -97,66 +103,90 @@ It uses \code{"finite"}, \code{"positive infinity"}, \code{"negative infinity"},
 \code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.
 When coefficient-wise LPs are run, \code{coordinate_lp} contains their \code{ranges}
 and backend-specific \code{status} matrices; otherwise it is \code{NULL}. \code{lp_status}
-records the global LP status. In non-log models with
+records the global LP status. Except for log-binomial models, with
 \code{implementation = "lpSolveAPI"} and \code{purpose = "test"}, no coefficient
 classifications are returned. Empty models also return no classifications.
 
 If
 \code{detect_separation_control(separation_type = TRUE)} is used and
-separation is detected, then the returned object has a \code{complete}
+separation is detected in a binomial model, then the returned object has a \code{complete}
 component, which is \code{TRUE} for complete separation and \code{FALSE} for
 quasi-complete separation. Otherwise, the \code{complete} component is
-\code{NULL}.
+\code{NULL}. For Poisson models, \code{complete} is always \code{NULL}.
 }
 \description{
-Method for \code{\link[=glm]{glm()}} that tests for data separation and
-finds which parameters have infinite maximum likelihood estimates
-in generalized linear models with binomial responses
+Method for \code{\link[=glm]{glm()}} that detects separation and classifies maximum
+likelihood estimates of regression parameters in binomial- or
+Poisson-response generalized linear models.
 }
 \details{
-\code{\link[=detect_separation]{detect_separation()}} is a method for \code{\link[=glm]{glm()}}
-that tests for the occurrence of complete or quasi-complete
-separation in datasets for binomial response generalized linear
-models, and finds which of the parameters will have infinite
-maximum likelihood estimates. \code{\link[=detect_separation]{detect_separation()}}
-relies on the linear programming methods developed in Konis (2007).
+Parameter estimates are classified as finite, diverging to positive or
+negative infinity, or indeterminate. The classification describes
+likelihood-maximizing sequences; the returned coefficient flags are not
+numerical estimates. Separation detection uses the linear programming
+methods developed in Konis (2007).
 
-Following the definitions in Albert and Anderson (1984), the data
-for a binomial-response generalized linear model with logistic link
-exhibit quasi-complete separation if there exists a non-zero
-parameter vector \eqn{\beta} such that \eqn{X^0 \beta \le 0} and
-\eqn{X^1 \beta \ge 0}, where \eqn{X^0} and \eqn{X^1} are the
-matrices formed by the rows of the model matrix $X$ corresponding
-to zero and non-zero responses, respectively. The data exhibits
-complete separation if there exists a parameter vector \eqn{\beta} such
-that the aforementioned conditions are satisfied with strict
-inequalities. If there are no vectors \eqn{\beta} that can satisfy the
-conditions, then the data points are said to overlap.
+Observations with zero effective weight are excluded before
+resolving aliasing. The cones and classifications below use the
+retained full-rank parameterization.
 
-If the inverse link function \eqn{G(t)} of a generalized linear
-model with binomial responses is such that \eqn{\log G(t)} and
-\eqn{\log (1 - G(t))} are concave and the model has an intercept
-parameter, then overlap is a necessary and sufficient condition for
-the maximum likelihood estimates to be finite (see Silvapulle, 1981
-for a proof). Such link functions are, for example, the logit,
-probit and complementary log-log.
+Express the binomial responses as success and failure counts, and let
+\eqn{X_1} and \eqn{X_0} contain the model-matrix rows with positive
+success and failure counts, respectively. An observation with both
+successes and failures contributes a row to both matrices. With
+\eqn{A = [X_1^\top, -X_0^\top]^\top}, the separation cone is
+\eqn{C = \{d: A d \ge 0\}}. Its nonzero elements are separating
+directions, and the components of \eqn{A d} are signed margins.
 
-\code{\link[=detect_separation]{detect_separation()}} determines whether or not the
-data exhibits (quasi-)complete separation. Then, if separation is
-detected and the link function \eqn{G(t)} is such that \eqn{\log
-G(t)} and \eqn{\log (1 - G(t))} are concave, the maximum likelihood
-estimates has infinite components.
+In the retained full-rank parameterization, complete separation occurs
+when some direction in \eqn{C} has every signed margin strictly positive.
+Quasi-complete separation occurs when \eqn{C \ne \{0\}} but no such
+direction exists. Overlap occurs when \eqn{C = \{0\}}. These are the
+separation conditions of Albert and Anderson (1984).
 
-\code{\link[=detect_separation]{detect_separation()}} is a wrapper to the
-\code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} method. Separation
-detection, as separation is defined above, takes place using the
-linear programming methods in Konis (2007) regardless of the link
-function. Coefficient classifications are obtained from coefficient-wise
-LPs over the likelihood recession cone. For the \code{"log"} link, this cone
-uses the constraints in Schwendinger et al. (2021), while the global
-separation decision uses Konis (2007). If the link function
-is not one of \code{"logit"}, \code{"log"},
-\code{"probit"}, \code{"cauchit"}, \code{"cloglog"} then a warning is issued.
+For binomial models, assume that the inverse link \eqn{G(t)} is
+continuous and strictly increasing, with limits zero and one as
+\eqn{t} tends to negative and positive infinity, respectively. These
+assumptions cover logit, probit, log-log, complementary log-log, and
+cauchit links. With a full-rank model matrix and fixed finite offsets,
+overlap is equivalent to the existence of a finite maximizing parameter
+vector. Under separation, no finite parameter vector attains the
+log-likelihood supremum, and at least one parameter estimate is
+classified as diverging or indeterminate. The classifications below
+hold under the same inverse-link assumptions. Strict log-concavity
+gives the additional uniqueness conclusion stated below.
+
+The binomial \code{"log"} link has a restricted predictor domain. Its
+geometric separation cone is still \eqn{C}, but coefficient
+classifications use the likelihood recession cone in Schwendinger et
+al. (2021), where success predictors remain constant and failure
+predictors cannot increase. Consequently, geometric separation in a
+log-binomial model need not exclude a finite maximizing parameter
+vector. \code{\link[=detect_separation]{detect_separation()}} reports the geometric separation decision;
+\code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} reports whether a finite maximizing
+parameter vector exists. Both return the same coefficient classifications.
+The implementation issues a warning for binomial links with names other
+than \code{"logit"}, \code{"log"}, \code{"probit"}, \code{"cauchit"}, or \code{"cloglog"};
+the inverse-link assumptions are not checked for custom links.
+
+For Poisson-response models, the inverse link \eqn{h(t)} must be
+continuous and strictly increasing, with limits zero and infinity as
+\eqn{t} tends to negative and positive infinity, respectively. The log
+link satisfies these conditions. Custom links, such as a soft-plus
+inverse link, are supported assuming the same properties; these are
+not checked for custom links. The built-in identity and square-root
+links are not supported.
+
+Let \eqn{X_+} and \eqn{X_0} contain the model-matrix rows for positive
+and zero Poisson responses. The Poisson separation cone is
+\eqn{\{d: X_+ d = 0, X_0 d \le 0\}}. A separating direction strictly
+decreases at least one zero-response predictor. Internally, each positive
+response is recoded as one success and one failure, and each zero response
+as one failure. The resulting binomial representation has the same cone,
+so the existing global and coefficient-wise LPs apply. The selected
+implementation is used, including for log-Poisson models, and the original
+Poisson family is retained in the output. Finite offsets and positive
+weights do not affect the cone; zero-weight observations are excluded.
 
 If \code{separation_type = TRUE} in
 \code{detect_separation_control()}, then, whenever
@@ -169,33 +199,37 @@ matrix and \eqn{\tilde{y}_i = -1 + 2 y_i}, where \eqn{y_i} is the
 binomial data supplied by the user are transformed internally),
 then \eqn{\bar{x}_i = \tilde{y}_i x_i}. The additional linear
 program that is solved maximizes \eqn{t} subject to
-\eqn{\bar{X}\beta \ge t {\bf 1}} and \eqn{-1 \le \beta_j \le
-1}. This is equivalent to solving \eqn{\max_\beta \min_i
-(\bar{x}_i^\top \beta)} subject to \eqn{-1 \le \beta_j \le 1} for
+\eqn{\bar{X}d \ge t {\bf 1}} and \eqn{-1 \le d_j \le
+1}. This is equivalent to solving \eqn{\max_d \min_i
+(\bar{x}_i^\top d)} subject to \eqn{-1 \le d_j \le 1} for
 all \eqn{j}. A positive optimal value for \eqn{t} implies complete
 separation, while an optimal value of zero implies
 quasi-complete separation provided that separation has already been
 detected. See Konis (2007, Section 1.3 and Chapter 4) for the
 definitions of separation and the transformed linear programming
 formulation.
+For Poisson models, \code{separation_type} is ignored and no distinction
+between complete and quasi-complete separation is reported.
 
 Coefficient classification first checks finiteness using \code{separator_ROI()},
 \code{separator_lpSolveAPI()} (a modified version of \code{separator()} from
-\pkg{safeBinaryRegression}), or \code{dielb_ROI()} for the \code{"log"} link.
+\pkg{safeBinaryRegression}), or \code{dielb_ROI()} for the binomial \code{"log"} link.
 If finiteness is established, no coefficient-wise LPs are needed. Otherwise,
 two coefficient-wise LPs per non-aliased coefficient minimize and maximize its
 directional component over the likelihood recession cone, subject to each
-direction coordinate lying in \eqn{[-1, 1]}. The minimum and maximum
-determine the reported coefficient flag:
+direction coordinate lying in \eqn{[-1, 1]}. For binomial models with
+the full-range inverse links above and for supported Poisson models,
+this is the separation cone. The minimum and maximum determine the
+reported coefficient flag:
 \itemize{
 \item Both minimum and maximum are zero: the coefficient is classified as
 finite (\code{0}).
-\item The maximum is positive and the minimum is zero: the coefficient is
-classified as positive infinity (\code{Inf}).
-\item The minimum is negative and the maximum is zero: the coefficient is
-classified as negative infinity (\code{-Inf}).
-\item The minimum is negative and the maximum is positive: there is no unique
-coefficient limit; the flag is \code{NA} with classification \code{"indeterminate"}.
+\item The maximum is positive and the minimum is zero: the estimate diverges
+to positive infinity (\code{Inf}; classification \code{"positive infinity"}).
+\item The minimum is negative and the maximum is zero: the estimate diverges
+to negative infinity (\code{-Inf}; classification \code{"negative infinity"}).
+\item The minimum is negative and the maximum is positive: the estimate is
+indeterminate (\code{NA}; classification \code{"indeterminate"}).
 }
 
 Comparisons with zero use \code{tolerance} in
@@ -203,19 +237,39 @@ Comparisons with zero use \code{tolerance} in
 For log-binomial models, these conclusions assume that some finite
 coefficient vector gives valid fitted probabilities and positive likelihood.
 
-The \code{\link[=coefficients]{coefficients()}} method extracts a vector of values
-for each of the model parameters under the following convention:
-\code{0} for a finite classification, and \code{Inf} or \code{-Inf} if the coefficient
-diverges along every likelihood-maximizing sequence with that sign.
-\code{NA} denotes an indeterminate limit, an aliased coefficient, or
-an unresolved numerical calculation; \code{classification} distinguishes
-these cases. A finite classification does not guarantee a unique coefficient
-value. For the \code{"log"} and \code{"cauchit"} links, distinct finite coefficient
-vectors can maximize the likelihood.
+A sequence \eqn{\{\beta^{(m)}\}} is likelihood-maximizing if
+\eqn{\ell(\beta^{(m)}) \to \ell^*}, where
+\eqn{\ell^* = \sup_\beta \ell(\beta)}. A finite classification means
+that the coefficient is bounded along every likelihood-maximizing
+sequence. Positive and negative infinity mean divergence with that sign
+along every likelihood-maximizing sequence. Indeterminate means that any
+prescribed sequence of real coefficient values can be realized along a
+likelihood-maximizing sequence. In particular, its profile log-likelihood
+supremum equals \eqn{\ell^*} at every finite value of that coefficient.
+
+Boundedness does not itself imply convergence to a common finite
+value.  For binomial models whose inverse link satisfies the
+full-range assumptions above, strict concavity of both \eqn{\log
+G(t)} and \eqn{\log\{1-G(t)\}} ensures a common finite limit for
+every combination classified as finite, under separation or
+overlap. Logit, probit, and complementary log-log links satisfy
+this additional condition.  A finite classification also applies
+when finite maximizing values are not unique, as can occur with
+binomial \code{"log"} and \code{"cauchit"} links.
+
+\code{\link[=coef]{coef()}} and \code{\link[=coefficients]{coefficients()}} extract the numeric flags: \code{0} indicates
+a finite classification and is not an estimated coefficient value.
+\code{NA} denotes an indeterminate estimate, an aliased coefficient, or an
+unresolved numerical calculation; \code{classification} distinguishes these
+cases. Aliasing concerns the original parameterization and is checked
+after excluding observations with zero effective weight. The retained flags
+describe the reduced full-rank parameterization. Use
+\code{\link[=classify_linear_combination]{classify_linear_combination()}} to check estimability and classify a
+combination in the original parameterization.
 
 An unavailable LP bound leaves that coefficient unresolved; it is
-distinct from an indeterminate limit, where both LPs succeeded and established
-attainable signs of either kind. Other coefficient classifications and an
+a numerical outcome distinct from statistical indeterminacy. Other
+coefficient classifications and an
 established global decision are retained. Coefficient-wise LP failures issue
 one warning identifying the affected coefficients and whether the minimum or
 maximum calculation failed. The warning distinguishes solver failures from
@@ -260,7 +314,7 @@ endometrial_sep <- glm(HG ~ NV + PI + EH, data = endometrial,
                        family = binomial("logit"),
                        method = "detect_separation")
 endometrial_sep
-# The maximum likelihood estimate for NV is infinite
+# The maximum likelihood estimate for NV diverges to positive infinity.
 summary(update(endometrial_sep, method = "glm.fit"))
 
 # If we want to further check for the type of separation (complete
@@ -282,26 +336,24 @@ endometrial_interaction
 endometrial_interaction$classification
 # All observations with `NV = 1` have `HG = 1`, including one with
 # `PI = 0`.  The `NV` coefficient must tend to positive infinity
-# along maximizing sequences. The `NV:PI` coefficient can tend to
-# either infinity or any finite value, provided `NV` grows
-# sufficiently fast. Its `NA` flag indicates that there is no
-# unique coefficient limit.
+# along every likelihood-maximizing sequence. Any prescribed sequence
+# of real values for `NV:PI` can be realized along a maximizing sequence,
+# provided `NV` grows sufficiently fast. Its classification is indeterminate.
 
 \donttest{
 # Example inspired by unpublished microeconometrics lecture notes by
 # Achim Zeileis https://eeecon.uibk.ac.at/~zeileis/
-# The maximum likelihood estimate of sourhernyes is infinite
+# The maximum likelihood estimate of southernyes diverges to positive infinity.
 if (requireNamespace("AER", quietly = TRUE)) {
     data("MurderRates", package = "AER")
     murder_sep <- glm(I(executions > 0) ~ time + income +
                       noncauc + lfp + southern, data = MurderRates,
                       family = binomial(), method = "detect_separation")
     murder_sep
-    # which is also evident by the large estimated standard error for NV
+    # Large standard errors can also occur under separation.
     murder_glm <- update(murder_sep, method = "glm.fit")
     summary(murder_glm)
-    # and is also revealed by the divergence of the NV column of the
-    # result from the more computationally intensive check
+    # Monitor standard-error ratios using the post-fit diagnostic.
     plot(check_infinite_estimates(murder_glm))
     # Mean bias reduction via adjusted scores results in finite estimates
     if (requireNamespace("brglm2", quietly = TRUE))
@@ -334,7 +386,8 @@ programming.  \emph{Computational Statistics}, \strong{36},
 1721–1754. \doi{10.1007/s00180-021-01084-5}
 }
 \seealso{
-\code{\link[=glm]{glm()}}, \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, \code{\link[=check_infinite_estimates]{check_infinite_estimates()}}, \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}}
+\code{\link[=glm]{glm()}}, \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, \code{\link[=classify_linear_combination]{classify_linear_combination()}},
+\code{\link[=check_infinite_estimates]{check_infinite_estimates()}}, \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}}
 }
 \author{
 Ioannis Kosmidis [aut, cre] \email{ioannis.kosmidis@warwick.ac.uk}, Dirk Schumacher [aut] \email{mail@dirk-schumacher.net}, Florian Schwendinger [aut] \email{FlorianSchwendinger@gmx.at}, Kjell Konis [ctb] \email{kjell.konis@me.com}

@@ -131,8 +131,8 @@ on the occurrence of infinite estimates. In particular, the model is
 successively refitted, by increasing the maximum number of allowed
 iteratively re-weighted least squares iterations at each step. The
 estimated asymptotic standard errors from each step are, then, divided
-to the corresponding ones from the first fit. Diverging ratios indicate
-loss of information associated with separation. They do not determine
+to the corresponding ones from the first fit. Growth in these ratios can
+indicate separation. They do not determine
 the sign of an infinite coefficient limit or distinguish it from an
 indeterminate coefficient limit. The following code chunk applies this
 process to `endo_glm`.
@@ -202,7 +202,7 @@ poisson_ml <- glm(y ~ group, data = counts, family = poisson())
 check_infinite_estimates(poisson_ml)
 ```
 
-Growing ratios indicate loss of information; they do not distinguish signed
+Growing ratios can indicate separation; they do not distinguish signed
 infinite limits from indeterminate limits. Use the LP methods for those
 classifications.
 

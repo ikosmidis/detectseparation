@@ -4,7 +4,7 @@
 \name{check_infinite_estimates}
 \alias{check_infinite_estimates}
 \alias{checkInfiniteEstimates}
-\title{Generic method for checking for infinite estimates}
+\title{Post-fit checks for separation}
 \usage{
 check_infinite_estimates(object, ...)
 
@@ -17,8 +17,11 @@ checkInfiniteEstimates(object, ...)
 \item{...}{other options to be passed to the method.}
 }
 \description{
-Generic method for checking for infinite estimates
+Dispatch to methods that successively refit a model and monitor
+ratios of estimated standard errors as a diagnostic of separation.
+See \code{\link[=check_infinite_estimates.glm]{check_infinite_estimates.glm()}} for supported models and interpretation.
 }
 \seealso{
-check_infinite_estimates.glm
+\code{\link[=check_infinite_estimates.glm]{check_infinite_estimates.glm()}}, \code{\link[=detect_separation]{detect_separation()}},
+\code{\link[=classify_linear_combination]{classify_linear_combination()}}
 }

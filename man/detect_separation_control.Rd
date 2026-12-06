@@ -3,8 +3,7 @@
 \name{detect_separation_control}
 \alias{detect_separation_control}
 \alias{detectSeparationControl}
-\title{Auxiliary function for the \code{\link[=glm]{glm()}} interface when
-\code{method} is \code{\link[=detect_separation]{detect_separation()}}}
+\title{Controls for separation detection and parameter estimate classification}
 \usage{
 detect_separation_control(
   implementation = c("ROI", "lpSolveAPI"),
@@ -42,9 +41,10 @@ prompted to install it before continuing.}
 \code{"primal"} (default) or \code{"dual"} linear program for separation
 detection? Only relevant if \code{implementation = "lpSolveAPI"}.}
 
-\item{purpose}{should \code{\link[=detect_separation]{detect_separation()}} simply \code{"test"} for
-separation or also \code{"find"} (default) which parameters are
-infinite? Only relevant for non-log models with
+\item{purpose}{should the methods only test for separation (\code{"test"})
+or also classify parameter estimates (\code{"find"}; default)?
+Relevant for Poisson models and binomial models with
+links other than \code{"log"}, using
 \code{implementation = "lpSolveAPI"}.}
 
 \item{tolerance}{finite nonnegative numerical threshold for global margin
@@ -61,7 +61,7 @@ corresponding documentation. Default is \code{list()} unless
 attempt to distinguish complete from quasi-complete separation
 after separation has been detected? If \code{TRUE} and separation is
 detected, then an additional linear program is solved. Default
-is \code{FALSE}.}
+is \code{FALSE}. Ignored for Poisson models.}
 }
 \value{
 A list with the supplied \code{linear_program}, \code{solver},
@@ -71,8 +71,8 @@ the \code{control} argument of \code{\link[=detect_separation]{detect_separation
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}.
 }
 \description{
-Typically only used internally by \code{\link[=detect_separation]{detect_separation()}}
-but may be used to construct a \code{control} argument.
+Construct control settings for \code{\link[=detect_separation]{detect_separation()}},
+\code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, and \code{\link[=classify_linear_combination]{classify_linear_combination()}}.
 }
 \examples{
 data("endometrial", package = "detectseparation")
