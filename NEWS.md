@@ -1,48 +1,56 @@
 # detectseparation 0.5
 
-## Bug fixes
+## New functionality
 
-+ Coefficient classifications now rely on two LPs per coefficient,
-  when the check through the global LP does not establish
-  finiteness. The methods return `NA` for indeterminate limits and
-  unresolved calculations. This also distinguishes finite and infinite
-  components in log-binomial models whose global LP is unbounded.
-
-+ Aliasing is now detected after excluding observations with zero
-  effective weight, including binomial responses with zero trial
-  totals. 
-
-## Other improvements, updates and additions
++ `classify_linear_combination()` classifies the maximum likelihood
+  estimate of a linear combination of regression parameters as finite,
+  diverging to positive or negative infinity, or indeterminate. It
+  accepts objects returned by `detect_separation()` or
+  `detect_infinite_estimates()` for binomial- and Poisson-response
+  models, and accounts for aliasing in the original
+  parameterization. Its print method includes the original model
+  context.
 
 + `detect_separation()`, `detect_infinite_estimates()`, and
   `classify_linear_combination()` now support Poisson-response models
-  with continuous, strictly increasing inverse links from the real line
-  onto `(0, Inf)`, including the log link. Positive counts contribute
-  one success and one failure to the existing binomial LP representation;
-  zero counts contribute one failure. Both LP implementations are supported.
-  For Poisson models, `separation_type` is ignored.
+  with continuous, strictly increasing inverse links from the real
+  line onto `(0, Inf)`, including the log link. For Poisson models,
+  `separation_type` is ignored.
 
-+ Detection methods now return a `converged` flag recording whether the
-  global decision is resolved, allowing use through `glm()` with offsets.
++ `check_infinite_estimates()` also supports Poisson-response fits,
+  using the original model in its successive refits to monitor ratios
+  of estimated standard errors as a diagnostic of separation.
 
-+ `check_infinite_estimates()` also supports Poisson-response fits, using
-  the original model in its successive refits to monitor ratios of
-  estimated standard errors as a diagnostic of separation.
+## Bug fixes
 
-+ Detection and linear-combination objects use `coefficients` for numeric
-  flags and `classification` for character classifications. `coef()` and
-  `coefficients()` extract the flags from all three object classes.
++ Coefficient classifications now rely on two linear programs per
+  coefficient, when the check through the global linear program does
+  not establish finiteness. The methods return `NA` for indeterminate
+  limits and unresolved calculations. This also distinguishes finite
+  and infinite components in log-binomial models whose global LP is
+  unbounded.
 
-+ `classify_linear_combination()` classifies a single linear
-  combination of parameters in binomial- and Poisson-response models, accounting
-  for aliasing in the original parameterization. Its print method
-  displays the classification alongside the original model context.
++ Aliasing is now detected after excluding observations with zero
+  effective weight, including binomial responses with zero trial
+  totals.
+
+## Other improvements, updates and additions
+
++ Detection methods now return a `converged` flag recording whether
+  the global decision is resolved, allowing use through `glm()` with
+  offsets.
+
++ Detection and linear-combination objects use `coefficients` for
+  numeric flags and `classification` for character
+  classifications. `coef()` and `coefficients()` extract the flags
+  from all three object classes.
 
 + Documentation and README updates.
 
 + `print()` methods now report `NA` for aliased, indeterminate and
   unresolved coefficients.
 
++ New tests.
 
 # detectseparation 0.4
 

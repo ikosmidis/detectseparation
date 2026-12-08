@@ -223,8 +223,8 @@ adjusted for `EH`. We can classify this effect directly using
 The `0` flag establishes that this effect has a finite limit. Named
 weights identify the coefficients in the combination; omitted weights
 set to zero. See `?classify_linear_combination` for further details,
-including how nonestimable combinations are handled in models with
-aliased coefficients.
+including how combinations that cannot be estimated are handled in
+models with aliased coefficients.
 
 ## Poisson models
 

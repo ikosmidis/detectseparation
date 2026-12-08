@@ -87,25 +87,28 @@ offsets, and does not indicate convergence of a likelihood fit.
 
 The common components returned by both \code{\link[=detect_separation]{detect_separation()}} and
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} are \code{coefficients}, \code{classification},
-the processed \code{x} and \code{y}, \code{family}, \code{parameterization}, \code{control}, and the
-LP diagnostics. The \code{parameterization} list records the original coefficient
-\code{names}, the \code{retained} column indices in the order used by \code{x}, the \code{alias}
-matrix, and the QR rank \code{tolerance}. The alias matrix expresses dropped
-columns as linear combinations of retained columns: its rows correspond to
-the retained columns and its columns to the dropped columns in their original
-order. Its dimension is rank by the number of dropped columns, including
-zero dimensions when there are no retained or no dropped columns. These
-components are also retained when no coefficient classifications are returned.
-Linear combinations in the original parameterization can be classified using
-\code{\link[=classify_linear_combination]{classify_linear_combination()}}.
-The named character vector \code{classification} is aligned with \code{coefficients}.
-It uses \code{"finite"}, \code{"positive infinity"}, \code{"negative infinity"},
-\code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.
-When coefficient-wise LPs are run, \code{coordinate_lp} contains their \code{ranges}
-and backend-specific \code{status} matrices; otherwise it is \code{NULL}. \code{lp_status}
-records the global LP status. Except for log-binomial models, with
-\code{implementation = "lpSolveAPI"} and \code{purpose = "test"}, no coefficient
-classifications are returned. Empty models also return no classifications.
+the processed \code{x} and \code{y}, \code{family}, \code{parameterization}, \code{control},
+and the LP diagnostics. The \code{parameterization} list records the
+original coefficient \code{names}, the \code{retained} column indices in the
+order used by \code{x}, the \code{alias} matrix, and the QR rank
+\code{tolerance}. The alias matrix expresses dropped columns as linear
+combinations of retained columns: its rows correspond to the
+retained columns and its columns to the dropped columns in their
+original order. Its dimension is rank by the number of dropped
+columns, including zero dimensions when there are no retained or no
+dropped columns. These components are also retained when no
+coefficient classifications are returned.  Linear combinations in
+the original parameterization can be classified using
+\code{\link[=classify_linear_combination]{classify_linear_combination()}}.  The named character vector
+\code{classification} is aligned with \code{coefficients}.  It uses
+\code{"finite"}, \code{"positive infinity"}, \code{"negative infinity"},
+\code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.  When
+coefficient-wise linear programs are run, \code{coordinate_lp}
+contains their \code{ranges} and backend-specific \code{status} matrices;
+otherwise it is \code{NULL}. \code{lp_status} records the global LP
+status. Except for log-binomial models, with \code{implementation = "lpSolveAPI"} and \code{purpose = "test"}, no coefficient
+classifications are returned. Empty models also return no
+classifications.
 
 If
 \code{detect_separation_control(separation_type = TRUE)} is used and
@@ -177,16 +180,18 @@ inverse link, are supported assuming the same properties; these are
 not checked for custom links. The built-in identity and square-root
 links are not supported.
 
-Let \eqn{X_+} and \eqn{X_0} contain the model-matrix rows for positive
-and zero Poisson responses. The Poisson separation cone is
-\eqn{\{d: X_+ d = 0, X_0 d \le 0\}}. A separating direction strictly
-decreases at least one zero-response predictor. Internally, each positive
-response is recoded as one success and one failure, and each zero response
-as one failure. The resulting binomial representation has the same cone,
-so the existing global and coefficient-wise LPs apply. The selected
-implementation is used, including for log-Poisson models, and the original
-Poisson family is retained in the output. Finite offsets and positive
-weights do not affect the cone; zero-weight observations are excluded.
+Let \eqn{X_+} and \eqn{X_0} contain the model-matrix rows for
+positive and zero Poisson responses. The Poisson separation cone is
+\eqn{\{d: X_+ d = 0, X_0 d \le 0\}}. A separating direction
+strictly decreases at least one zero-response
+predictor. Internally, each positive response is recoded as one
+success and one failure, and each zero response as one failure. The
+resulting binomial representation has the same cone, so the
+existing global and coefficient-wise linear programs apply. The
+selected implementation is used, including for log-Poisson models,
+and the original Poisson family is retained in the output. Finite
+offsets and positive weights do not affect the cone; zero-weight
+observations are excluded.
 
 If \code{separation_type = TRUE} in
 \code{detect_separation_control()}, then, whenever
@@ -211,16 +216,18 @@ formulation.
 For Poisson models, \code{separation_type} is ignored and no distinction
 between complete and quasi-complete separation is reported.
 
-Coefficient classification first checks finiteness using \code{separator_ROI()},
-\code{separator_lpSolveAPI()} (a modified version of \code{separator()} from
-\pkg{safeBinaryRegression}), or \code{dielb_ROI()} for the binomial \code{"log"} link.
-If finiteness is established, no coefficient-wise LPs are needed. Otherwise,
-two coefficient-wise LPs per non-aliased coefficient minimize and maximize its
-directional component over the likelihood recession cone, subject to each
-direction coordinate lying in \eqn{[-1, 1]}. For binomial models with
-the full-range inverse links above and for supported Poisson models,
-this is the separation cone. The minimum and maximum determine the
-reported coefficient flag:
+Coefficient classification first checks finiteness using
+\code{separator_ROI()}, \code{separator_lpSolveAPI()} (a modified version of
+\code{separator()} from \pkg{safeBinaryRegression}), or \code{dielb_ROI()}
+for the binomial \code{"log"} link.  If finiteness is established, no
+coefficient-wise linear programs are needed. Otherwise, two
+coefficient-wise linear programs per non-aliased coefficient
+minimize and maximize its directional component over the likelihood
+recession cone, subject to each direction coordinate lying in
+\eqn{[-1, 1]}. For binomial models with the full-range inverse
+links above and for supported Poisson models, this is the
+separation cone. The minimum and maximum determine the reported
+coefficient flag:
 \itemize{
 \item Both minimum and maximum are zero: the coefficient is classified as
 finite (\code{0}).
@@ -247,25 +254,27 @@ prescribed sequence of real coefficient values can be realized along a
 likelihood-maximizing sequence. In particular, its profile log-likelihood
 supremum equals \eqn{\ell^*} at every finite value of that coefficient.
 
-Boundedness does not itself imply convergence to a common finite
-value.  For binomial models whose inverse link satisfies the
-full-range assumptions above, strict concavity of both \eqn{\log
-G(t)} and \eqn{\log\{1-G(t)\}} ensures a common finite limit for
-every combination classified as finite, under separation or
-overlap. Logit, probit, and complementary log-log links satisfy
-this additional condition.  A finite classification also applies
-when finite maximizing values are not unique, as can occur with
-binomial \code{"log"} and \code{"cauchit"} links.
+A finite classification does not itself imply convergence to a
+common finite value.  For binomial models whose inverse link
+satisfies the full-range assumptions above, strict concavity of
+both \eqn{\log G(t)} and \eqn{\log\{1-G(t)\}} ensures a common
+finite limit for every combination classified as finite, under
+separation or overlap. Logit, probit, and complementary log-log
+links satisfy this additional condition.  A finite classification
+also applies when finite maximizing values are not unique, as can
+occur with binomial \code{"log"} and \code{"cauchit"} links.
 
-\code{\link[=coef]{coef()}} and \code{\link[=coefficients]{coefficients()}} extract the numeric flags: \code{0} indicates
-a finite classification and is not an estimated coefficient value.
-\code{NA} denotes an indeterminate estimate, an aliased coefficient, or an
-unresolved numerical calculation; \code{classification} distinguishes these
-cases. Aliasing concerns the original parameterization and is checked
-after excluding observations with zero effective weight. The retained flags
+\code{\link[=coef]{coef()}} and \code{\link[=coefficients]{coefficients()}} extract the numeric flags: \code{0}
+indicates a finite classification and is not an estimated
+coefficient value.  \code{NA} denotes an indeterminate estimate, an
+aliased coefficient, or an unresolved numerical calculation;
+\code{classification} distinguishes these cases. Aliasing concerns the
+original parameterization and is checked after excluding
+observations with zero effective weight. The retained flags
 describe the reduced full-rank parameterization. Use
-\code{\link[=classify_linear_combination]{classify_linear_combination()}} to check estimability and classify a
-combination in the original parameterization.
+\code{\link[=classify_linear_combination]{classify_linear_combination()}} to check whether a combination can
+be estimated and classify its maximum likelihood estimate in the
+original parameterization.
 
 An unavailable LP bound leaves that coefficient unresolved; it is
 a numerical outcome distinct from statistical indeterminacy. Other

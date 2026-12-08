@@ -49,7 +49,7 @@ returned by \code{\link[=detect_separation]{detect_separation()}}. Extract it us
 \code{"negative infinity"}, \code{"indeterminate"}, \code{"aliased"}, or \code{"unresolved"}.}
 \item{lp}{The directional \code{ranges}, backend-specific solver \code{status},
 and normalization \code{scale} returned by the LP workhorse. This is \code{NULL}
-for nonestimable combinations. For the zero combination, both bounds
+for combinations that cannot be estimated. For the zero combination, both bounds
 and statuses are zero without calling a solver.}
 \item{control}{The effective controls for the linear-combination
 calculation, including overrides. The implementation is \code{"ROI"}
@@ -77,13 +77,13 @@ the retained and dropped columns, and let \eqn{B} be
 \code{object$parameterization$alias}, so that \eqn{X_D = X_R B}. The
 linear combination is estimable if \eqn{a_D = B^\top a_R}. This is
 checked numerically using the stored QR rank tolerance,
-independently of the LP tolerance. For an estimable combination,
+independently of the linear program tolerance. For an estimable combination,
 \eqn{a^\top\beta = a_R^\top\gamma}, where \eqn{\gamma = \beta_R +
 B\beta_D} is the reduced parameter vector.
 
 Let \eqn{C} denote the separation cone in the reduced
 parameterization (the likelihood recession cone for log-binomial
-models). Two LPs give \eqn{L_a = \min_{d \in C \cap [-1,1]^q}
+models). Two linear program give \eqn{L_a = \min_{d \in C \cap [-1,1]^q}
 a_R^\top d} and \eqn{U_a = \max_{d \in C \cap [-1,1]^q} a_R^\top
 d}, where \eqn{q} is the number of retained parameters. Since zero
 is feasible, \eqn{L_a \le 0 \le U_a}. Their signs classify the
@@ -115,13 +115,13 @@ For Poisson models, the stored pseudo-response representation
 supplies the Poisson separation cone, and the selected
 implementation is used regardless of the Poisson link.
 
-Nonestimable combinations return \code{NA} with classification
-\code{"aliased"}.  Aliasing is distinct from the statistical
-indeterminacy defined above and from an \code{"unresolved"} numerical
-calculation. The retained coefficient flags in \code{object} describe
-its chosen reduced parameterization; this function checks
-estimability in the original parameterization before classifying a
-combination.
+Combinations that cannot be estimated return \code{NA} with
+classification \code{"aliased"}.  Aliasing is distinct from the
+statistical indeterminacy defined above and from an \code{"unresolved"}
+numerical calculation. The retained coefficient flags in \code{object}
+describe its chosen reduced parameterization; this function checks
+whether the original parameterization can be estimated before
+classifying a combination.
 
 See \code{\link[=detect_separation]{detect_separation()}} for the assumptions on the response link
 and log-binomial feasibility, and numerical failure handling. LP
