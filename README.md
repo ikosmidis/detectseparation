@@ -12,8 +12,8 @@ coverage](https://codecov.io/gh/ikosmidis/detectseparation/graph/badge.svg)](htt
 
 [**detectseparation**](https://github.com/ikosmidis/detectseparation)
 provides *pre-fit* and *post-fit* methods for the detection of
-separation and of infinite maximum likelihood estimates in binomial-
-and Poisson-response generalized linear models.
+separation and of infinite maximum likelihood estimates in binomial- and
+Poisson-response generalized linear models.
 
 The key methods are `detect_infinite_estimates()`,
 `detect_separation()`, `check_infinite_estimates()` and
@@ -98,10 +98,9 @@ to positive infinity, while `NV:PI` can tend to either infinity or any
 finite value, provided `NV` grows sufficiently fast.
 
 These annotations are for display: `coef()` returns ordinary numeric
-`NA`s, with their interpretation recorded in
-`endo_sep$classification`. See `?detect_separation` for details of
-all coefficient classifications, including aliasing and unresolved
-numerical calculations.
+`NA`s, with their interpretation recorded in `endo_sep$classification`.
+See `?detect_separation` for details of all coefficient classifications,
+including aliasing and unresolved numerical calculations.
 
 We can combine the classifications with the fitted coefficients
 
@@ -149,10 +148,9 @@ successively refitted, by increasing the maximum number of allowed
 iteratively re-weighted least squares iterations at each step. The
 estimated asymptotic standard errors from each step are, then, divided
 to the corresponding ones from the first fit. Growth in these ratios can
-indicate separation. They do not determine
-the sign of an infinite coefficient limit or distinguish it from an
-indeterminate coefficient limit. The following code chunk applies this
-process to `endo_glm`.
+indicate separation. They do not determine the sign of an infinite
+coefficient limit or distinguish it from an indeterminate coefficient
+limit. The following code chunk applies this process to `endo_glm`.
 
     (inf_check <- check_infinite_estimates(endo_glm))
     #>       (Intercept)           NV       PI       EH        NV:PI
@@ -230,31 +228,31 @@ aliased coefficients.
 
 ## Poisson models
 
-Both detection methods and `classify_linear_combination()` support Poisson
-models with a continuous, strictly increasing inverse link from the real
-line onto `(0, Inf)`, including the log link. For example, a group with
-only zero counts has an infinite log-rate estimate:
+Both detection methods and `classify_linear_combination()` support
+Poisson models with a continuous, strictly increasing inverse link from
+the real line onto `(0, Inf)`, including the log link. For example, a
+group with only zero counts has an infinite log-rate estimate:
 
     counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
     poisson_sep <- glm(y ~ group, data = counts, family = poisson(),
                        method = "detect_separation")
-    coef(poisson_sep) # (Intercept): 0 (finite); group: -Inf
+    coef(poisson_sep)
     classify_linear_combination(poisson_sep, c(group = 1))
 
 `method = "detect_infinite_estimates"` gives the same classifications.
 The selected LP implementation is used for Poisson models, and
-`separation_type` is ignored. The built-in identity and square-root links
-are outside the supported inverse-link class.
+`separation_type` is ignored. The built-in identity and square-root
+links are outside the supported inverse-link class.
 
-The post-fit diagnostic `check_infinite_estimates()` also accepts Poisson
-fits. It refits the original model and monitors standard-error ratios:
+The post-fit diagnostic `check_infinite_estimates()` also accepts
+Poisson fits. It refits the original model and monitors standard-error
+ratios:
 
     poisson_ml <- glm(y ~ group, data = counts, family = poisson())
     check_infinite_estimates(poisson_ml)
 
-Growing ratios can indicate separation; they do not distinguish signed
-infinite limits from indeterminate limits. Use the LP methods for those
-classifications.
+Growing ratios can indicate separation; they do not distinguish infinite
+limits from indeterminate limits.
 
 # References
 

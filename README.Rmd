@@ -185,7 +185,7 @@ only zero counts has an infinite log-rate estimate:
 counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
 poisson_sep <- glm(y ~ group, data = counts, family = poisson(),
                    method = "detect_separation")
-coef(poisson_sep) # (Intercept): 0 (finite); group: -Inf
+coef(poisson_sep)
 classify_linear_combination(poisson_sep, c(group = 1))
 ```
 
@@ -202,8 +202,7 @@ poisson_ml <- glm(y ~ group, data = counts, family = poisson())
 check_infinite_estimates(poisson_ml)
 ```
 
-Growing ratios can indicate separation; they do not distinguish signed
-infinite limits from indeterminate limits. Use the LP methods for those
-classifications.
+Growing ratios can indicate separation; they do not distinguish
+infinite limits from indeterminate limits. 
 
 # References
