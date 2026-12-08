@@ -35,8 +35,8 @@
 #'
 #' A data frame with 79 rows and 4 variables:
 #'
-#' * `NV`: neovasculization with coding 0 for absent and 1 for present
-#' * `PI`: pulsality index of arteria uterina
+#' * `NV`: neovascularization with coding 0 for absent and 1 for present
+#' * `PI`: pulsatility index of arteria uterina
 #' * `EH`: endometrium height
 #' * `HG`: histology grade with coding 0 for low grade and 1 for high grade
 #'

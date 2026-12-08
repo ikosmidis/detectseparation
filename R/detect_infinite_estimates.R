@@ -258,8 +258,8 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     dimnames(alias) <- list(betas_names_all[estimable], betas_names_all[sort(aliased)])
     parameterization <- list(names = betas_names_all, retained = estimable,
                              alias = alias, tolerance = rank_tolerance)
-    betas_all <- structure(rep(NA_real_, length(betas_names_all)), .Names = betas_names_all)
-    classification <- structure(rep("aliased", nvars), .Names = betas_names_all)
+    betas_all <- structure(rep(NA_real_, length(betas_names_all)), names = betas_names_all)
+    classification <- structure(rep("aliased", nvars), names = betas_names_all)
     classification[estimable] <- "unresolved"
     if (control$solver == "alabama" & is.null(control$solver_control$start)) {
         control$solver_control$start <- rep(0, rank)
