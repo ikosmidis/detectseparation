@@ -13,17 +13,14 @@
 #  A copy of the GNU General Public License is available at
 #  http://www.r-project.org/Licenses/
 
-#' Detect separation and classify regression parameter estimates
+#' Detect separation and classify maximum likelihood estimates of
+#' regression parameters
 #'
-#' Method for [glm()] that detects separation and classifies maximum
-#' likelihood estimates of regression parameters in binomial- or
-#' Poisson-response generalized linear models.
-#'
-#' Parameter estimates are classified as finite, diverging to positive
-#' or negative infinity, or indeterminate. The classification
-#' describes likelihood-maximizing sequences; the returned coefficient
-#' flags are not numerical estimates. Separation detection uses the
-#' linear programming methods developed in Konis (2007).
+#' Pre-fit method for [glm()] that detects separation in binomial- or
+#' Poisson-response generalized linear models. Separation detection
+#' uses the linear programming methods developed in Konis (2007).  It
+#' classifies individual parameter estimates as finite, diverging to
+#' positive or negative infinity, or indeterminate.
 #'
 #' @inheritParams stats::glm.fit
 #'
@@ -33,8 +30,7 @@
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
 #' @param control a list of parameters controlling separation
-#'     detection. See `detect_separation_control()` for
-#'     details.
+#'     detection. See `detect_separation_control()` for details.
 #' @param start currently not used.
 #' @param mustart currently not used.
 #' @param etastart currently not used.

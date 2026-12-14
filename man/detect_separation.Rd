@@ -4,7 +4,8 @@
 \alias{detect_separation}
 \alias{detectSeparation}
 \alias{print.detect_separation}
-\title{Detect separation and classify regression parameter estimates}
+\title{Detect separation and classify maximum likelihood estimates of
+regression parameters}
 \usage{
 detect_separation(
   x,
@@ -64,8 +65,7 @@ two-column matrix of success and failure counts.}
     family functions.)}
 
 \item{control}{a list of parameters controlling separation
-detection. See \code{detect_separation_control()} for
-details.}
+detection. See \code{detect_separation_control()} for details.}
 
 \item{intercept}{logical. Should an intercept be included in the
     \emph{null} model?}
@@ -118,17 +118,13 @@ quasi-complete separation. Otherwise, the \code{complete} component is
 \code{NULL}. For Poisson models, \code{complete} is always \code{NULL}.
 }
 \description{
-Method for \code{\link[=glm]{glm()}} that detects separation and classifies maximum
-likelihood estimates of regression parameters in binomial- or
-Poisson-response generalized linear models.
+Pre-fit method for \code{\link[=glm]{glm()}} that detects separation in binomial- or
+Poisson-response generalized linear models. Separation detection
+uses the linear programming methods developed in Konis (2007).  It
+classifies individual parameter estimates as finite, diverging to
+positive or negative infinity, or indeterminate.
 }
 \details{
-Parameter estimates are classified as finite, diverging to positive
-or negative infinity, or indeterminate. The classification
-describes likelihood-maximizing sequences; the returned coefficient
-flags are not numerical estimates. Separation detection uses the
-linear programming methods developed in Konis (2007).
-
 Observations with zero effective weight are excluded before
 resolving aliasing. The cones and classifications below use the
 retained full-rank parameterization.
