@@ -38,6 +38,10 @@
   the y-axis limits when no series meets the `tol` threshold, and
   gives a clear error when no finite ratios are available.
 
++ `detect_infinite_estimates()` now records and prints `ROI` as the
+  implementation used for log-binomial models, even when
+  `implementation = "lpSolveAPI"` is requested.
+
 ## Other improvements, updates and additions
 
 + Detection methods now return a `converged` flag recording whether
