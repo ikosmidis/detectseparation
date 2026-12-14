@@ -60,7 +60,9 @@ returned by \code{\link[=detect_separation]{detect_separation()}}. Extract it us
 \code{status}, and normalization \code{scale} returned by the LP
 workhorse. This is \code{NULL} for combinations that cannot be
 estimated. The zero combination is classified as finite without
-solving a linear program.}
+solving a linear program. \code{ranges} contains the bounds on the
+scale of the supplied weights, and \code{scale} records the divisor
+used for the zero comparisons.}
 
 \item{control}{The effective controls for the linear-combination
 calculation, including overrides. The implementation is \code{"ROI"}
@@ -121,14 +123,14 @@ A sequence is likelihood-maximizing if its log-likelihood tends to
 the global supremum \eqn{\ell^*}. For an indeterminate combination,
 the profile log-likelihood supremum equals \eqn{\ell^*} at every
 finite value of \eqn{\theta}. A finite classification does not
-itself imply convergence to a common finite value. Comparisons with
-zero use a tolerance (see \code{\link[=detect_separation_control]{detect_separation_control()}}). The zero
-combination is finite and needs no classification.
-
-Combinations that cannot be estimated return \code{NA} with
-classification \code{"aliased"}.  Aliasing is distinct from the
-statistical indeterminacy defined above and from an \code{"unresolved"}
-numerical calculation.
+itself imply convergence to a common finite value. For a nonzero
+estimable combination, the bounds are divided by the largest
+absolute retained weight before comparison with zero. These
+comparisons use the tolerance stored in \code{object}, unless overridden
+through \code{control}. Combinations that cannot be estimated return
+\code{NA} with classification \code{"aliased"}.  Aliasing is distinct from
+the statistical indeterminacy defined above and from an
+\code{"unresolved"} numerical calculation.
 
 The coefficient flags in \code{object} describe the retained
 parameterization. \code{\link[=classify_linear_combination]{classify_linear_combination()}} checks whether the

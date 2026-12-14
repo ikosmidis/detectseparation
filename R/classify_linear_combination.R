@@ -56,14 +56,14 @@
 #' the global supremum \eqn{\ell^*}. For an indeterminate combination,
 #' the profile log-likelihood supremum equals \eqn{\ell^*} at every
 #' finite value of \eqn{\theta}. A finite classification does not
-#' itself imply convergence to a common finite value. Comparisons with
-#' zero use a tolerance (see [detect_separation_control()]). The zero
-#' combination is finite and needs no classification.
-#'
-#' Combinations that cannot be estimated return `NA` with
-#' classification `"aliased"`.  Aliasing is distinct from the
-#' statistical indeterminacy defined above and from an `"unresolved"`
-#' numerical calculation.
+#' itself imply convergence to a common finite value. For a nonzero
+#' estimable combination, the bounds are divided by the largest
+#' absolute retained weight before comparison with zero. These
+#' comparisons use the tolerance stored in `object`, unless overridden
+#' through `control`. Combinations that cannot be estimated return
+#' `NA` with classification `"aliased"`.  Aliasing is distinct from
+#' the statistical indeterminacy defined above and from an
+#' `"unresolved"` numerical calculation.
 #'
 #' The coefficient flags in `object` describe the retained
 #' parameterization. [classify_linear_combination()] checks whether the
@@ -96,7 +96,9 @@
 #'     `status`, and normalization `scale` returned by the LP
 #'     workhorse. This is `NULL` for combinations that cannot be
 #'     estimated. The zero combination is classified as finite without
-#'     solving a linear program.}
+#'     solving a linear program. `ranges` contains the bounds on the
+#'     scale of the supplied weights, and `scale` records the divisor
+#'     used for the zero comparisons.}
 #'
 #' \item{control}{The effective controls for the linear-combination
 #'     calculation, including overrides. The implementation is `"ROI"`
