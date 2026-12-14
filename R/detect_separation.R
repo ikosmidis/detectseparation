@@ -66,25 +66,25 @@
 #' overlap is equivalent to the existence of a finite maximizing parameter
 #' vector. Under separation, no finite parameter vector attains the
 #' log-likelihood supremum, and at least one parameter estimate is
-#' classified as diverging or indeterminate. The classifications below
-#' hold under the same inverse-link assumptions. Strict log-concavity
-#' gives the additional uniqueness conclusion stated below. Kosmidis
-#' (2026, Section 4) describes the linear programs for detecting separation,
-#' distinguishing complete from quasi-complete separation, and classifying
-#' coefficient estimates.
+#' classified as diverging or indeterminate.
+#'
+#' Kosmidis (2026, Section 4) describes the linear programs for
+#' detecting separation, distinguishing complete from quasi-complete
+#' separation, and classifying coefficient estimates.
 #'
 #' The binomial `"log"` link has a restricted predictor domain. Its
 #' geometric separation cone is still \eqn{C}, but coefficient
-#' classifications use the likelihood recession cone in Schwendinger et
-#' al. (2021), where success predictors remain constant and failure
+#' classifications use the likelihood recession cone in Schwendinger
+#' et al. (2021), where success predictors remain constant and failure
 #' predictors cannot increase. Consequently, geometric separation in a
 #' log-binomial model need not exclude a finite maximizing parameter
-#' vector. [detect_separation()] reports the geometric separation decision;
-#' [detect_infinite_estimates()] reports whether a finite maximizing
-#' parameter vector exists. Both return the same coefficient classifications.
-#' For log-binomial models, `control$implementation` in the
-#' `detect_separation` result records the backend for the geometric
-#' separation check. The coefficient classifications use ROI.
+#' vector. [detect_separation()] reports the geometric separation
+#' decision; [detect_infinite_estimates()] reports whether a finite
+#' maximizing parameter vector exists. Both return the same
+#' coefficient classifications.  For log-binomial models,
+#' `control$implementation` in the `detect_separation` result records
+#' the backend for the geometric separation check. The coefficient
+#' classifications use ROI.
 #'
 #' The implementation issues a warning for binomial links with names other
 #' than `"logit"`, `"log"`, `"probit"`, `"cauchit"`, or `"cloglog"`;
