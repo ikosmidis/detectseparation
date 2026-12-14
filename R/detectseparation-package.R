@@ -1,24 +1,41 @@
 #' detectseparation: Detect Separation and Classify Maximum Likelihood Estimates
 #'
-#' \pkg{detectseparation} detects separation and classifies maximum
-#' likelihood estimates of regression parameters and their linear
-#' combinations in binomial- and Poisson-response generalized linear
-#' models. It also provides post-fit checks for separation in models
-#' with binomial, Poisson and multinomial responses.
+#' \pkg{detectseparation} provides pre-fit methods for detecting
+#' separation and classifying maximum likelihood estimates in
+#' binomial- and Poisson-response generalized linear models, and
+#' post-fit diagnostics for separation.
 #'
-#' The key methods are [detect_separation()], [detect_infinite_estimates()],
-#' [classify_linear_combination()], and [check_infinite_estimates()].
+#' * [detect_separation()] detects separation and classifies maximum
+#'   likelihood estimates of individual regression parameters. For
+#'   binomial models it can also distinguish complete from
+#'   quasi-complete separation.
 #'
-#' Classifications describe likelihood-maximizing sequences. Finite
-#' means bounded along every such sequence; positive and negative
-#' infinity mean divergence to that directior along every maximizing
-#' sequence. Indeterminate means that any prescribed sequence of real
-#' values can be realized along a likelihood-maximizing sequence. See
-#' [detect_separation()] for the assumptions, coefficient flags, and
-#' uniqueness of finite limits, and [classify_linear_combination()]
-#' for linear combinations of parameters in the original
-#' parameterization. Post-fit diagnostics monitor ratios of estimated
-#' standard errors.
+#' * [detect_infinite_estimates()] checks whether a finite likelihood
+#'   maximizer exists and classifies individual parameter
+#'   estimates. In log-binomial models, geometric separation and the
+#'   existence of a finite likelihood maximizer are separate
+#'   questions.
+#'
+#' * [classify_linear_combination()] uses the result of either
+#'   detection method to classify the maximum likelihood estimate of a
+#'   linear combination specified in the original parameterization.
+#'
+#' * [check_infinite_estimates()] monitors ratios of estimated
+#'   standard errors across successive refits of binomial and Poisson
+#'   GLMs and multinomial models fitted with [brglm2::brmultinom()] or
+#'   [brglm2::bracl()], to provide a post-fit diagnostic for
+#'   separatio.
+#'
+#' The two detection methods can be supplied as the `method` argument
+#' to [glm()].
+#'
+#' Along every likelihood-maximizing sequence, an estimate classified
+#' as finite stays bounded, and one classified as diverging tends to
+#' positive or negative infinity according to its classification. For
+#' an indeterminate estimate, any prescribed sequence of real values
+#' can be realized along a likelihood-maximizing sequence. See
+#' [detect_separation()] for link assumptions and conditions for
+#' convergence to a common finite limit.
 #'
 #' # Declaration of AI-Assisted Development
 #'
