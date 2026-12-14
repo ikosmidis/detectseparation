@@ -33,6 +33,10 @@
 + Aliasing is now detected after excluding observations with zero
   effective weight, including binomial responses with zero trial
   totals.
+  
++ `plot.inf_check()` now uses all finite standard-error ratios to set
+  the y-axis limits when no series meets the `tol` threshold, and
+  gives a clear error when no finite ratios are available.
 
 ## Other improvements, updates and additions
 
