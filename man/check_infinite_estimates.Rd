@@ -17,9 +17,10 @@ checkInfiniteEstimates(object, ...)
 \item{...}{other options to be passed to the method.}
 }
 \description{
-Dispatch to methods that successively refit a model and monitor
-ratios of estimated standard errors as a diagnostic of separation.
-See \code{\link[=check_infinite_estimates.glm]{check_infinite_estimates.glm()}} for supported models and interpretation.
+Methods that successively refit a model and monitor ratios of
+estimated standard errors as a diagnostic of separation.  See
+\code{\link[=check_infinite_estimates.glm]{check_infinite_estimates.glm()}} for supported models and
+interpretation.
 }
 \seealso{
 \code{\link[=check_infinite_estimates.glm]{check_infinite_estimates.glm()}}, \code{\link[=detect_separation]{detect_separation()}},

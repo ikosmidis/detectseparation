@@ -7,47 +7,37 @@
 \method{check_infinite_estimates}{glm}(object, nsteps = 20, ...)
 }
 \arguments{
-\item{object}{the result of a \code{\link[=glm]{glm()}} call.}
+\item{object}{the result of a \code{\link[=glm]{glm()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} or
+\code{\link[brglm2:bracl]{brglm2::bracl()}} call.}
 
-\item{nsteps}{starting from \code{maxit = 1}, the GLM is refitted
-for \code{maxit = 2}, \code{maxit = 3}, \ldots, \code{maxit = nsteps}. Default value is \code{20}.}
+\item{nsteps}{starting from \code{maxit = 1}, the model is refitted for
+\code{maxit = 2}, \code{maxit = 3}, \ldots, \code{maxit = nsteps}. Default
+value is \code{20}.}
 
 \item{...}{currently not used.}
 }
 \value{
-A matrix inheriting from class \code{inf_check}, with \code{nsteps}
-rows and \code{p} columns, where \code{p} is the number of model
-parameters. A \code{\link[=plot]{plot()}} method is provided for \code{inf_check}
-objects for the easy inspection of the ratios of the standard
-errors.
+A matrix inheriting from class \code{inf_check}, with \code{nsteps} rows and
+\code{p} columns, where \code{p} is the number of model parameters. A
+\code{\link[=plot]{plot()}} method is provided for \code{inf_check} objects for the easy
+inspection of the ratios of the standard errors.
 }
 \description{
 Check for separation using ratios of estimated standard errors
 }
 \details{
-\code{\link[=check_infinite_estimates]{check_infinite_estimates()}} successively refits a binomial- or
-Poisson-response generalized linear model and monitors ratios of
-estimated standard errors. At each refit the maximum
-number of allowed IWLS iterations is fixed starting from 1 to
-\code{nsteps} (by setting \code{control = glm.control(maxit = j)},
-where \code{j} takes values \verb{1, ..., nsteps} in
-\code{\link[=glm]{glm()}}. For each value of \code{maxit}, the estimated
-asymptotic standard errors are divided to the corresponding ones
-from \code{control = glm.control(maxit = 1)}. Following the diagnostic
-approach of Lesaffre & Albert (1989), growth in these ratios can indicate
-separation.
-
-For Poisson models, the original responses and fitting method are
-used in the successive refits. Growing standard-error ratios can
-indicate separation.
+\code{\link[=check_infinite_estimates]{check_infinite_estimates()}} successively refits the model from a
+\code{\link[=glm]{glm()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} or \code{\link[brglm2:bracl]{brglm2::bracl()}} call, and
+computes ratios of estimated standard errors of the
+coefficients. At each refit the maximum number of allowed
+iterations is fixed starting from 1 to \code{nsteps} For each maximum
+number of iterations, the estimated asymptotic standard errors are
+divided to the corresponding ones from \code{control = glm.control(maxit = 1)}. Following the diagnostic approach of Lesaffre & Albert
+(1989), growth in these ratios can indicate separation.
 
 For definitive coefficient classifications in binomial- and
-Poisson-response GLMs, see \code{\link[=detect_separation]{detect_separation()}}.
-
-\code{\link[=check_infinite_estimates]{check_infinite_estimates()}} can also monitor ratios of estimated
-standard errors in baseline category logit models for nominal
-responses (see \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}), and adjacent category logit
-models for ordinal responses (see \code{\link[brglm2:bracl]{brglm2::bracl()}}).
+Poisson-response GLMs, see \code{\link[=detect_separation]{detect_separation()}} and
+\code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}.
 }
 \note{
 For the definition of complete and quasi-complete separation, see
@@ -100,8 +90,6 @@ and shrinkage in binomial-response generalized linear
 models. \emph{Biometrika}, \strong{108}, 71–82
 }
 \seealso{
-\code{\link[nnet:multinom]{nnet::multinom()}},
-\code{\link[=detect_separation]{detect_separation()}},
-\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}},
-\code{\link[brglm2:bracl]{brglm2::bracl()}}
+\code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[=detect_separation]{detect_separation()}},
+\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}
 }

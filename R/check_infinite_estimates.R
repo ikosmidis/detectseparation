@@ -17,45 +17,35 @@
 #' Check for separation using ratios of estimated standard errors
 #'
 #'
-#' @param object the result of a [glm()] call.
-#' @param nsteps starting from `maxit = 1`, the GLM is refitted
-#'     for `maxit = 2`, `maxit = 3`, \ldots, `maxit =
-#'     nsteps`. Default value is `20`.
+#' @param object the result of a [glm()], [brglm2::brmultinom()] or
+#'     [brglm2::bracl()] call.
+#' @param nsteps starting from `maxit = 1`, the model is refitted for
+#'     `maxit = 2`, `maxit = 3`, \ldots, `maxit = nsteps`. Default
+#'     value is `20`.
 #' @param ... currently not used.
 #'
 #' @details
 #'
-#' [check_infinite_estimates()] successively refits a binomial- or
-#' Poisson-response generalized linear model and monitors ratios of
-#' estimated standard errors. At each refit the maximum
-#' number of allowed IWLS iterations is fixed starting from 1 to
-#' `nsteps` (by setting `control = glm.control(maxit = j)`,
-#' where `j` takes values `1, ..., nsteps` in
-#' [glm()]. For each value of `maxit`, the estimated
-#' asymptotic standard errors are divided to the corresponding ones
-#' from `control = glm.control(maxit = 1)`. Following the diagnostic
-#' approach of Lesaffre & Albert (1989), growth in these ratios can indicate
-#' separation.
-#'
-#' For Poisson models, the original responses and fitting method are
-#' used in the successive refits. Growing standard-error ratios can
-#' indicate separation.
+#' [check_infinite_estimates()] successively refits the model from a
+#' [glm()], [brglm2::brmultinom()] or [brglm2::bracl()] call, and
+#' computes ratios of estimated standard errors of the
+#' coefficients. At each refit the maximum number of allowed
+#' iterations is fixed starting from 1 to `nsteps` For each maximum
+#' number of iterations, the estimated asymptotic standard errors are
+#' divided to the corresponding ones from `control = glm.control(maxit
+#' = 1)`. Following the diagnostic approach of Lesaffre & Albert
+#' (1989), growth in these ratios can indicate separation.
 #'
 #' For definitive coefficient classifications in binomial- and
-#' Poisson-response GLMs, see [detect_separation()].
-#'
-#' [check_infinite_estimates()] can also monitor ratios of estimated
-#' standard errors in baseline category logit models for nominal
-#' responses (see [brglm2::brmultinom()]), and adjacent category logit
-#' models for ordinal responses (see [brglm2::bracl()]).
+#' Poisson-response GLMs, see [detect_separation()] and
+#' [detect_infinite_estimates()].
 #'
 #' @return
 #'
-#' A matrix inheriting from class `inf_check`, with `nsteps`
-#' rows and `p` columns, where `p` is the number of model
-#' parameters. A [plot()] method is provided for `inf_check`
-#' objects for the easy inspection of the ratios of the standard
-#' errors.
+#' A matrix inheriting from class `inf_check`, with `nsteps` rows and
+#' `p` columns, where `p` is the number of model parameters. A
+#' [plot()] method is provided for `inf_check` objects for the easy
+#' inspection of the ratios of the standard errors.
 #'
 #' @note
 #'
@@ -67,10 +57,8 @@
 #' are infinite. The reduced-bias estimates can be computed using the
 #' \pkg{brglm2} R package.
 #'
-#' @seealso [nnet::multinom()],
-#'     [detect_separation()],
-#'     [brglm2::brmultinom()],
-#'     [brglm2::bracl()]
+#' @seealso [nnet::multinom()], [detect_separation()],
+#'     [brglm2::brmultinom()], [brglm2::bracl()]
 #'
 #' @references
 #'

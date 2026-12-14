@@ -49,9 +49,10 @@
 
 #' Post-fit checks for separation
 #'
-#' Dispatch to methods that successively refit a model and monitor
-#' ratios of estimated standard errors as a diagnostic of separation.
-#' See [check_infinite_estimates.glm()] for supported models and interpretation.
+#' Methods that successively refit a model and monitor ratios of
+#' estimated standard errors as a diagnostic of separation.  See
+#' [check_infinite_estimates.glm()] for supported models and
+#' interpretation.
 #'
 #' @param object a fitted model object (e.g. the result of a
 #'     [glm()] call).
