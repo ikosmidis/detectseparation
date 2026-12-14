@@ -39,9 +39,10 @@
 #'
 #' @details
 #'
-#' Observations with zero effective weight are excluded before
-#' resolving aliasing. The cones and classifications below use the
-#' retained full-rank parameterization.
+#' After excluding observations with zero effective weight, a QR
+#' decomposition identifies aliased columns of the model
+#' matrix. Separation detection and classification use the full-rank
+#' parameterization defined by the remaining columns.
 #'
 #' Express the binomial responses as success and failure counts, and let
 #' \eqn{X_1} and \eqn{X_0} contain the model-matrix rows with positive

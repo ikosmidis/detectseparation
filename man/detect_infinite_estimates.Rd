@@ -104,10 +104,10 @@ Indeterminate means that any prescribed sequence of real parameter
 values can be realized along a likelihood-maximizing sequence.
 
 See \code{\link[=detect_separation]{detect_separation()}} for the separation cones, inverse-link
-assumptions, uniqueness of finite limits, and distinctions between
-indeterminate, aliased, and numerically unresolved results. Linear
-combinations of the original parameters can be classified using
-\code{\link[=classify_linear_combination]{classify_linear_combination()}}.
+assumptions, uniqueness of finite limits, handling of zero effective
+weights and aliasing, and distinctions between indeterminate, aliased,
+and numerically unresolved results. Linear combinations of the original
+parameters can be classified using \code{\link[=classify_linear_combination]{classify_linear_combination()}}.
 
 For binomial-response generalized linear models with \code{"log"} link,
 geometric separation need not exclude a finite maximizing parameter
