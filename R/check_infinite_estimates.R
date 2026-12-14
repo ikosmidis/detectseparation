@@ -17,8 +17,8 @@
 #' Check for separation using ratios of estimated standard errors
 #'
 #'
-#' @param object the result of a [glm()], [brglm2::brmultinom()] or
-#'     [brglm2::bracl()] call.
+#' @param object a binomial or Poisson fit from [glm()], or a fit from
+#'     [brglm2::brmultinom()] or [brglm2::bracl()].
 #' @param nsteps starting from `maxit = 1`, the model is refitted for
 #'     `maxit = 2`, `maxit = 3`, \ldots, `maxit = nsteps`. Default
 #'     value is `20`.
@@ -30,11 +30,11 @@
 #' [glm()], [brglm2::brmultinom()] or [brglm2::bracl()] call, and
 #' computes ratios of estimated standard errors of the
 #' coefficients. At each refit the maximum number of allowed
-#' iterations is fixed starting from 1 to `nsteps` For each maximum
+#' iterations is fixed starting from 1 to `nsteps`. For each maximum
 #' number of iterations, the estimated asymptotic standard errors are
-#' divided to the corresponding ones from `control = glm.control(maxit
-#' = 1)`. Following the diagnostic approach of Lesaffre & Albert
-#' (1989), growth in these ratios can indicate separation.
+#' divided by the corresponding ones from the first fit. Following the
+#' diagnostic approach of Lesaffre & Albert (1989), growth in these
+#' ratios can indicate separation.
 #'
 #' For definitive coefficient classifications in binomial- and
 #' Poisson-response GLMs, see [detect_separation()] and
@@ -57,8 +57,8 @@
 #' are infinite. The reduced-bias estimates can be computed using the
 #' \pkg{brglm2} R package.
 #'
-#' @seealso [nnet::multinom()], [detect_separation()],
-#'     [brglm2::brmultinom()], [brglm2::bracl()]
+#' @seealso [detect_separation()], [brglm2::brmultinom()],
+#'     [brglm2::bracl()]
 #'
 #' @references
 #'
@@ -144,11 +144,18 @@ check_infinite_estimates.glm <- function(object, nsteps = 20, ...) {
 }
 
 #' @export
-plot.inf_check <- function(x, tol = 1e+2, ...) {
+plot.inf_check <- function(x, tol = 1e+02, ...) {
     ## heuristic for determining ploting ranges
     keep <- colSums(!is.na(x)) > 0L
     x <- x[, keep, drop = FALSE]
     sds <- apply(x, 2, sd)
-    matplot(x, type = "l", lty = 1, ylim = range(x[, sds < tol]) * c(1, 1.5),
+    axis_values <- x[, which(sds < tol), drop = FALSE]
+    if (!length(axis_values)) {
+        axis_values <- x[is.finite(x)]
+    }
+    if (!length(axis_values)) {
+        stop("No finite standard-error ratios to plot", call. = FALSE)
+    }
+    matplot(x, type = "l", lty = 1, ylim = range(axis_values) * c(1, 1.5),
             ylab = "Standard error ratio", xlab = "Iteration budget")
 }

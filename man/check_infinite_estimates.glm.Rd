@@ -7,8 +7,8 @@
 \method{check_infinite_estimates}{glm}(object, nsteps = 20, ...)
 }
 \arguments{
-\item{object}{the result of a \code{\link[=glm]{glm()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} or
-\code{\link[brglm2:bracl]{brglm2::bracl()}} call.}
+\item{object}{a binomial or Poisson fit from \code{\link[=glm]{glm()}}, or a fit from
+\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} or \code{\link[brglm2:bracl]{brglm2::bracl()}}.}
 
 \item{nsteps}{starting from \code{maxit = 1}, the model is refitted for
 \code{maxit = 2}, \code{maxit = 3}, \ldots, \code{maxit = nsteps}. Default
@@ -30,10 +30,11 @@ Check for separation using ratios of estimated standard errors
 \code{\link[=glm]{glm()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} or \code{\link[brglm2:bracl]{brglm2::bracl()}} call, and
 computes ratios of estimated standard errors of the
 coefficients. At each refit the maximum number of allowed
-iterations is fixed starting from 1 to \code{nsteps} For each maximum
+iterations is fixed starting from 1 to \code{nsteps}. For each maximum
 number of iterations, the estimated asymptotic standard errors are
-divided to the corresponding ones from \code{control = glm.control(maxit = 1)}. Following the diagnostic approach of Lesaffre & Albert
-(1989), growth in these ratios can indicate separation.
+divided by the corresponding ones from the first fit. Following the
+diagnostic approach of Lesaffre & Albert (1989), growth in these
+ratios can indicate separation.
 
 For definitive coefficient classifications in binomial- and
 Poisson-response GLMs, see \code{\link[=detect_separation]{detect_separation()}} and
@@ -90,6 +91,6 @@ and shrinkage in binomial-response generalized linear
 models. \emph{Biometrika}, \strong{108}, 71–82
 }
 \seealso{
-\code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[=detect_separation]{detect_separation()}},
-\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}
+\code{\link[=detect_separation]{detect_separation()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}},
+\code{\link[brglm2:bracl]{brglm2::bracl()}}
 }
