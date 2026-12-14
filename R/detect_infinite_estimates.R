@@ -15,10 +15,10 @@
 
 #' Classify maximum likelihood estimates of regression parameters
 #'
-#' Method for [glm()] that classifies maximum likelihood estimates of
-#' regression parameters in binomial- or Poisson-response generalized
-#' linear models as finite, diverging to positive or negative
-#' infinity, or indeterminate.
+#' Pre-fit method for [glm()] that checks whether a finite likelihood
+#' maximizer exists in binomial- or Poisson-response generalized linear
+#' models. It classifies individual parameter estimates as finite,
+#' diverging to positive or negative infinity, or indeterminate.
 #'
 #' @inheritParams stats::glm.fit
 #'
@@ -39,13 +39,14 @@
 #'
 #' @details
 #'
-#' The classifications describe parameter values along likelihood-maximizing
-#' sequences. Finite means bounded along every such sequence; divergence to
-#' positive or negative infinity also holds along every such sequence.
-#' Indeterminate means that any prescribed sequence of real parameter values
-#' can be realized along a likelihood-maximizing sequence. The returned
-#' coefficient flags record these classifications rather than numerical
-#' estimates. See [detect_separation()] for the separation cones, inverse-link
+#' The classifications describe parameter values along
+#' likelihood-maximizing sequences; see Kosmidis (2026). Finite means
+#' bounded along every such sequence; divergence to positive or
+#' negative infinity also holds along every such sequence.
+#' Indeterminate means that any prescribed sequence of real parameter
+#' values can be realized along a likelihood-maximizing sequence.
+#'
+#' See [detect_separation()] for the separation cones, inverse-link
 #' assumptions, uniqueness of finite limits, and distinctions between
 #' indeterminate, aliased, and numerically unresolved results. Linear
 #' combinations of the original parameters can be classified using
@@ -59,36 +60,47 @@
 #' [detect_infinite_estimates()] relies on the linear programming
 #' methods developed in Konis (2007). Log-binomial calculations use
 #' ROI; other supported models use the selected implementation. See
-#' [detect_separation()] for the coefficient-wise LP calculation,
-#' numerical failure handling, and the log-binomial feasibility
-#' assumption.
+#' [detect_separation()] for numerical failure handling, and the
+#' log-binomial feasibility assumption.
 #'
-#' For Poisson-response models, the inverse link must be continuous and
-#' strictly increasing from the real line onto `(0, Inf)`, as for the log
-#' link. Each positive response is represented internally by one success
-#' and one failure, and each zero response by one failure. The resulting
-#' binomial cone is used for global detection and coefficient classification,
-#' retaining the original Poisson family. The built-in identity and square-root
-#' links are not supported. See [detect_separation()] for the Poisson
-#' separation conditions and assumptions on custom links.
+#' For Poisson-response models, the inverse link must be continuous
+#' and strictly increasing from the real line onto `(0, Inf)`, as for
+#' the log link. Each positive response is represented internally by
+#' one success and one failure, and each zero response by one
+#' failure. The resulting binomial cone is used for global detection
+#' and coefficient classification, retaining the original Poisson
+#' family. The built-in identity and square-root links are not
+#' supported. See [detect_separation()] for the Poisson separation
+#' conditions and assumptions on custom links.
 #'
-#' [detect_infinite_estimates()] can be passed directly as
-#' a method to the [glm()] function. See, examples.
+#' [detect_infinite_estimates()] can be passed directly as a method to
+#' the [glm()] function. See the examples.
 #'
 #' [detectInfiniteEstimates()] is an alias for
 #' [detect_infinite_estimates()].
 #'
-#' @return A list of class `"detect_infinite_estimates"`, also inheriting from
-#'     `"glm"` and `"lm"` when used as a [glm()] method. The common output
-#'     components are described in the Value section of [detect_separation()].
-#'     Here `outcome` is `TRUE` if no finite maximizing parameter vector
-#'     exists in the retained parameterization, `FALSE` if finiteness is
-#'     established, and `NA` if the decision remains unresolved. A `TRUE`
-#'     outcome means that at least one parameter estimate is diverging or
-#'     indeterminate; individual classifications can remain unresolved if
-#'     their LP calculations fail.
+#' @return
 #'
-#' @author Ioannis Kosmidis \[aut, cre\] \email{ioannis.kosmidis@warwick.ac.uk}, Florian Schwendinger \[aut\] \email{FlorianSchwendinger@gmx.at}, Dirk Schumacher \[aut\] \email{mail@dirk-schumacher.net}, Kjell Konis \[ctb\] \email{kjell.konis@me.com}
+#' A list of class `"detect_infinite_estimates"`, also inheriting from
+#' `"glm"` and `"lm"` when used as a [glm()] method. The common output
+#' components are described in the Value section of
+#' [detect_separation()].  Here `outcome` is `TRUE` if no finite
+#' maximizing parameter vector exists in the retained
+#' parameterization, `FALSE` if finiteness is established, and `NA` if
+#' the decision remains unresolved. A `TRUE` outcome means that at
+#' least one parameter estimate is diverging or indeterminate. Note
+#' that individual classifications can remain unresolved if their
+#' classification calculations fail.
+#'
+#' When coefficient classifications are available, [coef()] extracts
+#' their numeric flags. A flag of `0` indicates a finite
+#' classification.
+#'
+#' @author Ioannis Kosmidis \[aut, cre\]
+#'     \email{ioannis.kosmidis@warwick.ac.uk}, Florian Schwendinger
+#'     \[aut\] \email{FlorianSchwendinger@gmx.at}, Dirk Schumacher
+#'     \[aut\] \email{mail@dirk-schumacher.net}, Kjell Konis \[ctb\]
+#'     \email{kjell.konis@me.com}
 #'
 #' @seealso [glm()], [detect_separation()], [classify_linear_combination()],
 #'     [check_infinite_estimates()], [brglm2::brglm_fit()]
@@ -113,6 +125,11 @@
 #' and shrinkage in binomial-response generalized linear
 #' models. *Biometrika*, **108**, 71–82. \doi{10.1093/biomet/asaa052}
 #'
+#' Kosmidis I (2026). Classifying maximum likelihood estimates of
+#' linear combinations in binomial and Poisson
+#' regression. *arXiv*:2612.17104,
+#' \url{https://arxiv.org/abs/2612.17104}.
+#'
 #' Schwendinger, F., Grün, B. & Hornik, K. (2021). A comparison of
 #' optimization solvers for log binomial regression including conic
 #' programming.  *Computational Statistics*, **36**,
@@ -120,22 +137,23 @@
 #'
 #'
 #' @examples
+#'
 #' # The classical example given in Silvapulle (1981) can be utilized
 #' # to show that for the log-binomial model there exist data allocations
 #' # which are separated but produce finite estimates.
+#'
 #' data("silvapulle1981", package = "detectseparation")
 #'
-#' # Under separation, there is no finite maximizing vector for the logit link.
-#' glm(y ~ ghqs, data = silvapulle1981, family = binomial(),
-#'     method = "detect_infinite_estimates")
+#' # Geometric separation and finite estimates can coexist in a log-binomial model.
+#' sep <- glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"),
+#'            method = "detect_separation")
+#' inf <- update(sep, method = "detect_infinite_estimates")
+#' sep$outcome  # TRUE: the data are geometrically separated
+#' inf$outcome  # FALSE: a finite likelihood maximizer exists
+#' coef(inf)    # Both estimates are classified as finite
 #'
-#' # However, for the log link all components of the MLE are finite.
-#' glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"),
-#'     method = "detect_infinite_estimates")
-#' # The maximum likelihood fit is
-#' glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"), start = c(-1, 0))
-#'
-#' # A group with only zero counts has a log-rate estimate diverging to -Inf.
+#' # A group with only zero counts has a log-rate estimate diverging
+#' # to -Inf.
 #' counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
 #' glm(y ~ group, data = counts, family = poisson(),
 #'     method = "detect_infinite_estimates")
@@ -205,10 +223,11 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
                                        control = list(), intercept = TRUE, singular.ok = TRUE,
                                        log_link = FALSE, classify = TRUE) {
     control <- do.call("detect_separation_control", control)
-    lp <- if (log_link) {
-        dielb_ROI
+    if (log_link) {
+        control$implementation <- "ROI"
+        lp <- dielb_ROI
     } else {
-        getNamespace("detectseparation")[[paste("separator", control$implementation, sep = "_")]]
+        lp <- getNamespace("detectseparation")[[paste("separator", control$implementation, sep = "_")]]
     }
     # ensure x is a matrix
     x <- as.matrix(x)
@@ -217,7 +236,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     nobs <- NROW(y)
     nvars <- ncol(x)
     find_coefficients <- nvars > 0L && classify &&
-        (log_link || control$implementation == "ROI" || control$purpose == "find")
+        (control$implementation == "ROI" || control$purpose == "find")
     if (is.null(weights)) {
         weights <- rep.int(1, nobs)
     }
@@ -306,9 +325,9 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         classification[estimable] <- "finite"
     } else {
         coefficient_lp <- .coefficient_ranges(A,
-            implementation = if (log_link) "ROI" else control$implementation,
-            solver = control$solver, tolerance = control$tolerance,
-            solver_control = control$solver_control)
+                                              implementation = control$implementation,
+                                              solver = control$solver, tolerance = control$tolerance,
+                                              solver_control = control$solver_control)
         classified <- .classify_lp_ranges(coefficient_lp, tolerance = control$tolerance)
         betas_all[estimable] <- classified$flags
         classification[estimable] <- classified$classification

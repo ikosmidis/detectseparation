@@ -91,13 +91,15 @@ if (requireNamespace("ROI.plugin.glpk", quietly = TRUE)) {
     expect_equal(capture.output(print(glpk))[1L], "Implementation: ROI | Solver: glpk")
 }
 
-## The log-binomial contrast uses ROI even when lpSolveAPI was requested for
-## the source fit. Its original global decision is about infinite estimates.
+## The log-binomial finiteness check and contrast report ROI even when
+## lpSolveAPI was requested. The global decision is about infinite estimates.
 log_fit <- glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"),
                method = "detect_infinite_estimates", implementation = "lpSolveAPI")
+expect_identical(log_fit$control$implementation, "ROI")
+text <- capture.output(print(log_fit))
+expect_equal(trimws(text[1L]), "Implementation: ROI | Solver: lpsolve")
 log_result <- classify(log_fit, c(ghqs = 1))
 expect_identical(log_result$control$implementation, "ROI")
-expect_identical(log_fit$control$implementation, "lpSolveAPI")
 expect_identical(log_result$model,
                  list(family = "binomial", link = "log", method = "detect_infinite_estimates",
                       outcome = FALSE, complete = NULL))
