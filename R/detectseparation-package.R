@@ -24,7 +24,7 @@
 #'   standard errors across successive refits of binomial and Poisson
 #'   GLMs and multinomial models fitted with [brglm2::brmultinom()] or
 #'   [brglm2::bracl()], to provide a post-fit diagnostic for
-#'   separatio.
+#'   separation.
 #'
 #' The two detection methods can be supplied as the `method` argument
 #' to [glm()].

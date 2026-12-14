@@ -29,7 +29,7 @@ linear combination specified in the original parameterization.
 standard errors across successive refits of binomial and Poisson
 GLMs and multinomial models fitted with \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} or
 \code{\link[brglm2:bracl]{brglm2::bracl()}}, to provide a post-fit diagnostic for
-separatio.
+separation.
 }
 
 The two detection methods can be supplied as the \code{method} argument
