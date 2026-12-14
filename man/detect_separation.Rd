@@ -110,12 +110,10 @@ status. Except for log-binomial models, with \code{implementation = "lpSolveAPI"
 classifications are returned. Empty models also return no
 classifications.
 
-If
-\code{detect_separation_control(separation_type = TRUE)} is used and
-separation is detected in a binomial model, then the returned object has a \code{complete}
-component, which is \code{TRUE} for complete separation and \code{FALSE} for
-quasi-complete separation. Otherwise, the \code{complete} component is
-\code{NULL}. For Poisson models, \code{complete} is always \code{NULL}.
+If \code{separation_type = TRUE} and separation is detected in a binomial
+model, \code{complete} is \code{TRUE} for complete separation, \code{FALSE} for
+quasi-complete separation, or \code{NA} if the type remains unresolved.
+In all other cases, including Poisson models, \code{complete} is \code{NULL}.
 }
 \description{
 Pre-fit method for \code{\link[=glm]{glm()}} that detects separation in binomial- or
@@ -153,7 +151,10 @@ vector. Under separation, no finite parameter vector attains the
 log-likelihood supremum, and at least one parameter estimate is
 classified as diverging or indeterminate. The classifications below
 hold under the same inverse-link assumptions. Strict log-concavity
-gives the additional uniqueness conclusion stated below.
+gives the additional uniqueness conclusion stated below. Kosmidis
+(2026, Section 4) describes the linear programs for detecting separation,
+distinguishing complete from quasi-complete separation, and classifying
+coefficient estimates.
 
 The binomial \code{"log"} link has a restricted predictor domain. Its
 geometric separation cone is still \eqn{C}, but coefficient
@@ -164,6 +165,10 @@ log-binomial model need not exclude a finite maximizing parameter
 vector. \code{\link[=detect_separation]{detect_separation()}} reports the geometric separation decision;
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} reports whether a finite maximizing
 parameter vector exists. Both return the same coefficient classifications.
+For log-binomial models, \code{control$implementation} in the
+\code{detect_separation} result records the backend for the geometric
+separation check. The coefficient classifications use ROI.
+
 The implementation issues a warning for binomial links with names other
 than \code{"logit"}, \code{"log"}, \code{"probit"}, \code{"cauchit"}, or \code{"cloglog"};
 the inverse-link assumptions are not checked for custom links.
@@ -179,38 +184,25 @@ links are not supported.
 Let \eqn{X_+} and \eqn{X_0} contain the model-matrix rows for
 positive and zero Poisson responses. The Poisson separation cone is
 \eqn{\{d: X_+ d = 0, X_0 d \le 0\}}. A separating direction
-strictly decreases at least one zero-response
-predictor. Internally, each positive response is recoded as one
-success and one failure, and each zero response as one failure. The
-resulting binomial representation has the same cone, so the
-existing global and coefficient-wise linear programs apply. The
-selected implementation is used, including for log-Poisson models,
-and the original Poisson family is retained in the output. Finite
-offsets and positive weights do not affect the cone; zero-weight
-observations are excluded.
+strictly decreases at least one zero-response predictor. Following
+Kosmidis (2026, Section 6.1), each positive response is recoded
+internally as one success and one failure, and each zero response as
+one failure. The resulting binomial representation has the same
+cone, so the existing global and coefficient-wise linear programs
+apply. The selected implementation is used, including for log-Poisson
+models, and the original Poisson family is retained in the output.
+Finite offsets and positive weights do not affect the cone.
+Observations with zero weight are excluded.
 
-If \code{separation_type = TRUE} in
-\code{detect_separation_control()}, then, whenever
-separation is detected, \code{\link[=detect_separation]{detect_separation()}} attempts
-to distinguish between complete and quasi-complete separation by
-solving an additional linear program that maximizes the minimum
-transformed margin. If \eqn{x_i} is the \eqn{i}th row of the model
-matrix and \eqn{\tilde{y}_i = -1 + 2 y_i}, where \eqn{y_i} is the
-\eqn{i}th Bernoulli response (the representation to which any
-binomial data supplied by the user are transformed internally),
-then \eqn{\bar{x}_i = \tilde{y}_i x_i}. The additional linear
-program that is solved maximizes \eqn{t} subject to
-\eqn{\bar{X}d \ge t {\bf 1}} and \eqn{-1 \le d_j \le
-1}. This is equivalent to solving \eqn{\max_d \min_i
-(\bar{x}_i^\top d)} subject to \eqn{-1 \le d_j \le 1} for
-all \eqn{j}. A positive optimal value for \eqn{t} implies complete
-separation, while an optimal value of zero implies
-quasi-complete separation provided that separation has already been
-detected. See Konis (2007, Section 1.3 and Chapter 4) for the
-definitions of separation and the transformed linear programming
-formulation.
-For Poisson models, \code{separation_type} is ignored and no distinction
-between complete and quasi-complete separation is reported.
+When separation is detected in a binomial model and
+\code{separation_type = TRUE}, an additional linear program solved via ROI
+maximizes the minimum signed margin \eqn{\min_i (Ad)_i}, subject to
+\eqn{-1 \le d_j \le 1} for each retained coefficient. An optimal
+margin above \code{tolerance} is reported as complete separation. An
+optimal margin at or below \code{tolerance} is reported as quasi-complete
+separation. See \code{\link[=detect_separation_control]{detect_separation_control()}} for these settings and
+Konis (2007, Section 1.3 and Chapter 4) for the formulation. For
+Poisson models, \code{separation_type} is ignored.
 
 Coefficient classification first checks finiteness using
 \code{separator_ROI()}, \code{separator_lpSolveAPI()} (a modified version of
@@ -345,6 +337,12 @@ endometrial_interaction$classification
 # of real values for `NV:PI` can be realized along a maximizing sequence,
 # provided `NV` grows sufficiently fast. Its classification is indeterminate.
 
+# The coefficient for group diverges to -Inf because group 1 has only zeros.
+counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
+poisson_sep <- glm(y ~ group, data = counts, family = poisson(),
+                   method = "detect_separation")
+poisson_sep
+
 \donttest{
 # Example inspired by unpublished microeconometrics lecture notes by
 # Achim Zeileis https://eeecon.uibk.ac.at/~zeileis/
@@ -379,6 +377,10 @@ package version 0.1-3.
 Kosmidis I. and Firth D. (2021). Jeffreys-prior penalty, finiteness
 and shrinkage in binomial-response generalized linear
 models. \emph{Biometrika}, \strong{108}, 71–82. \doi{10.1093/biomet/asaa052}
+
+Kosmidis I (2026). Classifying maximum likelihood estimates of
+linear combinations in binomial and Poisson regression.
+\emph{arXiv}:2612.17104, \url{https://arxiv.org/abs/2612.17104}.
 
 Silvapulle, M. J. (1981).  On the Existence of Maximum Likelihood
 Estimators for the Binomial Response Models.  \emph{Journal of the Royal
