@@ -6,26 +6,26 @@
 \alias{detectseparation}
 \title{detectseparation: Detect Separation and Classify Maximum Likelihood Estimates}
 \description{
-\pkg{detectseparation} detects separation and classifies maximum likelihood
-estimates of regression parameters and their linear combinations in
-binomial- and Poisson-response generalized linear models. It also provides
-post-fit checks for separation in
-models with categorical or Poisson responses.
+\pkg{detectseparation} detects separation and classifies maximum
+likelihood estimates of regression parameters and their linear
+combinations in binomial- and Poisson-response generalized linear
+models. It also provides post-fit checks for separation in models
+with binomial, Poisson and multinomial responses.
 }
 \details{
 The key methods are \code{\link[=detect_separation]{detect_separation()}}, \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}},
 \code{\link[=classify_linear_combination]{classify_linear_combination()}}, and \code{\link[=check_infinite_estimates]{check_infinite_estimates()}}.
 
-Classifications describe likelihood-maximizing sequences. Finite means
-bounded along every such sequence; positive and negative infinity mean
-divergence with that sign along every such sequence. Indeterminate means
-that any prescribed sequence of real values can be realized along a
-likelihood-maximizing sequence. Aliasing and unresolved numerical
-calculations are recorded separately. See \code{\link[=detect_separation]{detect_separation()}} for the
-assumptions, coefficient flags, and uniqueness of finite limits, and
-\code{\link[=classify_linear_combination]{classify_linear_combination()}} for combinations in the original
+Classifications describe likelihood-maximizing sequences. Finite
+means bounded along every such sequence; positive and negative
+infinity mean divergence to that directior along every maximizing
+sequence. Indeterminate means that any prescribed sequence of real
+values can be realized along a likelihood-maximizing sequence. See
+\code{\link[=detect_separation]{detect_separation()}} for the assumptions, coefficient flags, and
+uniqueness of finite limits, and \code{\link[=classify_linear_combination]{classify_linear_combination()}}
+for linear combinations of parameters in the original
 parameterization. Post-fit diagnostics monitor ratios of estimated
-standard errors; use the LP methods for these classifications.
+standard errors.
 }
 \section{Declaration of AI-Assisted Development}{
 Generative artificial intelligence tools were used to assist with

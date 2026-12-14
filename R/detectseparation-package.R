@@ -1,24 +1,24 @@
 #' detectseparation: Detect Separation and Classify Maximum Likelihood Estimates
 #'
-#' \pkg{detectseparation} detects separation and classifies maximum likelihood
-#' estimates of regression parameters and their linear combinations in
-#' binomial- and Poisson-response generalized linear models. It also provides
-#' post-fit checks for separation in
-#' models with categorical or Poisson responses.
+#' \pkg{detectseparation} detects separation and classifies maximum
+#' likelihood estimates of regression parameters and their linear
+#' combinations in binomial- and Poisson-response generalized linear
+#' models. It also provides post-fit checks for separation in models
+#' with binomial, Poisson and multinomial responses.
 #'
 #' The key methods are [detect_separation()], [detect_infinite_estimates()],
 #' [classify_linear_combination()], and [check_infinite_estimates()].
 #'
-#' Classifications describe likelihood-maximizing sequences. Finite means
-#' bounded along every such sequence; positive and negative infinity mean
-#' divergence with that sign along every such sequence. Indeterminate means
-#' that any prescribed sequence of real values can be realized along a
-#' likelihood-maximizing sequence. Aliasing and unresolved numerical
-#' calculations are recorded separately. See [detect_separation()] for the
-#' assumptions, coefficient flags, and uniqueness of finite limits, and
-#' [classify_linear_combination()] for combinations in the original
+#' Classifications describe likelihood-maximizing sequences. Finite
+#' means bounded along every such sequence; positive and negative
+#' infinity mean divergence to that directior along every maximizing
+#' sequence. Indeterminate means that any prescribed sequence of real
+#' values can be realized along a likelihood-maximizing sequence. See
+#' [detect_separation()] for the assumptions, coefficient flags, and
+#' uniqueness of finite limits, and [classify_linear_combination()]
+#' for linear combinations of parameters in the original
 #' parameterization. Post-fit diagnostics monitor ratios of estimated
-#' standard errors; use the LP methods for these classifications.
+#' standard errors.
 #'
 #' # Declaration of AI-Assisted Development
 #'

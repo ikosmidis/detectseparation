@@ -123,11 +123,11 @@ likelihood estimates of regression parameters in binomial- or
 Poisson-response generalized linear models.
 }
 \details{
-Parameter estimates are classified as finite, diverging to positive or
-negative infinity, or indeterminate. The classification describes
-likelihood-maximizing sequences; the returned coefficient flags are not
-numerical estimates. Separation detection uses the linear programming
-methods developed in Konis (2007).
+Parameter estimates are classified as finite, diverging to positive
+or negative infinity, or indeterminate. The classification
+describes likelihood-maximizing sequences; the returned coefficient
+flags are not numerical estimates. Separation detection uses the
+linear programming methods developed in Konis (2007).
 
 Observations with zero effective weight are excluded before
 resolving aliasing. The cones and classifications below use the
