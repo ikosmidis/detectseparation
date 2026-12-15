@@ -27,6 +27,8 @@
 #' @param x `x` is a design matrix of dimension `n * p`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
+#' @param weights an optional numeric vector of prior observation weights.
+#'     With `NULL`, every observation has prior weight one.
 #' @param control a list of parameters controlling separation
 #'     detection. See [detect_separation_control()] for
 #'     details.
@@ -40,38 +42,35 @@
 #' @details
 #'
 #' The classifications describe parameter values along
-#' likelihood-maximizing sequences; see Kosmidis (2026). Finite means
-#' bounded along every such sequence; divergence to positive or
-#' negative infinity also holds along every such sequence.
-#' Indeterminate means that any prescribed sequence of real parameter
-#' values can be realized along a likelihood-maximizing sequence.
+#' likelihood-maximizing sequences. Finite means bounded along every
+#' such sequence, and divergence to positive or negative infinity also
+#' holds along every such sequence.  Indeterminate means that any
+#' prescribed sequence of real parameter values can be realized along
+#' a likelihood-maximizing sequence.
 #'
 #' See [detect_separation()] for the separation cones, inverse-link
-#' assumptions, uniqueness of finite limits, handling of zero effective
-#' weights and aliasing, and distinctions between indeterminate, aliased,
-#' and numerically unresolved results. Linear combinations of the original
-#' parameters can be classified using [classify_linear_combination()].
+#' assumptions, log-binomial feasibility, uniqueness of finite limits,
+#' handling of zero effective observation weights and aliasing, and
+#' distinctions between indeterminate, aliased, and numerically
+#' unresolved results. Linear combinations of the original parameters
+#' can be classified using [classify_linear_combination()]. See
+#' Kosmidis (2026, Sections 3 and 6.1) for the corresponding
+#' theoretical results.
 #'
-#' For binomial-response generalized linear models with `"log"` link,
-#' geometric separation need not exclude a finite maximizing parameter
-#' vector. For these models, [detect_infinite_estimates()] relies on
-#' an alternative linear optimization model developed in Schwendinger
-#' et al. (2021). For all the other supported links
-#' [detect_infinite_estimates()] relies on the linear programming
-#' methods developed in Konis (2007). Log-binomial calculations use
-#' ROI; other supported models use the selected implementation. See
-#' [detect_separation()] for numerical failure handling, and the
-#' log-binomial feasibility assumption.
+#' For log-binomial models, geometric separation can coexist with a
+#' finite likelihood maximizer. The global finiteness check uses the
+#' linear program of Schwendinger et al. (2021), and coefficient
+#' classifications use the same likelihood recession cone, through
+#' ROI. For the other supported links, the global check uses the
+#' linear programming methods of Konis (2007) with the selected
+#' implementation.
 #'
-#' For Poisson-response models, the inverse link must be continuous
-#' and strictly increasing from the real line onto `(0, Inf)`, as for
-#' the log link. Each positive response is represented internally by
-#' one success and one failure, and each zero response by one
-#' failure. The resulting binomial cone is used for global detection
-#' and coefficient classification, retaining the original Poisson
-#' family. The built-in identity and square-root links are not
-#' supported. See [detect_separation()] for the Poisson separation
-#' conditions and assumptions on custom links.
+#' For Poisson-response models, each positive response is represented
+#' internally by one success and one failure, and each zero response
+#' by one failure. The resulting binomial cone is used for global
+#' detection and coefficient classification, retaining the original
+#' Poisson family. The built-in identity and square-root links produce
+#' an error.
 #'
 #' [detect_infinite_estimates()] can be passed directly as a method to
 #' the [glm()] function. See the examples.
