@@ -220,11 +220,11 @@ adjusted for `EH`. We can classify this effect directly using
     #>             0 
     #> 0: finite value, Inf: infinity, -Inf: -infinity, NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved
 
-The `0` flag establishes that this effect has a finite limit. Named
-weights identify the coefficients in the combination; omitted weights
-set to zero. See `?classify_linear_combination` for further details,
-including how combinations that cannot be estimated are handled in
-models with aliased coefficients.
+The `0` flag establishes that this effect has a finite limit. For a
+named vector `a`, the names identify regression parameters and omitted
+weights are zero. See `?classify_linear_combination` for further
+details, including how combinations that cannot be estimated are handled
+in models with aliased coefficients.
 
 ## Poisson models
 

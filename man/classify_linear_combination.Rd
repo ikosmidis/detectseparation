@@ -19,12 +19,12 @@ classify_linear_combination(object, a, ...)
 \item{object}{an object returned by \code{\link[=detect_separation]{detect_separation()}} or
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, directly or as a \code{\link[=glm]{glm()}} method.}
 
-\item{a}{a finite real numeric vector of weights in the original
-parameterization. An unnamed vector must contain one weight per
-original coefficient, in the order recorded in
-\code{object$parameterization$names}. A named vector may specify a
-subset of those coefficients, in any order; omitted weights are
-zero.}
+\item{a}{a finite real numeric vector of weights for the linear
+combination. An unnamed vector must contain one entry per
+regression parameter in the original model, in the order
+recorded in \code{object$parameterization$names}. A named vector may
+specify weights for a subset of those parameters in any
+order. Omitted weights are zero.}
 
 \item{...}{currently not used.}
 
@@ -36,7 +36,7 @@ calculations. Log-binomial calculations use ROI.}
 
 \item{x}{an object of class \code{"linear_combination"}.}
 
-\item{digits}{number of significant digits used to display the weights.}
+\item{digits}{number of significant digits used to display the combination weights.}
 }
 \value{
 A list of class \code{"linear_combination"}, with a \code{\link[=print]{print()}}
@@ -44,11 +44,11 @@ method and components:
 
 \describe{
 
-\item{a}{The full named vector of weights in the original
-coefficient order.}
+\item{a}{The full named vector of linear combination weights, in
+the order of the original regression parameters.}
 
-\item{coefficients}{A numeric vector of length one containing \code{0}, \code{Inf},
-\code{-Inf}, or \code{NA}, with the same interpretation as the coefficient flags
+\item{coefficients}{The numeric classification flag (\code{0}, \code{Inf},
+\code{-Inf}, or \code{NA}), with the same interpretation as the flags
 returned by \code{\link[=detect_separation]{detect_separation()}}. Extract it using \code{\link[=coef]{coef()}} or
 \code{\link[=coefficients]{coefficients()}}.}
 
@@ -61,8 +61,8 @@ returned by \code{\link[=detect_separation]{detect_separation()}}. Extract it us
 workhorse. This is \code{NULL} for combinations that cannot be
 estimated. The zero combination is classified as finite without
 solving a linear program. \code{ranges} contains the bounds on the
-scale of the supplied weights, and \code{scale} records the divisor
-used for the zero comparisons.}
+scale of \code{a}, and \code{scale} records the divisor used for the zero
+comparisons.}
 
 \item{control}{The effective controls for the linear-combination
 calculation, including overrides. The implementation is \code{"ROI"}
@@ -77,36 +77,40 @@ determines the meaning of \code{outcome}.}
 }
 
 The print method displays the implementation, model context,
-nonzero weights, and classification flag. The zero combination is
-displayed as zero. The print method returns its input invisibly and
-performs no LP calculations.
+nonzero combination weights, and classification flag. The zero
+combination is displayed as zero. The print method returns its
+input invisibly and performs no LP calculations.
 }
 \description{
 Classify the maximum likelihood estimate of a linear combination of
-regression parameters in a binomial- or Poisson-response generalized
-linear model as finite, diverging to positive or negative infinity,
-or indeterminate along likelihood-maximizing sequences.
+regression parameters in a binomial- or Poisson-response
+generalized linear model as finite, diverging to positive or
+negative infinity, or indeterminate along likelihood-maximizing
+sequences.
 }
 \details{
-The weights define \eqn{\theta = a^\top\beta} in the original
-parameterization, including coefficients whose model-matrix columns
-are dropped because of aliasing. Let \eqn{X_R} and \eqn{X_D} denote
-the retained and dropped columns, and let \eqn{B} be
-\code{object$parameterization$alias}, so that \eqn{X_D = X_R B}. The
-linear combination is estimable if \eqn{a_D = B^\top a_R}. This is
-checked numerically using the stored QR rank tolerance,
-independently of the linear program tolerance. For an estimable
-combination, \eqn{a^\top\beta = a_R^\top\gamma}, where \eqn{\gamma
-= \beta_R + B\beta_D} is the reduced parameter vector.
+The weights in \code{a} define \eqn{\theta = a^\top\beta} in the
+original parameterization, including regression parameters whose
+model-matrix columns are dropped because of aliasing. Let \eqn{X_R}
+and \eqn{X_D} denote the retained and dropped columns, and let
+\eqn{B} be \code{object$parameterization$alias}, so that \eqn{X_D = X_R
+B}. The linear combination is estimable if \eqn{a_D = B^\top
+a_R}. This is checked numerically using the stored QR rank
+tolerance, independently of the linear program tolerance. For an
+estimable combination, \eqn{a^\top\beta = a_R^\top\gamma}, where
+\eqn{\gamma = \beta_R + B\beta_D} is the reduced parameter vector.
+
+See \code{\link[=detect_separation]{detect_separation()}} for the inverse-link assumptions for
+binomial and Poisson models and the feasibility condition for
+log-binomial models.
 
 Let \eqn{C} denote the separation cone in the reduced
 parameterization (the likelihood recession cone for log-binomial
 models). Two linear programs give \eqn{L_a = \min_{d \in C \cap
 [-1,1]^q} a_R^\top d} and \eqn{U_a = \max_{d \in C \cap [-1,1]^q}
 a_R^\top d}, where \eqn{q} is the number of retained
-parameters. Since zero is feasible, \eqn{L_a \le 0 \le U_a}. From
-the results in Kosmidis (2026), their signs classify the estimate
-of \eqn{\theta}:
+parameters. Since zero is feasible, \eqn{L_a \le 0 \le U_a}. Their
+signs classify the estimate of \eqn{\theta}:
 \itemize{
 \item \eqn{L_a = 0 = U_a}: finite (\code{0}), meaning bounded along every
 likelihood-maximizing sequence.
@@ -119,13 +123,19 @@ sequence of real values of \eqn{\theta} can be realized along a
 likelihood-maximizing sequence.
 }
 
+Kosmidis (2026, Sections 3 and 6.1) gives these results for
+binomial and Poisson models satisfying their respective
+inverse-link assumptions. Log-binomial classification uses the same
+sign rules, assuming that the log-likelihood is finite at some
+finite coefficient vector.
+
 A sequence is likelihood-maximizing if its log-likelihood tends to
 the global supremum \eqn{\ell^*}. For an indeterminate combination,
 the profile log-likelihood supremum equals \eqn{\ell^*} at every
 finite value of \eqn{\theta}. A finite classification does not
 itself imply convergence to a common finite value. For a nonzero
 estimable combination, the bounds are divided by the largest
-absolute retained weight before comparison with zero. These
+absolute entry of \eqn{a_R} before comparison with zero. These
 comparisons use the tolerance stored in \code{object}, unless overridden
 through \code{control}. Combinations that cannot be estimated return
 \code{NA} with classification \code{"aliased"}.  Aliasing is distinct from
@@ -133,13 +143,12 @@ the statistical indeterminacy defined above and from an
 \code{"unresolved"} numerical calculation.
 
 The coefficient flags in \code{object} describe the retained
-parameterization. \code{\link[=classify_linear_combination]{classify_linear_combination()}} checks whether the
-requested combination is estimable in the original parameterization
-before classifying its maximum likelihood estimate.
+parameterization. \code{\link[=classify_linear_combination]{classify_linear_combination()}} checks whether
+the requested combination is estimable in the original
+parameterization before classifying its maximum likelihood
+estimate.
 
-See \code{\link[=detect_separation]{detect_separation()}} for the assumptions on the response link
-and log-binomial feasibility, and numerical failure handling. LP
-failures issue a warning and produce an \code{"unresolved"}
+LP failures issue a warning and produce an \code{"unresolved"}
 classification.
 }
 \examples{
@@ -157,7 +166,8 @@ lc
 coef(lc)
 lc$classification
 
-# Account for redundant parameters using weights in the original model.
+# Account for redundant parameters by specifying the combination in
+# the original parameterization.
 aliased <- update(sep, . ~ . + I(2 * PI))
 classify_linear_combination(aliased, c(PI = 1))
 classify_linear_combination(aliased,
