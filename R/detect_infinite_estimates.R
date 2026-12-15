@@ -94,7 +94,8 @@
 #'
 #' When coefficient classifications are available, [coef()] extracts
 #' their numeric flags. A flag of `0` indicates a finite
-#' classification.
+#' classification. Use `control = detect_separation_control(classify = FALSE)`
+#' to request only the global finiteness check.
 #'
 #' @author Ioannis Kosmidis \[aut, cre\]
 #'     \email{ioannis.kosmidis@warwick.ac.uk}, Florian Schwendinger
@@ -235,7 +236,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     #
     nobs <- NROW(y)
     nvars <- ncol(x)
-    find_coefficients <- nvars > 0L && classify &&
+    find_coefficients <- nvars > 0L && classify && control$classify &&
         (control$implementation == "ROI" || control$purpose == "find")
     if (is.null(weights)) {
         weights <- rep.int(1, nobs)

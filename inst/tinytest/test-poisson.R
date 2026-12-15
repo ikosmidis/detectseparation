@@ -24,6 +24,13 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
         expect_equal(fit$control$implementation, control$implementation, info = info)
         expect_equal(fit$parameterization$names, names(coef(fit)), info = info)
 
+        detection <- update(fit, control = c(control, list(classify = FALSE)))
+        expect_true(detection$outcome, info = info)
+        expect_null(coef(detection), info = info)
+        expect_null(detection$classification, info = info)
+        expect_null(detection$coordinate_lp, info = info)
+        expect_equal(classify(detection, c(group = 1))$coefficients, -Inf, info = info)
+
         ## The returned representation agrees with the manuscript's Poisson
         ## cone, including positive counts equal to one.
         pseudo <- glm(cbind(as.integer(y > 0), 1) ~ group, data = counts,

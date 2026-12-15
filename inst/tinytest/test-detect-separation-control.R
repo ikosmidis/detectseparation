@@ -6,6 +6,8 @@ expect_equal(out0$solver, "lpsolve")
 expect_equal(out0$purpose, "find")
 expect_equal(out0$tolerance, 1e-04)
 expect_equal(out0$implementation, "ROI")
+expect_true(out0$classify)
+expect_false(detect_separation_control(classify = FALSE)$classify)
 
 ## test arguments
 out1 <- detect_separation_control(implementation = "lpSolveAPI", solver = "alabama", linear_program = "dual", solver_control = list(abs = 2), tolerance = 1e-07)
@@ -36,10 +38,18 @@ for (value in list(0, 1L, 1e-12)) {
     expect_equal(detect_separation_control(tolerance = value)$tolerance, value)
 }
 
+for (bad in list(NA, NULL, 0, "FALSE", logical(), c(TRUE, FALSE), matrix(FALSE))) {
+    expect_error(detect_separation_control(classify = bad),
+                 "classify must be TRUE or FALSE")
+}
+
 ## Invalid controls are also rejected through glm(), including for overlap
 ## where the global check would otherwise skip the coefficient-wise calculations.
 for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_error(glm(c(0, 1) ~ 1, family = binomial(), method = method,
                      tolerance = NA_real_),
                  "tolerance must be a finite nonnegative number")
+    expect_error(glm(c(0, 1) ~ 1, family = binomial(), method = method,
+                     classify = NA),
+                 "classify must be TRUE or FALSE")
 }

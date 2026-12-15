@@ -112,9 +112,14 @@ the vector \code{scale}, and the \code{normalized_ranges} matrix. Otherwise,
 The \code{ranges} are the bounds converted back to the coefficient units
 using the factors \eqn{1/s_j} recorded in \code{scale}. That conversion can
 round a bound to zero or overflow. \code{lp_status} records the global LP
-status. Except for log-binomial models, with \code{implementation = "lpSolveAPI"} and \code{purpose = "test"}, no coefficient
-classifications are returned. Empty models also return no
-classifications.
+status. With \code{classify = FALSE}, \code{coefficients}, \code{classification}, and
+\code{coordinate_lp} are \code{NULL}. For log-binomial models, this option also
+skips the additional finiteness check used by \code{\link[=detect_separation]{detect_separation()}} to
+classify coefficients. \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} uses that check
+for its global decision.
+Empty models and, except for log-binomial models, fits with
+\code{implementation = "lpSolveAPI"} and \code{purpose = "test"} also return no
+coefficient classifications.
 
 If \code{separation_type = TRUE} and separation is detected in a binomial
 model, \code{complete} is \code{TRUE} for complete separation, \code{FALSE} for

@@ -2,6 +2,11 @@
 
 ## New functionality
 
++ `detect_separation_control(classify = FALSE)` skips coefficient
+  classification in both detection methods. The result still supports
+  classifying individual coefficients or contrasts with
+  `classify_linear_combination()`.
+
 + `classify_linear_combination()` classifies the maximum likelihood
   estimate of a linear combination of regression parameters as finite,
   diverging to positive or negative infinity, or indeterminate. It

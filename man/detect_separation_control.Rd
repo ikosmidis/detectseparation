@@ -12,7 +12,8 @@ detect_separation_control(
   purpose = c("find", "test"),
   tolerance = 1e-04,
   solver_control = list(),
-  separation_type = FALSE
+  separation_type = FALSE,
+  classify = TRUE
 )
 
 detectSeparationControl(
@@ -22,7 +23,8 @@ detectSeparationControl(
   purpose = c("find", "test"),
   tolerance = 1e-04,
   solver_control = list(),
-  separation_type = FALSE
+  separation_type = FALSE,
+  classify = TRUE
 )
 }
 \arguments{
@@ -41,11 +43,11 @@ package to install.}
 \code{"primal"} (default) or \code{"dual"} linear program for separation
 detection? Only relevant if \code{implementation = "lpSolveAPI"}.}
 
-\item{purpose}{should the methods only test for separation (\code{"test"})
-or also classify parameter estimates (\code{"find"}; default)?
-Relevant for Poisson models and binomial models with
-links other than \code{"log"}, using
-\code{implementation = "lpSolveAPI"}.}
+\item{purpose}{for separation linear programs using \code{"lpSolveAPI"},
+use the formulation that returns a separating direction (\code{"find"},
+the default) or the formulation that uses solver status (\code{"test"}).
+With \code{"test"}, coefficient classification is available only for
+log-binomial models, through ROI.}
 
 \item{tolerance}{finite nonnegative threshold for interpreting linear
 program solutions. It is used in comparisons with zero when detecting
@@ -66,12 +68,19 @@ attempt to distinguish complete from quasi-complete separation
 after separation has been detected? If \code{TRUE} and separation is
 detected, then an additional linear program is solved. Default
 is \code{FALSE}. Ignored for Poisson models.}
+
+\item{classify}{logical, default \code{TRUE}. Set to \code{FALSE} to skip
+coefficient classification in \code{\link[=detect_separation]{detect_separation()}} and
+\code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}. In this mode, an inconclusive global
+linear program leaves \code{outcome} as \code{NA}, since coefficient-wise
+calculations are also skipped. Use \code{\link[=classify_linear_combination]{classify_linear_combination()}}
+to classify a coefficient or linear combination on demand.}
 }
 \value{
 A list with the supplied \code{linear_program}, \code{solver},
 \code{solver_control}, \code{purpose}, \code{tolerance}, \code{separation_type},
-and \code{implementation}. The returned list is intended to be passed to
-the \code{control} argument of \code{\link[=detect_separation]{detect_separation()}} and
+\code{implementation}, and \code{classify}. Pass this list to the \code{control}
+argument of \code{\link[=detect_separation]{detect_separation()}} and
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}.
 }
 \description{
@@ -80,7 +89,7 @@ Construct control settings for \code{\link[=detect_separation]{detect_separation
 }
 \examples{
 data("endometrial", package = "detectseparation")
-ctrl <- detect_separation_control(separation_type = TRUE)
+ctrl <- detect_separation_control(separation_type = TRUE, classify = FALSE)
 glm(HG ~ NV + PI + EH, data = endometrial,
     family = binomial("logit"),
     method = "detect_separation",

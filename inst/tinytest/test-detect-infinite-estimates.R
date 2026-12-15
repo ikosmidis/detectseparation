@@ -173,6 +173,47 @@ with_mock_lp(".coefficient_ranges", unexpected, {
     }
 })
 
+## The opt-out keeps the selected global LP and supports later classification.
+for (method in c("detect_infinite_estimates", "detect_separation")) {
+    for (control in controls) {
+        fit_default <- glm(y ~ x, data = two, family = binomial(), method = method,
+                           control = control)
+        with_mock_lp(".coefficient_ranges", unexpected, {
+            detection <- update(fit_default, control = c(control, list(classify = FALSE)))
+        })
+        expect_true(detection$outcome)
+        expect_true(detection$converged)
+        expect_identical(detection$lp_status, fit_default$lp_status)
+        expect_null(coef(detection))
+        expect_null(detection$classification)
+        expect_null(detection$coordinate_lp)
+        expect_equal(classify_linear_combination(detection, c(x = 1))$coefficients, Inf)
+    }
+    finite_detection <- glm(y ~ x, data = overlap, family = binomial(),
+                            method = method, classify = FALSE)
+    expect_false(finite_detection$outcome)
+    expect_null(coef(finite_detection))
+    expect_null(finite_detection$classification)
+}
+
+## Only the finiteness method needs the log-binomial likelihood LP in this mode.
+with_mock_lp("dielb_ROI", function(...) stop("unexpected log-binomial finiteness LP"), {
+    expect_message(geometric <- update(m_inf_log, method = "detect_separation",
+                                       classify = FALSE, separation_type = TRUE),
+                   pattern = "not necessarily")
+    expect_true(geometric$outcome)
+    expect_false(geometric$complete)
+    expect_null(coef(geometric))
+})
+with_mock_lp(".coefficient_ranges", unexpected, {
+    expect_false(update(m_inf_log, classify = FALSE)$outcome)
+    likelihood <- update(log_inf, classify = FALSE)
+    expect_true(likelihood$outcome)
+    expect_null(coef(likelihood))
+    expect_null(likelihood$classification)
+    expect_null(likelihood$coordinate_lp)
+})
+
 ## Log-binomial classification uses ROI even when lpSolveAPI is selected.
 with_mock_lp("linear_combination_ranges_lpSolveAPI", unexpected, {
     log_api <- update(log_inf, implementation = "lpSolveAPI")
@@ -204,6 +245,18 @@ with_mock_lp("linear_combination_ranges_ROI", partial_lp, {
 
 ## A failed global LP can be resolved by coefficient-wise LP evidence, not by its status.
 failed_global <- function(...) list(outcome = NA, beta = NULL, status = 1L)
+with_mock_lp("separator_ROI", failed_global, {
+    with_mock_lp(".coefficient_ranges", unexpected, {
+        for (method in c("detect_infinite_estimates", "detect_separation")) {
+            detection <- glm(y ~ x, data = two, family = binomial(), method = method,
+                             classify = FALSE)
+            expect_identical(detection$outcome, NA)
+            expect_false(detection$converged)
+            expect_identical(detection$lp_status, 1L)
+            expect_null(detection$classification)
+        }
+    })
+})
 upper_bounds_only <- function(A, ...) {
     detectseparation:::.linear_combination_ranges(A, a = NULL,
         make_solver = function(A) function(objective, maximum) {

@@ -16,8 +16,8 @@
 #'     order. Omitted weights are zero.
 #' @param control `NULL` to use the controls stored in `object`, or a
 #'     named list overriding selected entries. See
-#'     [detect_separation_control()].  `purpose`, `linear_program`,
-#'     and `separation_type` do not affect these
+#'     [detect_separation_control()]. `purpose`, `linear_program`,
+#'     `separation_type`, and `classify` do not affect these
 #'     calculations. Log-binomial calculations use ROI.
 #' @param ... currently not used.
 #'

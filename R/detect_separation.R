@@ -272,10 +272,14 @@
 #' The `ranges` are the bounds converted back to the coefficient units
 #' using the factors \eqn{1/s_j} recorded in `scale`. That conversion can
 #' round a bound to zero or overflow. `lp_status` records the global LP
-#' status. Except for log-binomial models, with `implementation =
-#' "lpSolveAPI"` and `purpose = "test"`, no coefficient
-#' classifications are returned. Empty models also return no
-#' classifications.
+#' status. With `classify = FALSE`, `coefficients`, `classification`, and
+#' `coordinate_lp` are `NULL`. For log-binomial models, this option also
+#' skips the additional finiteness check used by [detect_separation()] to
+#' classify coefficients. [detect_infinite_estimates()] uses that check
+#' for its global decision.
+#' Empty models and, except for log-binomial models, fits with
+#' `implementation = "lpSolveAPI"` and `purpose = "test"` also return no
+#' coefficient classifications.
 #'
 #' If `separation_type = TRUE` and separation is detected in a binomial
 #' model, `complete` is `TRUE` for complete separation, `FALSE` for
@@ -418,7 +422,7 @@ detect_separation <- function(x, y, weights = NULL,
             warning("unexpected result from `separation_type_ROI` with solver: ", out$control$solver, "\n")
         }
     }
-    if (log_link) {
+    if (log_link && out$control$classify) {
         # test for existence using the linear program in Schwendinger et al (2021)
         limits <- .detect_infinite_estimates(x = x, y = y, weights = weights, start = start,
                                                        etastart = etastart,  mustart = mustart,
@@ -493,11 +497,11 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #' @param linear_program should [detect_separation()] solve the
 #'     `"primal"` (default) or `"dual"` linear program for separation
 #'     detection? Only relevant if `implementation = "lpSolveAPI"`.
-#' @param purpose should the methods only test for separation (`"test"`)
-#'     or also classify parameter estimates (`"find"`; default)?
-#'     Relevant for Poisson models and binomial models with
-#'     links other than `"log"`, using
-#'     `implementation = "lpSolveAPI"`.
+#' @param purpose for separation linear programs using `"lpSolveAPI"`,
+#'     use the formulation that returns a separating direction (`"find"`,
+#'     the default) or the formulation that uses solver status (`"test"`).
+#'     With `"test"`, coefficient classification is available only for
+#'     log-binomial models, through ROI.
 #' @param solver should the linear program be solved using the
 #'     `"lpsolve"` (using the `ROI.plugin.lpsolve` package; default)
 #'     or another solver? Alternative solvers are `"glpk"`, `"cbc"`,
@@ -515,14 +519,20 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     after separation has been detected? If `TRUE` and separation is
 #'     detected, then an additional linear program is solved. Default
 #'     is `FALSE`. Ignored for Poisson models.
+#' @param classify logical, default `TRUE`. Set to `FALSE` to skip
+#'     coefficient classification in [detect_separation()] and
+#'     [detect_infinite_estimates()]. In this mode, an inconclusive global
+#'     linear program leaves `outcome` as `NA`, since coefficient-wise
+#'     calculations are also skipped. Use [classify_linear_combination()]
+#'     to classify a coefficient or linear combination on demand.
 #'
 #'
 #' @return
 #'
 #' A list with the supplied `linear_program`, `solver`,
 #' `solver_control`, `purpose`, `tolerance`, `separation_type`,
-#' and `implementation`. The returned list is intended to be passed to
-#' the `control` argument of [detect_separation()] and
+#' `implementation`, and `classify`. Pass this list to the `control`
+#' argument of [detect_separation()] and
 #' [detect_infinite_estimates()].
 #'
 #' @references
@@ -534,11 +544,15 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'
 #' @examples
 #' data("endometrial", package = "detectseparation")
-#' ctrl <- detect_separation_control(separation_type = TRUE)
+#' ctrl <- detect_separation_control(separation_type = TRUE, classify = FALSE)
 #' glm(HG ~ NV + PI + EH, data = endometrial,
 #'     family = binomial("logit"),
 #'     method = "detect_separation",
 #'     control = ctrl)
+#'
+#' glm(HG ~ NV + PI + EH, data = endometrial,
+#'     family = binomial("logit"),
+#'     method = "detect_separation")
 #'
 #' @export
 detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
@@ -547,13 +561,18 @@ detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
                                       purpose = c("find", "test"),
                                       tolerance = 1e-04,
                                       solver_control = list(),
-                                      separation_type = FALSE) {
+                                      separation_type = FALSE,
+                                      classify = TRUE) {
     implementation <- match.arg(implementation)
     purpose <- match.arg(purpose)
     linear_program <- match.arg(linear_program)
     if (!is.numeric(tolerance) || is.complex(tolerance) || length(tolerance) != 1L ||
         !is.finite(tolerance) || tolerance < 0) {
         stop("tolerance must be a finite nonnegative number")
+    }
+    if (!is.logical(classify) || length(classify) != 1L ||
+        is.na(classify) || !is.null(dim(classify))) {
+        stop("classify must be TRUE or FALSE")
     }
     check_ROI_solver(solver)
     list(linear_program = linear_program,
@@ -562,5 +581,6 @@ detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
          purpose = purpose,
          tolerance = tolerance,
          separation_type = separation_type,
-         implementation = implementation)
+         implementation = implementation,
+         classify = classify)
 }

@@ -88,7 +88,8 @@ classification calculations fail.
 
 When coefficient classifications are available, \code{\link[=coef]{coef()}} extracts
 their numeric flags. A flag of \code{0} indicates a finite
-classification.
+classification. Use \code{control = detect_separation_control(classify = FALSE)}
+to request only the global finiteness check.
 }
 \description{
 Pre-fit method for \code{\link[=glm]{glm()}} that checks whether a finite likelihood

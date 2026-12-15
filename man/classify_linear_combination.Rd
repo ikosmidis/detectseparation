@@ -30,8 +30,8 @@ order. Omitted weights are zero.}
 
 \item{control}{\code{NULL} to use the controls stored in \code{object}, or a
 named list overriding selected entries. See
-\code{\link[=detect_separation_control]{detect_separation_control()}}.  \code{purpose}, \code{linear_program},
-and \code{separation_type} do not affect these
+\code{\link[=detect_separation_control]{detect_separation_control()}}. \code{purpose}, \code{linear_program},
+\code{separation_type}, and \code{classify} do not affect these
 calculations. Log-binomial calculations use ROI.}
 
 \item{x}{an object of class \code{"linear_combination"}.}
