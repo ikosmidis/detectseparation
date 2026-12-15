@@ -76,7 +76,7 @@
 #' itself imply convergence to a common finite value.
 #'
 #' For a nonzero estimable combination, the linear programs are solved
-#' in the scaled coordinates \eqn{s_j d_j}, with the weights
+#' in the scaled coordinates \eqn{s_j d_j}, with the retained weights
 #' \eqn{a_j/s_j} divided by their largest absolute value. The
 #' resulting normalized bounds, returned as `lp$normalized_ranges`,
 #' are the ones compared with zero. These comparisons use the
