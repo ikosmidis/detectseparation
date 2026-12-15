@@ -96,7 +96,9 @@ combinations of retained columns: its rows correspond to the
 retained columns and its columns to the dropped columns in their
 original order. Its dimension is rank by the number of dropped
 columns, including zero dimensions when there are no retained or no
-dropped columns. These components are also retained when no
+dropped columns. For rank-deficient designs, \code{scaled_alias} and
+\code{column_scale} record the dependencies and column divisors used for
+numerical estimability checks. These components are also retained when no
 coefficient classifications are returned.  Linear combinations in
 the original parameterization can be classified using
 \code{\link[=classify_linear_combination]{classify_linear_combination()}}.  The named character vector
@@ -105,10 +107,11 @@ the original parameterization can be classified using
 \code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.  When
 coefficient-wise linear programs are run, \code{coordinate_lp}
 contains their \code{ranges} and backend-specific \code{status} matrices,
-and the vector \code{scale}; otherwise it is \code{NULL}. The \code{ranges} are in
-the units of the coefficients, and \code{scale} records the divisors
-\eqn{1/s_j} used for the comparisons with zero. \code{lp_status}
-records the global LP
+the vector \code{scale}, and the \code{normalized_ranges} matrix. Otherwise,
+\code{coordinate_lp} is \code{NULL}. Classification uses \code{normalized_ranges}.
+The \code{ranges} are the bounds converted back to the coefficient units
+using the factors \eqn{1/s_j} recorded in \code{scale}. That conversion can
+round a bound to zero or overflow. \code{lp_status} records the global LP
 status. Except for log-binomial models, with \code{implementation = "lpSolveAPI"} and \code{purpose = "test"}, no coefficient
 classifications are returned. Empty models also return no
 classifications.
@@ -126,17 +129,16 @@ classifies individual parameter estimates as finite, diverging to
 positive or negative infinity, or indeterminate.
 }
 \details{
-After excluding observations with zero effective weight, a QR
-decomposition identifies aliased columns of the model
-matrix. Separation detection and classification use the full-rank
-parameterization defined by the remaining columns.
+After excluding observations with zero effective weight, each column
+is divided by its largest absolute entry, with zero columns left as
+they are. A QR decomposition of this scaled matrix identifies
+aliased columns. Separation detection and classification use the
+full-rank parameterization defined by the remaining columns.
 
-The linear programs bound each direction coordinate by \eqn{|d_j|
-\le 1/s_j}, where \eqn{s_j} is the largest absolute entry of the
-corresponding retained column. Equivalently, they are solved after
-dividing each retained column by \eqn{s_j}, so that the reported
-decisions are invariant to rescaling individual columns of the model
-matrix.
+The bounded direction LPs use \eqn{|d_j| \le 1/s_j} in the original
+units, where \eqn{s_j} is the largest absolute entry of the
+corresponding retained column. Equivalently, they use unit bounds
+in the scaled coordinates.
 
 \code{\link[=detect_separation]{detect_separation()}} can be supplied as the \code{method} argument to
 \code{\link[=glm]{glm()}}. \code{\link[=detectSeparation]{detectSeparation()}} is an alias.

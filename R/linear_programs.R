@@ -278,9 +278,8 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
 ## The LPs are solved for u = s * d, with the columns of A divided by s, so
 ## that -1 <= u <= 1 and decisions do not depend on the units of the columns.
 ## Nonzero objectives a / s are divided by their maximum absolute entry for
-## solving and numerical checks. Ranges are returned on the supplied scale;
-## scale records the divisor, max(abs(a / s)), so that classification can use
-## normalized ranges. Coefficient-wise scales are 1 / s.
+## solving and classification. Keep the normalized bounds as well as the
+## bounds in the supplied units. Coefficient-wise scales are 1 / s.
 ## Each backend supplies an optimality status, a primal solution, and its
 ## objective. An NA range denotes a nonoptimal or numerically unusable solve;
 ## status codes retain their backend-specific meanings (zero means optimal).
@@ -296,25 +295,25 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
         n <- q
         objective_names <- colnames(A)
         scale <- 1 / column_scale
+        log_scale <- -log(column_scale)
+        zero <- rep.int(FALSE, n)
     } else {
         if (!is.null(dim(a)) || length(a) != q) {
             stop("a must be a vector with one entry per column of A")
         }
         n <- 1L
         objective_names <- NULL
-        a <- a / column_scale
-        scale <- if (q == 0L) 0 else max(abs(a))
+        normalized <- .normalize_weights(a, column_scale)
+        scale <- normalized$scale
+        log_scale <- normalized$log_scale
+        zero <- !any(a != 0)
     }
     names(scale) <- objective_names
     labels <- list(objective_names, c("lower", "upper"))
-    ranges <- matrix(NA_real_, n, 2L, dimnames = labels)
+    normalized_ranges <- matrix(NA_real_, n, 2L, dimnames = labels)
     status <- matrix(NA_integer_, n, 2L, dimnames = labels)
-    zero <- scale == 0
-    ranges[zero, ] <- 0
+    normalized_ranges[zero, ] <- 0
     status[zero, ] <- 0L
-    if (n == 0L) {
-        return(list(ranges = ranges, status = status, scale = scale))
-    }
     if (any(!zero)) {
         ## Construct reusable solver objects only after handling empty cases.
         solve <- make_solver(A)
@@ -325,7 +324,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
                 objective <- numeric(q)
                 objective[j] <- 1
             } else {
-                objective <- a / scale
+                objective <- normalized$weights
             }
             for (k in seq_len(2L)) {
                 result <- solve(objective, maximum = k == 2L)
@@ -350,14 +349,11 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
                 if ((k == 1L && value > tolerance) || (k == 2L && value < -tolerance)) {
                     next
                 }
-                value <- value * scale[j]
-                if (is.finite(value)) {
-                    ranges[j, k] <- value
-                }
+                normalized_ranges[j, k] <- value
             }
         }
     }
-    failed <- which(is.na(ranges), arr.ind = TRUE)
+    failed <- which(is.na(normalized_ranges), arr.ind = TRUE)
     if (nrow(failed) > 0L) {
         if (is.null(objective_names)) {
             objective_names <- if (coefficient_wise) paste("coefficient", seq_len(n)) else
@@ -380,7 +376,14 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
                 ". The linear combination classification is unresolved.",
                 call. = FALSE)
     }
-    list(ranges = ranges, status = status, scale = scale)
+    ranges <- normalized_ranges * scale
+    extreme <- !zero & (!is.finite(scale) | scale < .Machine$double.xmin)
+    if (any(extreme)) {
+        bounds <- normalized_ranges[extreme, , drop = FALSE]
+        ranges[extreme, ] <- sign(bounds) * exp(log(abs(bounds)) + log_scale[extreme])
+    }
+    list(ranges = ranges, status = status, scale = scale,
+         normalized_ranges = normalized_ranges)
 }
 
 linear_combination_ranges_ROI <- function(A, a, solver = "lpsolve", tolerance = 1e-04,
@@ -456,27 +459,14 @@ linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
     out
 }
 
-# Convert successful directional ranges to flags and classifications. Missing
-# scales are taken to be one. Dividing by the scales makes comparisons with
-# tolerance invariant to positive rescaling of the objective and of the
-# columns of the constraint matrix. Zero objectives have exact zero bounds
-# and need no division.
+# Convert successful normalized directional bounds to flags and classifications.
 # Aliasing is handled before this calculation; numerical failures remain
 # unresolved, rather than being interpreted as indeterminate limits.
-# The LP workhorses supply the ranges, statuses, and objective scales.
 .classify_lp_ranges <- function(lp, tolerance = 1e-04) {
-    ranges <- lp$ranges
+    ranges <- lp$normalized_ranges
     status <- lp$status
     n <- nrow(ranges)
-    scale <- lp$scale
-    if (is.null(scale)) {
-        scale <- rep.int(1, n)
-    }
-    divisor <- scale
-    divisor[scale == 0] <- 1
-    ranges <- ranges / divisor
-    valid <- is.finite(ranges) & !is.na(status) & status == 0L &
-        (scale > 0 | ranges == 0)
+    valid <- is.finite(ranges) & !is.na(status) & status == 0L
     # Zero is feasible, so a minimum above tolerance or a maximum below
     # minus tolerance cannot be used as evidence for a classification.
     valid[, "lower"] <- valid[, "lower"] & ranges[, "lower"] <= tolerance

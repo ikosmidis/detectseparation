@@ -229,9 +229,9 @@ small_bounds <- function(A, a, solver, tolerance, solver_control) {
     captured$solver <- solver
     captured$tolerance <- tolerance
     captured$solver_control <- solver_control
-    list(ranges = matrix(c(0, 1e-6), 1L, 2L,
-                          dimnames = list(NULL, c("lower", "upper"))),
-         status = matrix(0L, 1L, 2L), scale = 1)
+    bounds <- matrix(c(0, 1e-6), 1L, 2L, dimnames = list(NULL, c("lower", "upper")))
+    list(ranges = bounds, status = matrix(0L, 1L, 2L), scale = 1,
+         normalized_ranges = bounds)
 }
 controlled <- fit
 controlled$control$solver_control <- list(inherited = 1, replaced = 2)

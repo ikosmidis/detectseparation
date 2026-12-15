@@ -253,7 +253,9 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     # Detect aliasing
     estimable <- seq_len(nvars)
     rank_tolerance <- 1e-7
-    qrx <- qr(x, tol = rank_tolerance)
+    column_scale <- .column_scales(x)
+    x_scaled <- sweep(x, 2L, column_scale, "/")
+    qrx <- qr(x_scaled, tol = rank_tolerance)
     rank <- qrx$rank
     is_full_rank <- rank == nvars
     if (!singular.ok && !is_full_rank) {
@@ -270,22 +272,43 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     }
     aliased <- integer()
     if (!isTRUE(is_full_rank)) {
-        aliased <- qrx$pivot[seq.int(qrx$rank + 1, nvars)]
+        aliased <- qrx$pivot[seq.int(rank + 1L, nvars)]
         x <- x[, -aliased, drop = FALSE]
+        x_scaled <- x_scaled[, -aliased, drop = FALSE]
         estimable <- estimable[-aliased]
     }
-    # X_dropped = X_retained %*% alias, in original column order.
-    alias <- matrix(0, rank, length(aliased))
+    # Compute dependencies in scaled coordinates, in original column order.
+    scaled_alias <- matrix(0, rank, length(aliased),
+                           dimnames = list(betas_names_all[estimable],
+                                           betas_names_all[sort(aliased)]))
+    alias <- scaled_alias
     if (rank > 0L && length(aliased) > 0L) {
         R <- qr.R(qrx)
-        alias <- backsolve(R[seq_len(rank), seq_len(rank), drop = FALSE],
-                           R[seq_len(rank), seq.int(rank + 1L, nvars), drop = FALSE])
-        alias <- alias[match(estimable, qrx$pivot[seq_len(rank)]),
-                       order(aliased), drop = FALSE]
+        dependency <- backsolve(R[seq_len(rank), seq_len(rank), drop = FALSE],
+                                R[seq_len(rank), seq.int(rank + 1L, nvars), drop = FALSE])
+        scaled_alias[,] <- dependency[match(estimable, qrx$pivot[seq_len(rank)]),
+                                       order(aliased), drop = FALSE]
+
+        # Preserve the public dependency matrix in the units of x.
+        retained_scale <- column_scale[estimable]
+        dropped_scale <- column_scale[sort(aliased)]
+        rescaled <- sweep(scaled_alias, 2L, dropped_scale, "*")
+        alias <- sweep(rescaled, 1L, retained_scale, "/")
+        # The intermediate product can overflow or underflow even if the
+        # final dependency is representable.
+        extreme <- which(scaled_alias != 0 &
+                         (!is.finite(rescaled) | abs(rescaled) < .Machine$double.xmin),
+                         arr.ind = TRUE)
+        alias[extreme] <- sign(scaled_alias[extreme]) *
+            exp(log(abs(scaled_alias[extreme])) + log(dropped_scale[extreme[, 2L]]) -
+                log(retained_scale[extreme[, 1L]]))
     }
-    dimnames(alias) <- list(betas_names_all[estimable], betas_names_all[sort(aliased)])
     parameterization <- list(names = betas_names_all, retained = estimable,
                              alias = alias, tolerance = rank_tolerance)
+    if (length(aliased) > 0L) {
+        parameterization$scaled_alias <- scaled_alias
+        parameterization$column_scale <- column_scale
+    }
     betas_all <- structure(rep(NA_real_, length(betas_names_all)), names = betas_names_all)
     classification <- structure(rep("aliased", nvars), names = betas_names_all)
     classification[estimable] <- "unresolved"
@@ -297,20 +320,16 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     ones <- y == 1
     zeros <- y == 0
     non_boundary <- !(ones | zeros)
-    x <- x[c(which(ones), which(zeros), rep(which(non_boundary), 2)), , drop = FALSE]
+    rows <- c(which(ones), which(zeros), rep(which(non_boundary), 2))
+    x <- x[rows, , drop = FALSE]
+    x_scaled <- x_scaled[rows, , drop = FALSE]
     y <- c(y[ones], y[zeros], rep(c(0., 1.), each = sum(non_boundary)))
-    # The global LP is solved with each column divided by its largest
-    # absolute entry, so that decisions do not depend on the units of the
-    # covariates. The coefficient-wise LPs apply the same scaling internally.
-    A <- binomial_cone_constraints(x, y, log_link = log_link)
-    column_scale <- .column_scales(x)
-    A_scaled <- sweep(A, 2L, column_scale, "/")
     # Run linear program
     if (rank == 0) {
         # No nonzero fitted direction remains after removing aliased columns.
         out <- list(outcome = FALSE, beta = numeric(0), status = 0L)
     } else {
-        out <- lp(x = sweep(x, 2L, column_scale, "/"), y = y,
+        out <- lp(x = x_scaled, y = y,
                   linear_program = control$linear_program,
                   purpose = control$purpose,
                   tolerance = control$tolerance,
@@ -320,6 +339,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     if (!log_link && !is.null(out$beta) && rank > 0L && !is.na(out$outcome)) {
         # Use the strict-margin objective for the global decision, and reject
         # an infeasible returned direction rather than interpreting its signs.
+        A_scaled <- binomial_cone_constraints(x_scaled, y)
         d <- out$beta
         if (length(d) != rank || any(!is.finite(d)) ||
             any(abs(d) > 1 + control$tolerance) ||
@@ -338,6 +358,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         betas_all[estimable] <- 0
         classification[estimable] <- "finite"
     } else {
+        A <- binomial_cone_constraints(x, y, log_link = log_link)
         coefficient_lp <- .coefficient_ranges(A,
                                               implementation = control$implementation,
                                               solver = control$solver, tolerance = control$tolerance,
@@ -348,7 +369,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         if (is.na(out$outcome)) {
             # Any successfully established nonzero range certifies an improving
             # direction. A negative global decision needs every bound resolved.
-            ranges <- coefficient_lp$ranges / coefficient_lp$scale
+            ranges <- coefficient_lp$normalized_ranges
             valid <- is.finite(ranges) & !is.na(coefficient_lp$status) & coefficient_lp$status == 0L
             if (any(valid[, "upper"] & ranges[, "upper"] > control$tolerance, na.rm = TRUE) ||
                 any(valid[, "lower"] & ranges[, "lower"] < -control$tolerance, na.rm = TRUE)) {

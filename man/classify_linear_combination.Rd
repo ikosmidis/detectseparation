@@ -57,12 +57,13 @@ returned by \code{\link[=detect_separation]{detect_separation()}}. Extract it us
 \code{"unresolved"}.}
 
 \item{lp}{The directional \code{ranges}, backend-specific solver
-\code{status}, and normalization \code{scale} returned by the LP
-workhorse. This is \code{NULL} for combinations that cannot be
+\code{status}, normalization \code{scale}, and \code{normalized_ranges} returned
+by the LP workhorse. This is \code{NULL} for combinations that cannot be
 estimated. The zero combination is classified as finite without
 solving a linear program. \code{ranges} contains the bounds on the
-scale of \code{a}, and \code{scale} records the divisor used for the zero
-comparisons.}
+scale of \code{a}. These bounds can round to zero or overflow when
+converted back to the supplied units. Classification uses
+\code{normalized_ranges}, the bounds before multiplication by \code{scale}.}
 
 \item{control}{The effective controls for the linear-combination
 calculation, including overrides. The implementation is \code{"ROI"}
@@ -95,8 +96,10 @@ model-matrix columns are dropped because of aliasing. Let \eqn{X_R}
 and \eqn{X_D} denote the retained and dropped columns, and let
 \eqn{B} be \code{object$parameterization$alias}, so that \eqn{X_D = X_R
 B}. The linear combination is estimable if \eqn{a_D = B^\top
-a_R}. This is checked numerically using the stored QR rank
-tolerance, independently of the linear program tolerance. For an
+a_R}. This is checked in scaled coordinates using weights
+\eqn{a_j/s_j}, where \eqn{s_j} is the largest absolute entry of
+column \eqn{j} (one for a zero column). This check uses the stored QR
+rank tolerance, independently of the linear program tolerance. For an
 estimable combination, \eqn{a^\top\beta = a_R^\top\gamma}, where
 \eqn{\gamma = \beta_R + B\beta_D} is the reduced parameter vector.
 
@@ -113,9 +116,9 @@ B} a_R^\top d} and \eqn{U_a = \max_{d \in C \cap B} a_R^\top
 d}. Since zero is feasible, \eqn{L_a \le 0 \le U_a}. The signs of
 \eqn{L_a} and \eqn{U_a} are the same for any bounded box that
 contains zero in its interior, including the unit box used in
-Kosmidis (2026); the box \eqn{B} makes the numerical comparisons
-invariant to rescaling individual columns of the model matrix. The
-signs classify the estimate of \eqn{\theta}:
+Kosmidis (2026). The box \eqn{B} accounts for the units of the
+retained columns in the numerical comparisons. The signs classify
+the estimate of \eqn{\theta}:
 \itemize{
 \item \eqn{L_a = 0 = U_a}: finite (\code{0}), meaning bounded along every
 likelihood-maximizing sequence.

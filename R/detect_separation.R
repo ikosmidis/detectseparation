@@ -41,17 +41,16 @@
 #'
 #' @details
 #'
-#' After excluding observations with zero effective weight, a QR
-#' decomposition identifies aliased columns of the model
-#' matrix. Separation detection and classification use the full-rank
-#' parameterization defined by the remaining columns.
+#' After excluding observations with zero effective weight, each column
+#' is divided by its largest absolute entry, with zero columns left as
+#' they are. A QR decomposition of this scaled matrix identifies
+#' aliased columns. Separation detection and classification use the
+#' full-rank parameterization defined by the remaining columns.
 #'
-#' The linear programs bound each direction coordinate by \eqn{|d_j|
-#' \le 1/s_j}, where \eqn{s_j} is the largest absolute entry of the
-#' corresponding retained column. Equivalently, they are solved after
-#' dividing each retained column by \eqn{s_j}, so that the reported
-#' decisions are invariant to positive rescaling of individual columns
-#' of the model matrix.
+#' The bounded direction LPs use \eqn{|d_j| \le 1/s_j} in the original
+#' units, where \eqn{s_j} is the largest absolute entry of the
+#' corresponding retained column. Equivalently, they use unit bounds
+#' in the scaled coordinates.
 #'
 #' [detect_separation()] can be supplied as the `method` argument to
 #' [glm()]. [detectSeparation()] is an alias.
@@ -145,9 +144,10 @@
 #' coefficient-wise linear programs per non-aliased coefficient
 #' minimize and maximize its directional component over the likelihood
 #' recession cone, subject to \eqn{|d_j| \le 1/s_j} for each direction
-#' coordinate. The minimum and maximum are multiplied by \eqn{s_j}
-#' before they are compared with zero, and determine the reported
-#' coefficient flag:
+#' coordinate. The linear programs are solved in the scaled
+#' coordinates \eqn{s_j d_j}, and the resulting normalized minimum and
+#' maximum, returned in `coordinate_lp$normalized_ranges`, are
+#' compared with zero to determine the reported coefficient flag:
 #'
 #' * Both minimum and maximum are zero: the coefficient is classified as
 #'   finite (`0`).
@@ -256,7 +256,9 @@
 #' retained columns and its columns to the dropped columns in their
 #' original order. Its dimension is rank by the number of dropped
 #' columns, including zero dimensions when there are no retained or no
-#' dropped columns. These components are also retained when no
+#' dropped columns. For rank-deficient designs, `scaled_alias` and
+#' `column_scale` record the dependencies and column divisors used for
+#' numerical estimability checks. These components are also retained when no
 #' coefficient classifications are returned.  Linear combinations in
 #' the original parameterization can be classified using
 #' [classify_linear_combination()].  The named character vector
@@ -265,10 +267,11 @@
 #' `"indeterminate"`, `"aliased"`, and `"unresolved"`.  When
 #' coefficient-wise linear programs are run, `coordinate_lp`
 #' contains their `ranges` and backend-specific `status` matrices,
-#' and the vector `scale`; otherwise it is `NULL`. The `ranges` are in
-#' the units of the coefficients, and `scale` records the divisors
-#' \eqn{1/s_j} used for the comparisons with zero. `lp_status`
-#' records the global LP
+#' the vector `scale`, and the `normalized_ranges` matrix. Otherwise,
+#' `coordinate_lp` is `NULL`. Classification uses `normalized_ranges`.
+#' The `ranges` are the bounds converted back to the coefficient units
+#' using the factors \eqn{1/s_j} recorded in `scale`. That conversion can
+#' round a bound to zero or overflow. `lp_status` records the global LP
 #' status. Except for log-binomial models, with `implementation =
 #' "lpSolveAPI"` and `purpose = "test"`, no coefficient
 #' classifications are returned. Empty models also return no

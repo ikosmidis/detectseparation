@@ -221,6 +221,11 @@ with_mock_lp("separator_ROI", failed_global, {
                              method = "detect_infinite_estimates")
     expect_false(recovered_overlap$outcome)
     expect_equal(unname(coef(recovered_overlap)), c(0, 0))
+    ## An overflowing bound in coefficient units still supplies LP evidence.
+    expect_silent(recovered_tiny <- detect_infinite_estimates(cbind(x = two$x * 1e-309), two$y,
+                                                               family = binomial()))
+    expect_true(recovered_tiny$outcome)
+    expect_equal(coef(recovered_tiny), c(x = Inf))
     ## One usable nonzero bound can establish separation even when neither
     ## coefficient has two usable bounds for a coefficient classification.
     with_mock_lp("linear_combination_ranges_ROI", upper_bounds_only, {

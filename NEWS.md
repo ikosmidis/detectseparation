@@ -30,18 +30,16 @@
   and infinite components in log-binomial models whose global LP is
   unbounded.
 
-+ Detection and classification are now invariant to positive
-  rescaling of individual columns of the model matrix, and so no
-  longer depend on the units of the covariates. The linear programs are now solved after dividing each
-  retained column of the model matrix by its largest absolute
-  entry. Previously, estimates for covariates with large values could
-  be classified as finite when they diverge, and separation could be
-  missed for covariates with very small values. As a result, the
-  directional ranges in `coordinate_lp` and in the `lp` component of
-  `classify_linear_combination()` results refer to directions with
++ Detection, aliasing checks, and classification now use model-matrix
+  columns scaled by their largest absolute entries. This reduces
+  sensitivity to the units of the covariates. The directional ranges in
+  `coordinate_lp` and in the `lp` component of
+  `classify_linear_combination()` refer to directions with
   `|d_j| <= 1 / s_j`, where `s_j` is the largest absolute entry of
-  column `j`. `coordinate_lp` gains a `scale` component with the
-  divisors used in comparisons with the tolerance.
+  column `j`. Both components report the `scale` and `normalized_ranges`
+  used to compute and classify the directional bounds. Classification
+  uses the normalized bounds even when conversion to the supplied units
+  overflows or rounds a bound to zero.
 
 + Aliasing is now detected after excluding observations with zero
   effective weight, including binomial responses with zero trial

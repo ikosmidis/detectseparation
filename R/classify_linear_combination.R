@@ -29,8 +29,10 @@
 #' and \eqn{X_D} denote the retained and dropped columns, and let
 #' \eqn{B} be `object$parameterization$alias`, so that \eqn{X_D = X_R
 #' B}. The linear combination is estimable if \eqn{a_D = B^\top
-#' a_R}. This is checked numerically using the stored QR rank
-#' tolerance, independently of the linear program tolerance. For an
+#' a_R}. This is checked in scaled coordinates using weights
+#' \eqn{a_j/s_j}, where \eqn{s_j} is the largest absolute entry of
+#' column \eqn{j} (one for a zero column). This check uses the stored QR
+#' rank tolerance, independently of the linear program tolerance. For an
 #' estimable combination, \eqn{a^\top\beta = a_R^\top\gamma}, where
 #' \eqn{\gamma = \beta_R + B\beta_D} is the reduced parameter vector.
 #'
@@ -47,9 +49,9 @@
 #' d}. Since zero is feasible, \eqn{L_a \le 0 \le U_a}. The signs of
 #' \eqn{L_a} and \eqn{U_a} are the same for any bounded box that
 #' contains zero in its interior, including the unit box used in
-#' Kosmidis (2026); the box \eqn{B} makes the numerical comparisons
-#' invariant to positive rescaling of individual columns of the model
-#' matrix. The signs classify the estimate of \eqn{\theta}:
+#' Kosmidis (2026). The box \eqn{B} accounts for the units of the
+#' retained columns in the numerical comparisons. The signs classify
+#' the estimate of \eqn{\theta}:
 #'
 #' * \eqn{L_a = 0 = U_a}: finite (`0`), meaning bounded along every
 #'   likelihood-maximizing sequence.
@@ -71,13 +73,16 @@
 #' the global supremum \eqn{\ell^*}. For an indeterminate combination,
 #' the profile log-likelihood supremum equals \eqn{\ell^*} at every
 #' finite value of \eqn{\theta}. A finite classification does not
-#' itself imply convergence to a common finite value. For a nonzero
-#' estimable combination, the bounds are divided by the largest
-#' of \eqn{|a_j|/s_j} over the retained parameters before comparison
-#' with zero. These
-#' comparisons use the tolerance stored in `object`, unless overridden
-#' through `control`. See [detect_separation_control()] for details
-#' on this tolerance.
+#' itself imply convergence to a common finite value.
+#'
+#' For a nonzero estimable combination, the linear programs are solved
+#' in the scaled coordinates \eqn{s_j d_j}, with the weights
+#' \eqn{a_j/s_j} divided by their largest absolute value. The
+#' resulting normalized bounds, returned as `lp$normalized_ranges`,
+#' are the ones compared with zero. These comparisons use the
+#' tolerance stored in `object`, unless overridden through
+#' `control`. See [detect_separation_control()] for details on this
+#' tolerance.
 #'
 #' Combinations that cannot be estimated return
 #' `NA` with classification `"aliased"`.  Aliasing is distinct from
@@ -111,12 +116,13 @@
 #'     `"unresolved"`.}
 #'
 #' \item{lp}{The directional `ranges`, backend-specific solver
-#'     `status`, and normalization `scale` returned by the LP
-#'     workhorse. This is `NULL` for combinations that cannot be
+#'     `status`, normalization `scale`, and `normalized_ranges` returned
+#'     by the LP workhorse. This is `NULL` for combinations that cannot be
 #'     estimated. The zero combination is classified as finite without
 #'     solving a linear program. `ranges` contains the bounds on the
-#'     scale of `a`, and `scale` records the divisor used for the zero
-#'     comparisons.}
+#'     scale of `a`. These bounds can round to zero or overflow when
+#'     converted back to the supplied units. Classification uses
+#'     `normalized_ranges`, the bounds before multiplication by `scale`.}
 #'
 #' \item{control}{The effective controls for the linear-combination
 #'     calculation, including overrides. The implementation is `"ROI"`
@@ -224,12 +230,12 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
                   outcome = object$outcome, complete = object$complete)
     out <- structure(list(a = a, coefficients = NA_real_, classification = NA_character_, lp = NULL,
                           control = control, model = model), class = "linear_combination")
-    if (any(a != 0)) {
-        ## Normalize a to make the estimability check invariant to rescaling.
-        normalized <- a / max(abs(a))
-        dropped <- setdiff(seq_along(a), p$retained)
-        implied <- drop(crossprod(p$alias, normalized[p$retained]))
-        reference <- drop(crossprod(abs(p$alias), abs(normalized[p$retained])))
+    dropped <- setdiff(seq_along(a), p$retained)
+    if (length(dropped) > 0L && any(a != 0)) {
+        alias <- p$scaled_alias
+        normalized <- .normalize_weights(a, p$column_scale)$weights
+        implied <- drop(crossprod(alias, normalized[p$retained]))
+        reference <- drop(crossprod(abs(alias), abs(normalized[p$retained])))
         if (any(abs(normalized[dropped] - implied) > p$tolerance * pmax(1, reference))) {
             out$classification <- "aliased"
             return(out)
