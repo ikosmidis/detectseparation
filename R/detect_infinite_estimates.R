@@ -258,6 +258,15 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     if (!singular.ok && !is_full_rank) {
         stop("singular fit encountered")
     }
+    if (log_link) {
+        intercept_residuals <- qr.resid(qrx, rep.int(1, nrow(x)))
+        has_intercept <- isTRUE(all(abs(intercept_residuals) <= rank_tolerance))
+        if (!has_intercept) {
+            warning("The finiteness check and classifications for a log-binomial",                    "model without and intercept assume a finite",
+                    "log-likelihood at some finite coefficient vector.",
+                    call. = FALSE)
+        }
+    }
     aliased <- integer()
     if (!isTRUE(is_full_rank)) {
         aliased <- qrx$pivot[seq.int(qrx$rank + 1, nvars)]
