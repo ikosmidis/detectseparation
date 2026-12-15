@@ -34,8 +34,8 @@ implementation using \code{lpSolveAPI} be used? Default is \code{ROI}.}
 or another solver? Alternative solvers are \code{"glpk"}, \code{"cbc"},
 \code{"clp"}, \code{"cplex"}, \code{"ecos"}, \code{"gurobi"}, \code{"scs"},
 \code{"symphony"}. If the corresponding package
-\code{ROI.plugin.[solver]} is not installed then the user will be
-prompted to install it before continuing.}
+\code{ROI.plugin.[solver]} is not installed, an error names the
+package to install.}
 
 \item{linear_program}{should \code{\link[=detect_separation]{detect_separation()}} solve the
 \code{"primal"} (default) or \code{"dual"} linear program for separation
