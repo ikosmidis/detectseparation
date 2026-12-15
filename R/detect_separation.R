@@ -503,8 +503,8 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     or another solver? Alternative solvers are `"glpk"`, `"cbc"`,
 #'     `"clp"`, `"cplex"`, `"ecos"`, `"gurobi"`, `"scs"`,
 #'     `"symphony"`. If the corresponding package
-#'     `ROI.plugin.[solver]` is not installed then the user will be
-#'     prompted to install it before continuing.
+#'     `ROI.plugin.[solver]` is not installed, an error names the
+#'     package to install.
 #' @param solver_control a list with additional control parameters for
 #'     the `"solver"`. This is solver specific, so consult the
 #'     corresponding documentation. Default is `list()` unless

@@ -16,6 +16,16 @@ expect_equal(out1$purpose, "find")
 expect_equal(out1$tolerance, 1e-07)
 expect_equal(out1$implementation, "lpSolveAPI")
 
+## A missing ROI plugin is an error naming the package to install.
+expect_error(detect_separation_control(solver = "notasolver"),
+             "Package 'ROI.plugin.notasolver' must be installed to use solver 'notasolver'",
+             fixed = TRUE)
+for (method in c("detect_separation", "detect_infinite_estimates")) {
+    expect_error(glm(c(0, 1) ~ 1, family = binomial(), method = method,
+                     solver = "notasolver"),
+                 "Package 'ROI.plugin.notasolver' must be installed", fixed = TRUE)
+}
+
 ## Tolerance is validated at the public control interface.
 for (bad in list(NA_real_, NaN, -1, Inf, -Inf, numeric(), c(1, 2),
                  NULL, "0", TRUE, 1i, list(0))) {

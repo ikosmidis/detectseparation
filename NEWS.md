@@ -64,6 +64,11 @@
   classifications. `coef()` and `coefficients()` extract the flags
   from all three object classes.
 
++ Requesting a solver whose `ROI` plugin is not installed now gives
+  an error naming the package to install, instead of an interactive
+  prompt to install it. **detectseparation** no longer imports
+  **pkgload**.
+
 + Documentation and README updates.
 
 + `print()` methods now report `NA` for aliased, indeterminate and

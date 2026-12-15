@@ -28,7 +28,7 @@ separation and of infinite maximum likelihood estimates in binomial
 response generalized linear models.
 
 The key methods are `detect_separation` and `check_infinite_estimates`
-and this vignettes describes their use.
+and this vignette describes their use.
 
 # Checking for infinite estimates
 

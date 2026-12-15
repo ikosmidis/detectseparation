@@ -11,8 +11,7 @@ BugReports: https://github.com/ikosmidis/detectseparation/issues
 Imports: 
     ROI,
     ROI.plugin.lpsolve,
-    lpSolveAPI,
-    pkgload
+    lpSolveAPI
 Depends: 
     R (>= 3.3.0)
 License: GPL-3
