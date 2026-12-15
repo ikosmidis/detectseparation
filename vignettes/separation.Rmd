@@ -63,11 +63,11 @@ on the occurrence of infinite estimates. In particular, the model is
 successively refitted, by increasing the maximum number of allowed
 iteratively re-weighted least squares iterations at each step. The
 estimated asymptotic standard errors from each step are, then, divided
-to the corresponding ones from the first fit. Diverging ratios indicate
-loss of information associated with separation. They do not determine
-the sign of an infinite coefficient limit or distinguish it from an
-indeterminate coefficient limit. The following code chunk applies this
-process to `endo_glm`.
+by the corresponding ones from the first fit. Diverging ratios
+indicate loss of information associated with separation. They do not
+determine the sign of an infinite coefficient limit or distinguish it
+from an indeterminate coefficient limit. The following code chunk
+applies this process to `endo_glm`.
 
 ```{r, echo = TRUE, eval = TRUE }
 (inf_check <- check_infinite_estimates(endo_glm))
@@ -98,9 +98,7 @@ endo_sep
 
 The `detect_separation` method reports that there is separation in the
 data, that the estimates for `(Intercept)`, `PI` and `EH` are finite
-(coded 0), and that the estimate for `NV` is plus infinity. The printed
-flag `NA(ID)` indicates an indeterminate estimate, whose value can follow
-any prescribed sequence along a likelihood-maximizing sequence. See
+(coded 0), and that the estimate for `NV` is plus infinity. See
 `?detect_separation` for all coefficient classifications and the
 `classification` component.
 
@@ -136,7 +134,7 @@ installed, we can use the `glpk` solver.
 update(endo_sep, solver = "glpk")
 ```
 
-or use the implementation using
+We can instead ask for the implementation using
 [**lpSolveAPI**](https://CRAN.R-project.org/package=lpSolveAPI)
 directly
 
@@ -152,7 +150,7 @@ finite, regardless of whether separation occurs, is the
 reduced-bias estimator of [@firth:1993], which is implemented in the
 [**brglm2**](https://CRAN.R-project.org/package=brglm2) R package.
 
-```{r, echo = TRUE, eval = TRUE}
+```{r, echo = TRUE, eval = requireNamespace("brglm2", quietly = TRUE)}
 summary(update(endo_glm, method = brglm2::brglm_fit))
 ```
 
@@ -172,12 +170,13 @@ endo_interaction
 classify_linear_combination(endo_interaction, c(PI = 1, "NVabsent:PI" = 1))
 ```
 
-
-The estimates of `PI` and `NVabsent:PI` are individually
-indeterminate. The estimate of their sum is finite. The named vector
-provides the weights of the coefficients in the linear
-combination. See @kosmidis:2026 for the classification results and
-`?classify_linear_combination` for the interface.
+The printed flag `NA(ID)` indicates an indeterminate estimate, whose
+value can follow any prescribed sequence along a likelihood-maximizing
+sequence. Here, the estimates of `PI` and `NVabsent:PI` are
+individually indeterminate. Nevertheless, the estimate of their sum is
+finite. The named vector provides the weights of the coefficients in
+the linear combination. See @kosmidis:2026 for the classification
+results and `?classify_linear_combination` for the interface.
 
 # Poisson regression
 
