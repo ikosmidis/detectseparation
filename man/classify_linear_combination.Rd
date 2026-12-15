@@ -141,13 +141,16 @@ A sequence is likelihood-maximizing if its log-likelihood tends to
 the global supremum \eqn{\ell^*}. For an indeterminate combination,
 the profile log-likelihood supremum equals \eqn{\ell^*} at every
 finite value of \eqn{\theta}. A finite classification does not
-itself imply convergence to a common finite value. For a nonzero
-estimable combination, the bounds are divided by the largest
-of \eqn{|a_j|/s_j} over the retained parameters before comparison
-with zero. These
-comparisons use the tolerance stored in \code{object}, unless overridden
-through \code{control}. See \code{\link[=detect_separation_control]{detect_separation_control()}} for details
-on this tolerance.
+itself imply convergence to a common finite value.
+
+For a nonzero estimable combination, the linear programs are solved
+in the scaled coordinates \eqn{s_j d_j}, with the retained weights
+\eqn{a_j/s_j} divided by their largest absolute value. The
+resulting normalized bounds, returned as \code{lp$normalized_ranges},
+are the ones compared with zero. These comparisons use the
+tolerance stored in \code{object}, unless overridden through
+\code{control}. See \code{\link[=detect_separation_control]{detect_separation_control()}} for details on this
+tolerance.
 
 Combinations that cannot be estimated return
 \code{NA} with classification \code{"aliased"}.  Aliasing is distinct from

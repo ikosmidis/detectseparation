@@ -234,9 +234,10 @@ coefficient-wise linear programs are needed. Otherwise, two
 coefficient-wise linear programs per non-aliased coefficient
 minimize and maximize its directional component over the likelihood
 recession cone, subject to \eqn{|d_j| \le 1/s_j} for each direction
-coordinate. The minimum and maximum are multiplied by \eqn{s_j}
-before they are compared with zero, and determine the reported
-coefficient flag:
+coordinate. The linear programs are solved in the scaled
+coordinates \eqn{s_j d_j}, and the resulting normalized minimum and
+maximum, returned in \code{coordinate_lp$normalized_ranges}, are
+compared with zero to determine the reported coefficient flag:
 \itemize{
 \item Both minimum and maximum are zero: the coefficient is classified as
 finite (\code{0}).
