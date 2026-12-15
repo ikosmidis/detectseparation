@@ -95,6 +95,10 @@ glm(HG ~ NV + PI + EH, data = endometrial,
     method = "detect_separation",
     control = ctrl)
 
+glm(HG ~ NV + PI + EH, data = endometrial,
+    family = binomial("logit"),
+    method = "detect_separation")
+
 }
 \references{
 Konis K. (2007). \emph{Linear Programming Algorithms for Detecting
