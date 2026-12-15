@@ -1,0 +1,21 @@
+year <- sub("-.*", "", meta$Date)
+note <- sprintf("R package version %s", meta$Version)
+
+citHeader("To cite package 'detectseparation' in publications use at least one of the following, as appropriate.")
+
+c(bibentry(bibtype = "Manual",
+           title = "{detectseparation}: {D}etect and Check for Separation and Infinite Maximum Likelihood Estimates",
+           author = c(person(given = "Ioannis", family = "Kosmidis"),
+                      person(given = "Dirk", family = "Schumacher"),
+                      person(given = "Florian", family = "Schwendinger")),
+           year = year,
+           note = note,
+           doi = "10.32614/CRAN.package.detectseparation"),
+  bibentry(bibtype = "article",
+           title = "Classifying maximum likelihood estimates of linear combinations in binomial and {P}oisson regression.",
+           author = c(person(given = "Ioannis", family = "Kosmidis")),
+           year = "2026",
+           journal = "arXiv",
+           eprint = "2612.17104",
+           archivePrefix = "arXiv",
+           doi = "10.48550/arXiv.2612.17104"))
