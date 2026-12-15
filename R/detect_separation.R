@@ -462,10 +462,12 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #' @aliases detectSeparationControl
 #' @param implementation should the implementation using `ROI` or the
 #'     implementation using `lpSolveAPI` be used? Default is `ROI`.
-#' @param tolerance finite nonnegative numerical threshold for global margin
-#'     objectives and directional ranges, also used to check primal residuals.
-#'     Default is `1e-04`. Solver accuracy is controlled separately through
-#'     `solver_control`.
+#' @param tolerance finite nonnegative threshold for interpreting linear
+#'     program solutions. It is used in comparisons with zero when detecting
+#'     separation, determining its type, and classifying estimates, and in
+#'     checks on feasibility and objective values of returned solutions.
+#'     Default is `1e-04`. Solver-specific accuracy settings can be supplied
+#'     through `solver_control`.
 #' @param linear_program should [detect_separation()] solve the
 #'     `"primal"` (default) or `"dual"` linear program for separation
 #'     detection? Only relevant if `implementation = "lpSolveAPI"`.

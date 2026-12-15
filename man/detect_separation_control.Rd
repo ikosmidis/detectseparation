@@ -47,10 +47,12 @@ Relevant for Poisson models and binomial models with
 links other than \code{"log"}, using
 \code{implementation = "lpSolveAPI"}.}
 
-\item{tolerance}{finite nonnegative numerical threshold for global margin
-objectives and directional ranges, also used to check primal residuals.
-Default is \code{1e-04}. Solver accuracy is controlled separately through
-\code{solver_control}.}
+\item{tolerance}{finite nonnegative threshold for interpreting linear
+program solutions. It is used in comparisons with zero when detecting
+separation, determining its type, and classifying estimates, and in
+checks on feasibility and objective values of returned solutions.
+Default is \code{1e-04}. Solver-specific accuracy settings can be supplied
+through \code{solver_control}.}
 
 \item{solver_control}{a list with additional control parameters for
 the \code{"solver"}. This is solver specific, so consult the
