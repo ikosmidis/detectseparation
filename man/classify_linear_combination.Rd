@@ -137,7 +137,10 @@ itself imply convergence to a common finite value. For a nonzero
 estimable combination, the bounds are divided by the largest
 absolute entry of \eqn{a_R} before comparison with zero. These
 comparisons use the tolerance stored in \code{object}, unless overridden
-through \code{control}. Combinations that cannot be estimated return
+through \code{control}. See \code{\link[=detect_separation_control]{detect_separation_control()}} for details
+on this tolerance.
+
+Combinations that cannot be estimated return
 \code{NA} with classification \code{"aliased"}.  Aliasing is distinct from
 the statistical indeterminacy defined above and from an
 \code{"unresolved"} numerical calculation.

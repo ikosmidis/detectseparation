@@ -64,8 +64,9 @@ With \code{NULL}, every observation has prior weight one.}
     family functions.)}
 
 \item{control}{a list of parameters controlling separation
-detection. See \code{\link[=detect_separation_control]{detect_separation_control()}} for
-details.}
+detection and estimate classification. See
+\code{\link[=detect_separation_control]{detect_separation_control()}} for the numerical tolerance and
+solver settings.}
 
 \item{intercept}{logical. Should an intercept be included in the
     \emph{null} model?}

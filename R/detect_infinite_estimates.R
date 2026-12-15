@@ -30,8 +30,9 @@
 #' @param weights an optional numeric vector of prior observation weights.
 #'     With `NULL`, every observation has prior weight one.
 #' @param control a list of parameters controlling separation
-#'     detection. See [detect_separation_control()] for
-#'     details.
+#'     detection and estimate classification. See
+#'     [detect_separation_control()] for the numerical tolerance and
+#'     solver settings.
 #' @param start currently not used.
 #' @param mustart currently not used.
 #' @param etastart currently not used.

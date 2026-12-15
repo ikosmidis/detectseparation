@@ -234,6 +234,11 @@ to negative infinity (\code{-Inf}; classification \code{"negative infinity"}).
 \item The minimum is negative and the maximum is positive: the estimate is
 indeterminate (\code{NA}; classification \code{"indeterminate"}).
 }
+
+The linear programs are solved in floating-point arithmetic. When a
+computed margin or bound is close to a decision threshold, the
+reported result can vary across solvers. See
+\code{\link[=detect_separation_control]{detect_separation_control()}} for tolerance and solver settings.
 }
 
 \subsection{Interpreting the flags}{

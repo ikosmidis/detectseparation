@@ -150,6 +150,11 @@
 #' * The minimum is negative and the maximum is positive: the estimate is
 #'   indeterminate (`NA`; classification `"indeterminate"`).
 #'
+#' The linear programs are solved in floating-point arithmetic. When a
+#' computed margin or bound is close to a decision threshold, the
+#' reported result can vary across solvers. See
+#' [detect_separation_control()] for tolerance and solver settings.
+#'
 #' ## Interpreting the flags
 #'
 #' A sequence \eqn{\{\beta^{(m)}\}} is likelihood-maximizing if

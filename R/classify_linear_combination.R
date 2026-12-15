@@ -70,7 +70,10 @@
 #' estimable combination, the bounds are divided by the largest
 #' absolute entry of \eqn{a_R} before comparison with zero. These
 #' comparisons use the tolerance stored in `object`, unless overridden
-#' through `control`. Combinations that cannot be estimated return
+#' through `control`. See [detect_separation_control()] for details
+#' on this tolerance.
+#'
+#' Combinations that cannot be estimated return
 #' `NA` with classification `"aliased"`.  Aliasing is distinct from
 #' the statistical indeterminacy defined above and from an
 #' `"unresolved"` numerical calculation.
