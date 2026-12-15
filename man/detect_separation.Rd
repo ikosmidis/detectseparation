@@ -128,6 +128,10 @@ decomposition identifies aliased columns of the model
 matrix. Separation detection and classification use the full-rank
 parameterization defined by the remaining columns.
 
+\code{\link[=detect_separation]{detect_separation()}} can be supplied as the \code{method} argument to
+\code{\link[=glm]{glm()}}. \code{\link[=detectSeparation]{detectSeparation()}} is an alias.
+\subsection{Binomial models}{
+
 Express the binomial responses as success and failure counts, and
 let \eqn{X_1} and \eqn{X_0} contain the model-matrix rows with
 positive success and failure counts, respectively. An observation
@@ -144,6 +148,11 @@ strictly positive.  Quasi-complete separation occurs when \eqn{C
 strictly positive. Overlap occurs when \eqn{C = \{0\}}. These are
 the separation conditions of Albert and Anderson (1984).
 
+When separation is detected in a binomial model and
+\code{separation_type = TRUE}, an additional linear program solved via
+ROI maximizes the minimum signed margin \eqn{\min_i (Ad)_i},
+subject to \eqn{-1 \le d_j \le 1} for each retained coefficient.
+
 For binomial models with a continuous, strictly increasing inverse
 link \eqn{G(t)} from the real line onto \eqn{(0,1)} and fixed finite
 offsets, overlap is equivalent to the existence of a finite maximizing
@@ -156,6 +165,14 @@ log-log, complementary log-log, and cauchit links.
 Kosmidis (2026, Section 4) describes the linear programs for
 detecting separation, distinguishing complete from quasi-complete
 separation, and classifying coefficient estimates.
+
+The implementation issues a warning for binomial links with names
+other than \code{"logit"}, \code{"log"}, \code{"probit"}, \code{"cauchit"}, or
+\code{"cloglog"}. Custom links are assumed to satisfy the inverse-link
+conditions.
+}
+
+\subsection{Log-binomial models}{
 
 In log-binomial models, an intercept and finite offsets guarantee a
 finite log-likelihood at some finite coefficient vector. The methods
@@ -172,11 +189,9 @@ likelihood recession cone from Schwendinger et al. (2021), with
 \eqn{X_1 d = 0} and \eqn{X_0 d \le 0}. Both functions use this cone
 and ROI to classify coefficient estimates. The \code{control$implementation}
 field in a \code{detect_separation} result refers to the geometric check.
+}
 
-The implementation issues a warning for binomial links with names
-other than \code{"logit"}, \code{"log"}, \code{"probit"}, \code{"cauchit"}, or
-\code{"cloglog"}; the inverse-link assumptions are not checked for
-custom links.
+\subsection{Poisson models}{
 
 For Poisson-response models, the inverse link \eqn{h(t)} must be
 continuous and strictly increasing, with limits zero and infinity
@@ -194,13 +209,10 @@ Kosmidis (2026, Section 6.1), each positive response is recoded
 internally as one success and one failure, and each zero response
 as one failure. The resulting binomial representation has the same
 cone, so the existing global and coefficient-wise linear programs
-apply.
+apply. For Poisson models, \code{separation_type} is ignored.
+}
 
-When separation is detected in a binomial model and
-\code{separation_type = TRUE}, an additional linear program solved via
-ROI maximizes the minimum signed margin \eqn{\min_i (Ad)_i},
-subject to \eqn{-1 \le d_j \le 1} for each retained
-coefficient. For Poisson models, \code{separation_type} is ignored.
+\subsection{Coefficient classification}{
 
 Coefficient classification first checks finiteness using
 \code{separator_ROI()}, \code{separator_lpSolveAPI()} (a modified version of
@@ -222,6 +234,9 @@ to negative infinity (\code{-Inf}; classification \code{"negative infinity"}).
 \item The minimum is negative and the maximum is positive: the estimate is
 indeterminate (\code{NA}; classification \code{"indeterminate"}).
 }
+}
+
+\subsection{Interpreting the flags}{
 
 A sequence \eqn{\{\beta^{(m)}\}} is likelihood-maximizing if
 \eqn{\ell(\beta^{(m)}) \to \ell^*}, where
@@ -264,11 +279,7 @@ maximum calculation failed. The warning distinguishes solver failures from
 solutions that fail numerical checks. Unresolved calculations are also
 recorded in the returned components; invalid arguments or errors constructing
 the LP still raise errors.
-
-\code{\link[=detect_separation]{detect_separation()}} can be passed directly as
-a method to the \code{\link[=glm]{glm()}} function. See, examples.
-
-\code{\link[=detectSeparation]{detectSeparation()}} is an alias for \code{\link[=detect_separation]{detect_separation()}}.
+}
 }
 \note{
 For the definition of complete and quasi-complete separation, see

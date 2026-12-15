@@ -262,7 +262,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         intercept_residuals <- qr.resid(qrx, rep.int(1, nrow(x)))
         has_intercept <- isTRUE(all(abs(intercept_residuals) <= rank_tolerance))
         if (!has_intercept) {
-            warning("The finiteness check and classifications for a log-binomial",                    "model without and intercept assume a finite",
+            warning("The finiteness check and classifications for a log-binomial ",                    "model without and intercept assume a finite ",
                     "log-likelihood at some finite coefficient vector.",
                     call. = FALSE)
         }

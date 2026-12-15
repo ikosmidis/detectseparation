@@ -46,6 +46,11 @@
 #' matrix. Separation detection and classification use the full-rank
 #' parameterization defined by the remaining columns.
 #'
+#' [detect_separation()] can be supplied as the `method` argument to
+#' [glm()]. [detectSeparation()] is an alias.
+#'
+#' ## Binomial models
+#'
 #' Express the binomial responses as success and failure counts, and
 #' let \eqn{X_1} and \eqn{X_0} contain the model-matrix rows with
 #' positive success and failure counts, respectively. An observation
@@ -62,6 +67,11 @@
 #' strictly positive. Overlap occurs when \eqn{C = \{0\}}. These are
 #' the separation conditions of Albert and Anderson (1984).
 #'
+#' When separation is detected in a binomial model and
+#' `separation_type = TRUE`, an additional linear program solved via
+#' ROI maximizes the minimum signed margin \eqn{\min_i (Ad)_i},
+#' subject to \eqn{-1 \le d_j \le 1} for each retained coefficient.
+#'
 #' For binomial models with a continuous, strictly increasing inverse
 #' link \eqn{G(t)} from the real line onto \eqn{(0,1)} and fixed finite
 #' offsets, overlap is equivalent to the existence of a finite maximizing
@@ -74,6 +84,13 @@
 #' Kosmidis (2026, Section 4) describes the linear programs for
 #' detecting separation, distinguishing complete from quasi-complete
 #' separation, and classifying coefficient estimates.
+#'
+#' The implementation issues a warning for binomial links with names
+#' other than `"logit"`, `"log"`, `"probit"`, `"cauchit"`, or
+#' `"cloglog"`. Custom links are assumed to satisfy the inverse-link
+#' conditions.
+#'
+#' ## Log-binomial models
 #'
 #' In log-binomial models, an intercept and finite offsets guarantee a
 #' finite log-likelihood at some finite coefficient vector. The methods
@@ -91,10 +108,7 @@
 #' and ROI to classify coefficient estimates. The `control$implementation`
 #' field in a `detect_separation` result refers to the geometric check.
 #'
-#' The implementation issues a warning for binomial links with names
-#' other than `"logit"`, `"log"`, `"probit"`, `"cauchit"`, or
-#' `"cloglog"`; the inverse-link assumptions are not checked for
-#' custom links.
+#' ## Poisson models
 #'
 #' For Poisson-response models, the inverse link \eqn{h(t)} must be
 #' continuous and strictly increasing, with limits zero and infinity
@@ -112,13 +126,9 @@
 #' internally as one success and one failure, and each zero response
 #' as one failure. The resulting binomial representation has the same
 #' cone, so the existing global and coefficient-wise linear programs
-#' apply.
+#' apply. For Poisson models, `separation_type` is ignored.
 #'
-#' When separation is detected in a binomial model and
-#' `separation_type = TRUE`, an additional linear program solved via
-#' ROI maximizes the minimum signed margin \eqn{\min_i (Ad)_i},
-#' subject to \eqn{-1 \le d_j \le 1} for each retained
-#' coefficient. For Poisson models, `separation_type` is ignored.
+#' ## Coefficient classification
 #'
 #' Coefficient classification first checks finiteness using
 #' `separator_ROI()`, `separator_lpSolveAPI()` (a modified version of
@@ -139,6 +149,8 @@
 #'   to negative infinity (`-Inf`; classification `"negative infinity"`).
 #' * The minimum is negative and the maximum is positive: the estimate is
 #'   indeterminate (`NA`; classification `"indeterminate"`).
+#'
+#' ## Interpreting the flags
 #'
 #' A sequence \eqn{\{\beta^{(m)}\}} is likelihood-maximizing if
 #' \eqn{\ell(\beta^{(m)}) \to \ell^*}, where
@@ -181,11 +193,6 @@
 #' solutions that fail numerical checks. Unresolved calculations are also
 #' recorded in the returned components; invalid arguments or errors constructing
 #' the LP still raise errors.
-#'
-#' [detect_separation()] can be passed directly as
-#' a method to the [glm()] function. See, examples.
-#'
-#' [detectSeparation()] is an alias for [detect_separation()].
 #'
 #' @note
 #'
