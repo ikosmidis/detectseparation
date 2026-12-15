@@ -1,11 +1,11 @@
 ---
-title: "Detect/check for separation and infinite maximum likelihood estimates in logistic regression"
+title: "Detecting separation and classifying maximum likelihood estimates"
 author: "[Ioannis Kosmidis](https://www.ikosmidis.com) and [Dirk Schumacher](https://dirk-schumacher.net)"
-date: "5 January 2020"
+date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 bibliography: detectseparation.bib
 vignette: >
-  %\VignetteIndexEntry{Detecting separation and infinite estimates in logistic regression}
+  %\VignetteIndexEntry{Detecting separation and classifying maximum likelihood estimates}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -23,12 +23,17 @@ knitr::opts_chunk$set(
 # The **detectseparation** package
 
 [**detectseparation**](https://github.com/ikosmidis/detectseparation)
-provides *pre-fit* and *post-fit* methods for the detection of
-separation and of infinite maximum likelihood estimates in binomial
-response generalized linear models.
+provides *pre-fit* methods for detecting separation and assessing the
+existence of a finite likelihood maximizer in binomial and Poisson
+regression. Both `detect_separation()` and `detect_infinite_estimates()` can
+be passed as the `method` argument to `glm()`. Their results can also be
+used to classify estimates of linear combinations of regression parameters.
+The *post-fit* diagnostic `check_infinite_estimates()` monitors standard
+errors across successive refits.
 
-The key methods are `detect_separation` and `check_infinite_estimates`
-and this vignette describes their use.
+See the [log-binomial vignette](infinite_estimates.html) for examples where
+geometric separation and the existence of a finite likelihood maximizer
+are assessed separately.
 
 # Checking for infinite estimates
 
@@ -73,14 +78,14 @@ Clearly, the ratios of estimated standard errors diverge for `NV`.
 
 # Detecting separation
 
-`detect_separation` tests for the occurrence of complete or
-quasi-complete separation in datasets for binomial response
-generalized linear models, and classifies coefficient limits.
+`detect_separation()` detects separation and classifies coefficient
+estimates. For binomial models, it can also distinguish complete from
+quasi-complete separation.
 Separation detection uses the linear programming methods developed in
 the 2007 PhD thesis by Kjell Konis [@konis:2007]. Coefficient-wise LPs
 provide the coefficient classifications.
 
-`detect_separation` is *pre-fit* method, in the sense that it does not
+`detect_separation()` is a *pre-fit* method, in the sense that it does not
 need to estimate the model to detect separation and/or identify
 infinite estimates. For example
 
@@ -93,10 +98,11 @@ endo_sep
 
 The `detect_separation` method reports that there is separation in the
 data, that the estimates for `(Intercept)`, `PI` and `EH` are finite
-(coded 0), and that the estimate for `NV` is plus infinity. In other
-models, the printed flag `NA(ID)` indicates that there is no unique
-coefficient limit. See `?detect_separation` for all coefficient
-classifications and the `classification` component.
+(coded 0), and that the estimate for `NV` is plus infinity. The printed
+flag `NA(ID)` indicates an indeterminate estimate, whose value can follow
+any prescribed sequence along a likelihood-maximizing sequence. See
+`?detect_separation` for all coefficient classifications and the
+`classification` component.
 
 We can combine the classifications with the fitted coefficients
 
@@ -110,11 +116,23 @@ and similarly with their estimated standard errors
 coef(summary(endo_glm))[, "Std. Error"] + abs(coef(endo_sep))
 ```
 
-We can also use the
-[`glpk`](https://CRAN.R-project.org/package=ROI.plugin.glpk) solver
-for solving the linear program for separation detection
+## Separation type
 
-```{r, echo = TRUE, eval = TRUE}
+Set `separation_type = TRUE` to ask whether the separation is complete.
+For this model, `complete` is `FALSE` and the separation is quasi-complete.
+
+```{r endo_sep_type}
+endo_sep_type <- update(endo_sep, separation_type = TRUE)
+endo_sep_type
+endo_sep_type$complete
+```
+
+## Solver options
+
+With [**ROI.plugin.glpk**](https://CRAN.R-project.org/package=ROI.plugin.glpk)
+installed, we can use the `glpk` solver.
+
+```{r endo_glpk, eval = requireNamespace("ROI.plugin.glpk", quietly = TRUE)}
 update(endo_sep, solver = "glpk")
 ```
 
@@ -127,15 +145,59 @@ update(endo_sep, implementation = "lpSolveAPI")
 ```
 See `?detect_separation_control` for more options.
 
-As proven in [@kosmidis+firth:2021], an estimator that is always
-finite, regardless whether separation occurs on not, is the
+## Fitting under separation
+
+As proven in @kosmidis+firth:2021, an estimator that is always
+finite, regardless of whether separation occurs, is the
 reduced-bias estimator of [@firth:1993], which is implemented in the
 [**brglm2**](https://CRAN.R-project.org/package=brglm2) R package.
 
 ```{r, echo = TRUE, eval = TRUE}
-library("brglm2")
-summary(update(endo_glm, method = "brglm_fit"))
+summary(update(endo_glm, method = brglm2::brglm_fit))
 ```
+
+# Classifying linear combinations
+
+Suppose we want the PI slope separately for patients with and without
+neovascularization. Add an `NV * PI` interaction and make `present` the
+reference level of `NV`. In this parameterization the PI slope in the
+absent group is the sum of the `PI` and `NVabsent:PI` coefficients.
+
+```{r endo_combination}
+endo_with_reference <- transform(endometrial,
+                                 NV = factor(NV, levels = c(1, 0),
+                                             labels = c("present", "absent")))
+endo_interaction <- update(endo_sep, HG ~ NV * PI + EH, data = endo_with_reference)
+endo_interaction
+classify_linear_combination(endo_interaction, c(PI = 1, "NVabsent:PI" = 1))
+```
+
+
+The estimates of `PI` and `NVabsent:PI` are individually
+indeterminate. The estimate of their sum is finite. The named vector
+provides the weights of the coefficients in the linear
+combination. See @kosmidis:2026 for the classification results and
+`?classify_linear_combination` for the interface.
+
+# Poisson regression
+
+The pre-fit methods support Poisson models with a continuous, strictly
+increasing inverse link from the real line onto $(0,\infty)$. This
+includes Poisson log-linear models. Here `detect_infinite_estimates()`
+checks whether a finite likelihood maximizer exists and classifies the
+coefficient estimates.
+
+```{r poisson_counts}
+counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
+counts_inf <- glm(y ~ group, data = counts, family = poisson("log"),
+                  method = "detect_infinite_estimates")
+counts_inf
+```
+
+Group 1 has only zero counts. Along a likelihood-maximizing sequence,
+its fitted mean approaches zero and the `group` coefficient tends to
+negative infinity. The intercept, which is the log mean for group 0,
+has a finite estimate.
 
 # Citation
 If you found this vignette or **detectseparation** useful, please
@@ -143,3 +205,4 @@ consider citing **detectseparation**. You can find information on how
 to do this by typing `citation("detectseparation")`.
 
 # References
+
