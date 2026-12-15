@@ -222,7 +222,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
                                        start = NULL, etastart = NULL,  mustart = NULL,
                                        offset = NULL, family = gaussian(),
                                        control = list(), intercept = TRUE, singular.ok = TRUE,
-                                       log_link = FALSE, classify = TRUE) {
+                                       log_link = FALSE, coefficient_lps = TRUE) {
     control <- do.call("detect_separation_control", control)
     if (log_link) {
         control$implementation <- "ROI"
@@ -236,7 +236,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     #
     nobs <- NROW(y)
     nvars <- ncol(x)
-    find_coefficients <- nvars > 0L && classify && control$classify &&
+    find_coefficients <- nvars > 0L && coefficient_lps && control$classify &&
         (control$implementation == "ROI" || control$purpose == "find")
     if (is.null(weights)) {
         weights <- rep.int(1, nobs)

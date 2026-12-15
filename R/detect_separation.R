@@ -409,7 +409,7 @@ detect_separation <- function(x, y, weights = NULL,
                                       etastart = etastart,  mustart = mustart,
                                       offset = offset, family = family, control = control,
                                       intercept = intercept, singular.ok = singular.ok,
-                                      log_link = FALSE, classify = !log_link)
+                                      log_link = FALSE, coefficient_lps = !log_link)
     out$complete <- NULL
     if (!poisson_family && isTRUE(out$control$separation_type) && isTRUE(out$outcome)) {
         complete <- separation_type_ROI(x = sweep(out$x, 2L, .column_scales(out$x), "/"),
