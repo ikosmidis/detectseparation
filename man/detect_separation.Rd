@@ -104,8 +104,11 @@ the original parameterization can be classified using
 \code{"finite"}, \code{"positive infinity"}, \code{"negative infinity"},
 \code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.  When
 coefficient-wise linear programs are run, \code{coordinate_lp}
-contains their \code{ranges} and backend-specific \code{status} matrices;
-otherwise it is \code{NULL}. \code{lp_status} records the global LP
+contains their \code{ranges} and backend-specific \code{status} matrices,
+and the vector \code{scale}; otherwise it is \code{NULL}. The \code{ranges} are in
+the units of the coefficients, and \code{scale} records the divisors
+\eqn{1/s_j} used for the comparisons with zero. \code{lp_status}
+records the global LP
 status. Except for log-binomial models, with \code{implementation = "lpSolveAPI"} and \code{purpose = "test"}, no coefficient
 classifications are returned. Empty models also return no
 classifications.
@@ -127,6 +130,13 @@ After excluding observations with zero effective weight, a QR
 decomposition identifies aliased columns of the model
 matrix. Separation detection and classification use the full-rank
 parameterization defined by the remaining columns.
+
+The linear programs bound each direction coordinate by \eqn{|d_j|
+\le 1/s_j}, where \eqn{s_j} is the largest absolute entry of the
+corresponding retained column. Equivalently, they are solved after
+dividing each retained column by \eqn{s_j}, so that the reported
+decisions are invariant to rescaling individual columns of the model
+matrix.
 
 \code{\link[=detect_separation]{detect_separation()}} can be supplied as the \code{method} argument to
 \code{\link[=glm]{glm()}}. \code{\link[=detectSeparation]{detectSeparation()}} is an alias.
@@ -151,7 +161,7 @@ the separation conditions of Albert and Anderson (1984).
 When separation is detected in a binomial model and
 \code{separation_type = TRUE}, an additional linear program solved via
 ROI maximizes the minimum signed margin \eqn{\min_i (Ad)_i},
-subject to \eqn{-1 \le d_j \le 1} for each retained coefficient.
+subject to \eqn{|d_j| \le 1/s_j} for each retained coefficient.
 
 For binomial models with a continuous, strictly increasing inverse
 link \eqn{G(t)} from the real line onto \eqn{(0,1)} and fixed finite
@@ -221,8 +231,9 @@ for the binomial \code{"log"} link.  If finiteness is established, no
 coefficient-wise linear programs are needed. Otherwise, two
 coefficient-wise linear programs per non-aliased coefficient
 minimize and maximize its directional component over the likelihood
-recession cone, subject to each direction coordinate lying in
-\eqn{[-1, 1]}. The minimum and maximum determine the reported
+recession cone, subject to \eqn{|d_j| \le 1/s_j} for each direction
+coordinate. The minimum and maximum are multiplied by \eqn{s_j}
+before they are compared with zero, and determine the reported
 coefficient flag:
 \itemize{
 \item Both minimum and maximum are zero: the coefficient is classified as

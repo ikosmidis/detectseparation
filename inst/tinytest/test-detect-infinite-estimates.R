@@ -13,7 +13,7 @@ expect_equal(unname(coef(m_inf_logit)), c(-Inf, Inf))
 
 ## Empty model
 expect_warning(mempty <- update(m_inf_log, y ~ -1),
-               pattern = "log-binomial model without and intercept")
+               pattern = "log-binomial model without an intercept")
 expect_null(coef(mempty))
 expect_false(mempty$outcome)
 

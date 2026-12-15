@@ -19,3 +19,14 @@ check_ROI_solver <- function(solver) {
     }
     ifelse(y > 0, 0.5, 0)
 }
+
+## Largest absolute entry of each column, used to rescale the columns of LP
+## constraint matrices. Zero columns and empty matrices get scale one.
+.column_scales <- function(x) {
+    if (length(x) == 0L) {
+        return(rep.int(1, ncol(x)))
+    }
+    scales <- unname(apply(abs(x), 2L, max))
+    scales[scales == 0] <- 1
+    scales
+}

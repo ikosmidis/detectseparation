@@ -12,11 +12,11 @@ indicator_design <- rbind(diag(2), c(0, 0))
 for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_warning(suppressMessages(glm(y ~ 0 + x, data = no_intercept,
                                         family = binomial("log"), method = method)),
-                   pattern = "log-binomial model without and intercept")
+                   pattern = "log-binomial model without an intercept")
     detector <- get(method, asNamespace("detectseparation"))
     expect_warning(suppressMessages(detector(design, no_intercept$y,
                                              family = binomial("log"))),
-                   pattern = "log-binomial model without and intercept")
+                   pattern = "log-binomial model without an intercept")
     expect_silent(suppressMessages(detector(indicator_design, c(no_intercept$y, 0),
                                             weights = c(1, 1, 0),
                                             family = binomial("log"), intercept = FALSE)))

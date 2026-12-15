@@ -51,6 +51,8 @@ links other than \code{"log"}, using
 program solutions. It is used in comparisons with zero when detecting
 separation, determining its type, and classifying estimates, and in
 checks on feasibility and objective values of returned solutions.
+These comparisons are made after dividing each column of the model
+matrix by its largest absolute entry.
 Default is \code{1e-04}. Solver-specific accuracy settings can be supplied
 through \code{solver_control}.}
 

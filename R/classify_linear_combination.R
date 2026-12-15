@@ -40,11 +40,16 @@
 #'
 #' Let \eqn{C} denote the separation cone in the reduced
 #' parameterization (the likelihood recession cone for log-binomial
-#' models). Two linear programs give \eqn{L_a = \min_{d \in C \cap
-#' [-1,1]^q} a_R^\top d} and \eqn{U_a = \max_{d \in C \cap [-1,1]^q}
-#' a_R^\top d}, where \eqn{q} is the number of retained
-#' parameters. Since zero is feasible, \eqn{L_a \le 0 \le U_a}. Their
-#' signs classify the estimate of \eqn{\theta}:
+#' models), and let \eqn{B = \{d: |d_j| \le 1/s_j\}}, where \eqn{s_j}
+#' is the largest absolute entry of the \eqn{j}th retained column of the
+#' model matrix. Two linear programs give \eqn{L_a = \min_{d \in C \cap
+#' B} a_R^\top d} and \eqn{U_a = \max_{d \in C \cap B} a_R^\top
+#' d}. Since zero is feasible, \eqn{L_a \le 0 \le U_a}. The signs of
+#' \eqn{L_a} and \eqn{U_a} are the same for any bounded box that
+#' contains zero in its interior, including the unit box used in
+#' Kosmidis (2026); the box \eqn{B} makes the numerical comparisons
+#' invariant to positive rescaling of individual columns of the model
+#' matrix. The signs classify the estimate of \eqn{\theta}:
 #'
 #' * \eqn{L_a = 0 = U_a}: finite (`0`), meaning bounded along every
 #'   likelihood-maximizing sequence.
@@ -68,7 +73,8 @@
 #' finite value of \eqn{\theta}. A finite classification does not
 #' itself imply convergence to a common finite value. For a nonzero
 #' estimable combination, the bounds are divided by the largest
-#' absolute entry of \eqn{a_R} before comparison with zero. These
+#' of \eqn{|a_j|/s_j} over the retained parameters before comparison
+#' with zero. These
 #' comparisons use the tolerance stored in `object`, unless overridden
 #' through `control`. See [detect_separation_control()] for details
 #' on this tolerance.

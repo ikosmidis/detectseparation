@@ -263,7 +263,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         intercept_residuals <- qr.resid(qrx, rep.int(1, nrow(x)))
         has_intercept <- isTRUE(all(abs(intercept_residuals) <= rank_tolerance))
         if (!has_intercept) {
-            warning("The finiteness check and classifications for a log-binomial ",                    "model without and intercept assume a finite ",
+            warning("The finiteness check and classifications for a log-binomial ",                    "model without an intercept assume a finite ",
                     "log-likelihood at some finite coefficient vector.",
                     call. = FALSE)
         }
@@ -299,29 +299,34 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     non_boundary <- !(ones | zeros)
     x <- x[c(which(ones), which(zeros), rep(which(non_boundary), 2)), , drop = FALSE]
     y <- c(y[ones], y[zeros], rep(c(0., 1.), each = sum(non_boundary)))
+    # The global LP is solved with each column divided by its largest
+    # absolute entry, so that decisions do not depend on the units of the
+    # covariates. The coefficient-wise LPs apply the same scaling internally.
+    A <- binomial_cone_constraints(x, y, log_link = log_link)
+    column_scale <- .column_scales(x)
+    A_scaled <- sweep(A, 2L, column_scale, "/")
     # Run linear program
     if (rank == 0) {
         # No nonzero fitted direction remains after removing aliased columns.
         out <- list(outcome = FALSE, beta = numeric(0), status = 0L)
     } else {
-        out <- lp(x = x, y = y,
+        out <- lp(x = sweep(x, 2L, column_scale, "/"), y = y,
                   linear_program = control$linear_program,
                   purpose = control$purpose,
                   tolerance = control$tolerance,
                   solver = control$solver,
                   solver_control = control$solver_control)
     }
-    A <- binomial_cone_constraints(x, y, log_link = log_link)
     if (!log_link && !is.null(out$beta) && rank > 0L && !is.na(out$outcome)) {
         # Use the strict-margin objective for the global decision, and reject
         # an infeasible returned direction rather than interpreting its signs.
         d <- out$beta
         if (length(d) != rank || any(!is.finite(d)) ||
             any(abs(d) > 1 + control$tolerance) ||
-            any(drop(A %*% d) < -control$tolerance * pmax(1, rowSums(abs(A))))) {
+            any(drop(A_scaled %*% d) < -control$tolerance * pmax(1, rowSums(abs(A_scaled))))) {
             out$outcome <- NA
         } else {
-            out$outcome <- sum(A %*% d) > control$tolerance
+            out$outcome <- sum(A_scaled %*% d) > control$tolerance
         }
     }
     coefficient_lp <- NULL
@@ -343,7 +348,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         if (is.na(out$outcome)) {
             # Any successfully established nonzero range certifies an improving
             # direction. A negative global decision needs every bound resolved.
-            ranges <- coefficient_lp$ranges
+            ranges <- coefficient_lp$ranges / coefficient_lp$scale
             valid <- is.finite(ranges) & !is.na(coefficient_lp$status) & coefficient_lp$status == 0L
             if (any(valid[, "upper"] & ranges[, "upper"] > control$tolerance, na.rm = TRUE) ||
                 any(valid[, "lower"] & ranges[, "lower"] < -control$tolerance, na.rm = TRUE)) {

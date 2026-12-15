@@ -270,13 +270,17 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     }
 }
 
-## Range of a^T d over {d: A d >= 0, -1 <= d <= 1}, with the vector a
-## in the column order of A.
+## Range of a^T d over {d: A d >= 0, -1/s <= d <= 1/s}, with the vector a
+## in the column order of A, and s the largest absolute entry of each column
+## of A (one for zero columns).
 ## NULL supplies the standard basis without allocating an identity
 ## matrix. These are directional ranges, not intervals for estimates.
-## Nonzero objectives are divided by their maximum absolute entry for solving
-## and numerical checks. Ranges are returned on the supplied scale; scale
-## records the divisor so that classification can use normalized ranges.
+## The LPs are solved for u = s * d, with the columns of A divided by s, so
+## that -1 <= u <= 1 and decisions do not depend on the units of the columns.
+## Nonzero objectives a / s are divided by their maximum absolute entry for
+## solving and numerical checks. Ranges are returned on the supplied scale;
+## scale records the divisor, max(abs(a / s)), so that classification can use
+## normalized ranges. Coefficient-wise scales are 1 / s.
 ## Each backend supplies an optimality status, a primal solution, and its
 ## objective. An NA range denotes a nonoptimal or numerically unusable solve;
 ## status codes retain their backend-specific meanings (zero means optimal).
@@ -285,17 +289,20 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
 .linear_combination_ranges <- function(A, a, tolerance, make_solver) {
     A <- as.matrix(A)
     q <- ncol(A)
+    column_scale <- .column_scales(A)
+    A <- sweep(A, 2L, column_scale, "/")
     coefficient_wise <- is.null(a)
     if (coefficient_wise) {
         n <- q
         objective_names <- colnames(A)
-        scale <- rep.int(1, n)
+        scale <- 1 / column_scale
     } else {
         if (!is.null(dim(a)) || length(a) != q) {
             stop("a must be a vector with one entry per column of A")
         }
         n <- 1L
         objective_names <- NULL
+        a <- a / column_scale
         scale <- if (q == 0L) 0 else max(abs(a))
     }
     names(scale) <- objective_names
@@ -446,13 +453,14 @@ linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
                                                     tolerance = tolerance,
                                                     solver_control = solver_control)
     }
-    out[c("ranges", "status")]
+    out
 }
 
 # Convert successful directional ranges to flags and classifications. Missing
-# scales denote coefficient-wise objectives, whose scales are one. Dividing
-# by the objective scales makes comparisons with tolerance invariant to positive
-# rescaling. Zero objectives have exact zero bounds and need no division.
+# scales are taken to be one. Dividing by the scales makes comparisons with
+# tolerance invariant to positive rescaling of the objective and of the
+# columns of the constraint matrix. Zero objectives have exact zero bounds
+# and need no division.
 # Aliasing is handled before this calculation; numerical failures remain
 # unresolved, rather than being interpreted as indeterminate limits.
 # The LP workhorses supply the ranges, statuses, and objective scales.

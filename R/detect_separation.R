@@ -46,6 +46,13 @@
 #' matrix. Separation detection and classification use the full-rank
 #' parameterization defined by the remaining columns.
 #'
+#' The linear programs bound each direction coordinate by \eqn{|d_j|
+#' \le 1/s_j}, where \eqn{s_j} is the largest absolute entry of the
+#' corresponding retained column. Equivalently, they are solved after
+#' dividing each retained column by \eqn{s_j}, so that the reported
+#' decisions are invariant to positive rescaling of individual columns
+#' of the model matrix.
+#'
 #' [detect_separation()] can be supplied as the `method` argument to
 #' [glm()]. [detectSeparation()] is an alias.
 #'
@@ -70,7 +77,7 @@
 #' When separation is detected in a binomial model and
 #' `separation_type = TRUE`, an additional linear program solved via
 #' ROI maximizes the minimum signed margin \eqn{\min_i (Ad)_i},
-#' subject to \eqn{-1 \le d_j \le 1} for each retained coefficient.
+#' subject to \eqn{|d_j| \le 1/s_j} for each retained coefficient.
 #'
 #' For binomial models with a continuous, strictly increasing inverse
 #' link \eqn{G(t)} from the real line onto \eqn{(0,1)} and fixed finite
@@ -137,8 +144,9 @@
 #' coefficient-wise linear programs are needed. Otherwise, two
 #' coefficient-wise linear programs per non-aliased coefficient
 #' minimize and maximize its directional component over the likelihood
-#' recession cone, subject to each direction coordinate lying in
-#' \eqn{[-1, 1]}. The minimum and maximum determine the reported
+#' recession cone, subject to \eqn{|d_j| \le 1/s_j} for each direction
+#' coordinate. The minimum and maximum are multiplied by \eqn{s_j}
+#' before they are compared with zero, and determine the reported
 #' coefficient flag:
 #'
 #' * Both minimum and maximum are zero: the coefficient is classified as
@@ -256,8 +264,11 @@
 #' `"finite"`, `"positive infinity"`, `"negative infinity"`,
 #' `"indeterminate"`, `"aliased"`, and `"unresolved"`.  When
 #' coefficient-wise linear programs are run, `coordinate_lp`
-#' contains their `ranges` and backend-specific `status` matrices;
-#' otherwise it is `NULL`. `lp_status` records the global LP
+#' contains their `ranges` and backend-specific `status` matrices,
+#' and the vector `scale`; otherwise it is `NULL`. The `ranges` are in
+#' the units of the coefficients, and `scale` records the divisors
+#' \eqn{1/s_j} used for the comparisons with zero. `lp_status`
+#' records the global LP
 #' status. Except for log-binomial models, with `implementation =
 #' "lpSolveAPI"` and `purpose = "test"`, no coefficient
 #' classifications are returned. Empty models also return no
@@ -394,7 +405,8 @@ detect_separation <- function(x, y, weights = NULL,
                                       log_link = FALSE, classify = !log_link)
     out$complete <- NULL
     if (!poisson_family && isTRUE(out$control$separation_type) && isTRUE(out$outcome)) {
-        complete <- separation_type_ROI(x = out$x, y = out$y,
+        complete <- separation_type_ROI(x = sweep(out$x, 2L, .column_scales(out$x), "/"),
+                                        y = out$y,
                                         solver = out$control$solver,
                                         tolerance = out$control$tolerance,
                                         solver_control = out$control$solver_control)
@@ -471,6 +483,8 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     program solutions. It is used in comparisons with zero when detecting
 #'     separation, determining its type, and classifying estimates, and in
 #'     checks on feasibility and objective values of returned solutions.
+#'     These comparisons are made after dividing each column of the model
+#'     matrix by its largest absolute entry.
 #'     Default is `1e-04`. Solver-specific accuracy settings can be supplied
 #'     through `solver_control`.
 #' @param linear_program should [detect_separation()] solve the

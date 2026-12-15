@@ -170,12 +170,13 @@ for (backend in names(backends)) {
     })
     names(basis) <- colnames(A)
     basis <- list(ranges = do.call(rbind, lapply(basis, function(x) drop(x$ranges))),
-                  status = do.call(rbind, lapply(basis, function(x) drop(x$status))))
+                  status = do.call(rbind, lapply(basis, function(x) drop(x$status))),
+                  scale = vapply(basis, function(x) x$scale, numeric(1L)))
     coefficient_result <- coefficient_backends[[backend]](A)
-    expect_identical(names(coefficient_result), c("ranges", "status"), info = backend)
+    expect_identical(names(coefficient_result), c("ranges", "status", "scale"), info = backend)
     expect_equal(basis, coefficient_result,
                  tolerance = 1e-04, info = backend)
-    expect_equal(calculate(A, NULL)[c("ranges", "status")], coefficient_result,
+    expect_equal(calculate(A, NULL), coefficient_result,
                  tolerance = 1e-04, info = backend)
     expect_equal(classify(coefficient_result), classify(basis), info = backend)
 
@@ -205,12 +206,17 @@ endo_a["PI"] <- 1
 endo_adjustment["NVabsent:PI"] <- 1
 endo_contrasts <- list(PI = endo_a, adjustment = endo_adjustment,
                        absent_slope = endo_a + endo_adjustment)
-endo_expected <- cbind(lower = c(-1 / 49, -1, 0), upper = c(1, 1 / 49, 0))
+## The largest absolute entries of the PI and NVabsent:PI columns are 49 and
+## 48, so the directions satisfy |d_PI| <= 1 / 49 and |d_NVabsent:PI| <= 1 / 48.
+## On the cone d_NVabsent:PI = -d_PI, so both ranges are [-1 / 49, 1 / 49].
+endo_expected <- cbind(lower = c(-1 / 49, -1 / 49, 0), upper = c(1 / 49, 1 / 49, 0))
 rownames(endo_expected) <- names(endo_contrasts)
+endo_scale <- setNames(c(1 / 49, 1 / 48, 1 / 48), names(endo_contrasts))
 for (calculate in backends) {
     out <- lapply(endo_contrasts, function(a) calculate(endo_A, a))
     expect_equal(do.call(rbind, lapply(out, function(x) drop(x$ranges))),
                  endo_expected, tolerance = 1e-04)
+    expect_equal(vapply(out, function(x) x$scale, numeric(1L)), endo_scale)
     expect_true(all(vapply(out, function(x) all(x$status == 0L), logical(1L))))
     expect_equal(unname(vapply(out, function(x) classify(x)$classification, character(1L))),
                  c("indeterminate", "indeterminate", "finite"))

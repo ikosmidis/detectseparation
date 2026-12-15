@@ -70,7 +70,7 @@ maximizes the likelihood. These conclusions assume that some finite
 coefficient vector gives valid fitted probabilities and positive likelihood.
 The function `detect_infinite_estimates()` uses this LP as an initial
 finiteness check. When finiteness is not established, coefficient-wise LPs
-with each direction coordinate restricted to $[-1, 1]$ classify individual
+with each direction coordinate restricted to a bounded interval classify individual
 coefficients as finite, positive infinity, negative infinity, or
 indeterminate. See `?detect_separation`
 for the details of these classifications.
