@@ -29,6 +29,8 @@
 #' @param x `x` is a design matrix of dimension `n * p`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
+#' @param weights an optional numeric vector of prior observation weights.
+#'     With `NULL`, every observation has prior weight one.
 #' @param control a list of parameters controlling separation
 #'     detection. See `detect_separation_control()` for details.
 #' @param start currently not used.
@@ -44,82 +46,79 @@
 #' matrix. Separation detection and classification use the full-rank
 #' parameterization defined by the remaining columns.
 #'
-#' Express the binomial responses as success and failure counts, and let
-#' \eqn{X_1} and \eqn{X_0} contain the model-matrix rows with positive
-#' success and failure counts, respectively. An observation with both
-#' successes and failures contributes a row to both matrices. With
-#' \eqn{A = [X_1^\top, -X_0^\top]^\top}, the separation cone is
-#' \eqn{C = \{d: A d \ge 0\}}. Its nonzero elements are separating
-#' directions, and the components of \eqn{A d} are signed margins.
+#' Express the binomial responses as success and failure counts, and
+#' let \eqn{X_1} and \eqn{X_0} contain the model-matrix rows with
+#' positive success and failure counts, respectively. An observation
+#' with both successes and failures contributes a row to both
+#' matrices. With \eqn{A = [X_1^\top, -X_0^\top]^\top}, the separation
+#' cone is \eqn{C = \{d: A d \ge 0\}}. Its nonzero elements are
+#' separating directions, and the components of \eqn{A d} are signed
+#' margins.
 #'
-#' In the retained full-rank parameterization, complete separation occurs
-#' when some direction in \eqn{C} has every signed margin strictly positive.
-#' Quasi-complete separation occurs when \eqn{C \ne \{0\}} but no such
-#' direction exists. Overlap occurs when \eqn{C = \{0\}}. These are the
-#' separation conditions of Albert and Anderson (1984).
+#' In the retained full-rank parameterization, complete separation
+#' occurs when some direction in \eqn{C} has every signed margin
+#' strictly positive.  Quasi-complete separation occurs when \eqn{C
+#' \ne \{0\}} but no direction exists having all signed margins
+#' strictly positive. Overlap occurs when \eqn{C = \{0\}}. These are
+#' the separation conditions of Albert and Anderson (1984).
 #'
-#' For binomial models, assume that the inverse link \eqn{G(t)} is
-#' continuous and strictly increasing, with limits zero and one as
-#' \eqn{t} tends to negative and positive infinity, respectively. These
-#' assumptions cover logit, probit, log-log, complementary log-log, and
-#' cauchit links. With a full-rank model matrix and fixed finite offsets,
-#' overlap is equivalent to the existence of a finite maximizing parameter
-#' vector. Under separation, no finite parameter vector attains the
-#' log-likelihood supremum, and at least one parameter estimate is
-#' classified as diverging or indeterminate.
+#' For binomial models with a continuous, strictly increasing inverse
+#' link \eqn{G(t)} from the real line onto \eqn{(0,1)} and fixed finite
+#' offsets, overlap is equivalent to the existence of a finite maximizing
+#' parameter vector in the retained parameterization. Under separation,
+#' no finite parameter vector attains the log-likelihood supremum, and at
+#' least one parameter estimate is classified as diverging or
+#' indeterminate. The inverse-link assumptions cover logit, probit,
+#' log-log, complementary log-log, and cauchit links.
 #'
 #' Kosmidis (2026, Section 4) describes the linear programs for
 #' detecting separation, distinguishing complete from quasi-complete
 #' separation, and classifying coefficient estimates.
 #'
-#' The binomial `"log"` link has a restricted predictor domain. Its
-#' geometric separation cone is still \eqn{C}, but coefficient
-#' classifications use the likelihood recession cone in Schwendinger
-#' et al. (2021), where success predictors remain constant and failure
-#' predictors cannot increase. Consequently, geometric separation in a
-#' log-binomial model need not exclude a finite maximizing parameter
-#' vector. [detect_separation()] reports the geometric separation
-#' decision; [detect_infinite_estimates()] reports whether a finite
-#' maximizing parameter vector exists. Both return the same
-#' coefficient classifications.  For log-binomial models,
-#' `control$implementation` in the `detect_separation` result records
-#' the backend for the geometric separation check. The coefficient
-#' classifications use ROI.
+#' In log-binomial models, an intercept and finite offsets guarantee a
+#' finite log-likelihood at some finite coefficient vector. The methods
+#' check for an intercept in the retained design matrix. For models
+#' without an intercept, they issue a warning and assume that such a
+#' vector exists. This requires nonpositive linear predictors for all
+#' observations with positive effective weight and strictly negative
+#' predictors for those with at least one failure.
 #'
-#' The implementation issues a warning for binomial links with names other
-#' than `"logit"`, `"log"`, `"probit"`, `"cauchit"`, or `"cloglog"`;
-#' the inverse-link assumptions are not checked for custom links.
+#' [detect_separation()] uses \eqn{C} to check for geometric separation,
+#' which can coexist with a finite likelihood maximizer in a log-binomial
+#' model. [detect_infinite_estimates()] checks finiteness using the
+#' likelihood recession cone from Schwendinger et al. (2021), with
+#' \eqn{X_1 d = 0} and \eqn{X_0 d \le 0}. Both functions use this cone
+#' and ROI to classify coefficient estimates. The `control$implementation`
+#' field in a `detect_separation` result refers to the geometric check.
+#'
+#' The implementation issues a warning for binomial links with names
+#' other than `"logit"`, `"log"`, `"probit"`, `"cauchit"`, or
+#' `"cloglog"`; the inverse-link assumptions are not checked for
+#' custom links.
 #'
 #' For Poisson-response models, the inverse link \eqn{h(t)} must be
-#' continuous and strictly increasing, with limits zero and infinity as
-#' \eqn{t} tends to negative and positive infinity, respectively. The log
-#' link satisfies these conditions. Custom links, such as a soft-plus
-#' inverse link, are supported assuming the same properties; these are
-#' not checked for custom links. The built-in identity and square-root
-#' links are not supported.
+#' continuous and strictly increasing, with limits zero and infinity
+#' as \eqn{t} tends to negative and positive infinity,
+#' respectively. The Poisson log link satisfies these conditions. For
+#' custom links, the methods assume that the inverse link satisfies
+#' these conditions. The built-in identity and square-root links
+#' produce an error.
 #'
 #' Let \eqn{X_+} and \eqn{X_0} contain the model-matrix rows for
 #' positive and zero Poisson responses. The Poisson separation cone is
 #' \eqn{\{d: X_+ d = 0, X_0 d \le 0\}}. A separating direction
 #' strictly decreases at least one zero-response predictor. Following
 #' Kosmidis (2026, Section 6.1), each positive response is recoded
-#' internally as one success and one failure, and each zero response as
-#' one failure. The resulting binomial representation has the same
+#' internally as one success and one failure, and each zero response
+#' as one failure. The resulting binomial representation has the same
 #' cone, so the existing global and coefficient-wise linear programs
-#' apply. The selected implementation is used, including for log-Poisson
-#' models, and the original Poisson family is retained in the output.
-#' Finite offsets and positive weights do not affect the cone.
-#' Observations with zero weight are excluded.
+#' apply.
 #'
 #' When separation is detected in a binomial model and
-#' `separation_type = TRUE`, an additional linear program solved via ROI
-#' maximizes the minimum signed margin \eqn{\min_i (Ad)_i}, subject to
-#' \eqn{-1 \le d_j \le 1} for each retained coefficient. An optimal
-#' margin above `tolerance` is reported as complete separation. An
-#' optimal margin at or below `tolerance` is reported as quasi-complete
-#' separation. See [detect_separation_control()] for these settings and
-#' Konis (2007, Section 1.3 and Chapter 4) for the formulation. For
-#' Poisson models, `separation_type` is ignored.
+#' `separation_type = TRUE`, an additional linear program solved via
+#' ROI maximizes the minimum signed margin \eqn{\min_i (Ad)_i},
+#' subject to \eqn{-1 \le d_j \le 1} for each retained
+#' coefficient. For Poisson models, `separation_type` is ignored.
 #'
 #' Coefficient classification first checks finiteness using
 #' `separator_ROI()`, `separator_lpSolveAPI()` (a modified version of
@@ -129,9 +128,7 @@
 #' coefficient-wise linear programs per non-aliased coefficient
 #' minimize and maximize its directional component over the likelihood
 #' recession cone, subject to each direction coordinate lying in
-#' \eqn{[-1, 1]}. For binomial models with the full-range inverse
-#' links above and for supported Poisson models, this is the
-#' separation cone. The minimum and maximum determine the reported
+#' \eqn{[-1, 1]}. The minimum and maximum determine the reported
 #' coefficient flag:
 #'
 #' * Both minimum and maximum are zero: the coefficient is classified as
@@ -142,11 +139,6 @@
 #'   to negative infinity (`-Inf`; classification `"negative infinity"`).
 #' * The minimum is negative and the maximum is positive: the estimate is
 #'   indeterminate (`NA`; classification `"indeterminate"`).
-#'
-#' Comparisons with zero use `tolerance` in
-#' [detect_separation_control()].
-#' For log-binomial models, these conclusions assume that some finite
-#' coefficient vector gives valid fitted probabilities and positive likelihood.
 #'
 #' A sequence \eqn{\{\beta^{(m)}\}} is likelihood-maximizing if
 #' \eqn{\ell(\beta^{(m)}) \to \ell^*}, where
@@ -159,14 +151,14 @@
 #' supremum equals \eqn{\ell^*} at every finite value of that coefficient.
 #'
 #' A finite classification does not itself imply convergence to a
-#' common finite value.  For binomial models whose inverse link
-#' satisfies the full-range assumptions above, strict concavity of
-#' both \eqn{\log G(t)} and \eqn{\log\{1-G(t)\}} ensures a common
-#' finite limit for every combination classified as finite, under
-#' separation or overlap. Logit, probit, and complementary log-log
-#' links satisfy this additional condition.  A finite classification
-#' also applies when finite maximizing values are not unique, as can
-#' occur with binomial `"log"` and `"cauchit"` links.
+#' common finite value. For example, a finite classification also
+#' applies when finite maximizing values are not unique, as can occur
+#' with binomial `"log"` and `"cauchit"` links. For binomial models
+#' whose inverse link satisfies the assumptions above, strict
+#' concavity of both \eqn{\log G(t)} and \eqn{\log\{1-G(t)\}} ensures
+#' a common finite limit for every combination classified as finite,
+#' under separation or overlap. Logit, probit, and complementary
+#' log-log links satisfy this additional condition.
 #'
 #' [coef()] and [coefficients()] extract the numeric flags: `0`
 #' indicates a finite classification and is not an estimated
