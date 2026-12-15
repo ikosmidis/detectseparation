@@ -276,7 +276,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
 ## NULL supplies the standard basis without allocating an identity
 ## matrix. These are directional ranges, not intervals for estimates.
 ## The LPs are solved for u = s * d, with the columns of A divided by s, so
-## that -1 <= u <= 1 and decisions do not depend on the units of the columns.
+## that -1 <= u <= 1 and decisions are less sensitive to the units of the columns.
 ## Nonzero objectives a / s are divided by their maximum absolute entry for
 ## solving and classification. Keep the normalized bounds as well as the
 ## bounds in the supplied units. Coefficient-wise scales are 1 / s.
