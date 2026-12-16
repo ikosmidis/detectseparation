@@ -43,7 +43,7 @@
 #' @source
 #'
 #' The packaged data set was downloaded in `.dat` format from
-#' <https://users.stat.ufl.edu/~aa/glm/data/>. The latter link
+#' <https://alanagresti.com/glm/data/>. The latter link
 #' provides the data sets used in Agresti (2015).
 #'
 #' The endometrial data set was first analyzed in Heinze and
