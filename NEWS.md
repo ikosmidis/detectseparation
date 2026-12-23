@@ -1,3 +1,27 @@
+# detectseparation (development version)
+
+## New functionality
+
++ `detect_separation()` and `detect_infinite_estimates()` have methods
+  for `"glm"` objects, including fits from `brglm2::brglm_fit()`. The
+  results are the same as those from using the functions as the
+  `method` argument of `glm()`.
+
+## Other improvements, updates and additions
+
++ `detect_separation()` and `detect_infinite_estimates()` are now S3
+  generics. Their default methods provide the existing functionality,
+  directly or through the `method` argument of `glm()`.
+
+## Bug fixes
+
++ `detect_separation()`, `detect_infinite_estimates()`, and
+  `classify_linear_combination()` now handle the `quasibinomial()` and
+  `quasipoisson()` families as the corresponding binomial and Poisson
+  models. Previously, `quasipoisson()` responses equal to one and
+  `quasibinomial("log")` models could be reported as having infinite
+  or indeterminate estimates when all estimates are finite.
+
 # detectseparation 0.5
 
 ## New functionality

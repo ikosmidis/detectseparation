@@ -27,7 +27,7 @@
 #'   separation.
 #'
 #' The two detection methods can be supplied as the `method` argument
-#' to [glm()].
+#' to [glm()], or applied to the fitted model object.
 #'
 #' Along every likelihood-maximizing sequence, an estimate classified
 #' as finite stays bounded, and one classified as diverging tends to
@@ -60,6 +60,7 @@
 #' @name detectseparation
 #' @import ROI.plugin.lpsolve
 #' @importFrom stats coef coefficients gaussian update vcov sd binomial nobs
+#' @importFrom stats model.frame model.matrix model.offset model.response model.weights
 #' @importFrom graphics matplot
 #'
 "_PACKAGE"

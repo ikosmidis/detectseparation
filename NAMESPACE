@@ -3,6 +3,10 @@
 S3method(check_infinite_estimates,glm)
 S3method(classify_linear_combination,detect_infinite_estimates)
 S3method(classify_linear_combination,detect_separation)
+S3method(detect_infinite_estimates,default)
+S3method(detect_infinite_estimates,glm)
+S3method(detect_separation,default)
+S3method(detect_separation,glm)
 S3method(plot,inf_check)
 S3method(print,detect_infinite_estimates)
 S3method(print,detect_separation)
@@ -23,6 +27,11 @@ importFrom(stats,
   coef,
   coefficients,
   gaussian,
+  model.frame,
+  model.matrix,
+  model.offset,
+  model.response,
+  model.weights,
   nobs,
   sd,
   update,

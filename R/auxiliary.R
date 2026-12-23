@@ -1,5 +1,5 @@
-# ensure the solver is loaded using the ROI plugin mechanism; if
-# the plugin is not available then stop, naming the package to install
+# ensure the solver is loaded using the ROI plugin mechanism; if the
+# plugin is not available then stop, naming the package to install
 check_ROI_solver <- function(solver) {
     if (solver != "lpsolve") {
         roi_plugin_name <- paste0("ROI.plugin.", solver)
@@ -7,6 +7,48 @@ check_ROI_solver <- function(solver) {
             stop("Package '", roi_plugin_name, "' must be installed to use solver '",
                  solver, "'", call. = FALSE)
         }
+    }
+}
+
+## For detection methods that have `...` only for consistency with their
+## generics. Unknown arguments are errors, rather than being ignored.
+.stop_unused_arguments <- function(...) {
+    dots <- list(...)
+    if (length(dots) > 0L) {
+        stop("unused arguments: ", paste(names(dots), collapse = ", "),
+             call. = FALSE)
+    }
+}
+
+## Inputs for the default detection methods from a glm object, as glm()
+## passes them to its fitting method. The estimates are not used. Other
+## classes that inherit from "glm" can have different likelihoods or
+## parameters.
+.glm_inputs <- function(object) {
+    unsupported <- setdiff(class(object), c("brglmFit", "glm", "lm"))
+    if (length(unsupported) > 0L) {
+        stop("objects of class ", paste(sQuote(unsupported, FALSE), collapse = ", "),
+             " are not supported", call. = FALSE)
+    }
+    mf <- model.frame(object)
+    list(x = model.matrix(object),
+         y = model.response(mf, "any"),
+         weights = as.vector(model.weights(mf)),
+         offset = as.vector(model.offset(mf)),
+         family = object$family,
+         intercept = attr(object$terms, "intercept") > 0L)
+}
+
+## Name of the response model that determines the
+## cone. Quasi-likelihoods have the same separation cones as the
+## likelihoods they are based on.
+.response_family <- function(family) {
+    if (isTRUE(family$family == "quasibinomial")) {
+        "binomial"
+    } else if (isTRUE(family$family == "quasipoisson")) {
+        "poisson"
+    } else {
+        family$family
     }
 }
 

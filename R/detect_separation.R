@@ -26,7 +26,8 @@
 #'
 #' @aliases detectSeparation print.detect_separation
 #'
-#' @param x `x` is a design matrix of dimension `n * p`.
+#' @param x a design matrix of dimension `n * p`, or an object of class
+#'     `"glm"`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
 #' @param weights an optional numeric vector of prior observation weights.
@@ -38,6 +39,8 @@
 #' @param etastart currently not used.
 #' @param singular.ok logical. If `FALSE`, a singular model is an
 #'     error.
+#' @param ... further arguments passed to methods. The methods here
+#'     raise an error for arguments they do not recognize.
 #'
 #' @details
 #'
@@ -53,7 +56,18 @@
 #' in the scaled coordinates.
 #'
 #' [detect_separation()] can be supplied as the `method` argument to
-#' [glm()]. [detectSeparation()] is an alias.
+#' [glm()]. [detectSeparation()] is an alias. [detect_separation()] is
+#' a generic function. Its default method takes a design matrix and a
+#' response vector, and is the one used by [glm()].
+#'
+#' The method for objects of class `"glm"` takes the model matrix,
+#' response, prior weights, offset, and family from a fitted model, and
+#' gives the same results as refitting it with `method =
+#' "detect_separation"`. The estimates in the object are not used, so
+#' the fit need not have converged. Fits from [brglm2::brglm_fit()] are
+#' also supported, and the results refer to the maximum likelihood
+#' estimates of the same model. Objects of other classes that inherit
+#' from `"glm"` are an error.
 #'
 #' ## Binomial models
 #'
@@ -133,6 +147,14 @@
 #' as one failure. The resulting binomial representation has the same
 #' cone, so the existing global and coefficient-wise linear programs
 #' apply. For Poisson models, `separation_type` is ignored.
+#'
+#' ## Quasi-binomial and quasi-Poisson models
+#'
+#' The [quasibinomial()] and [quasipoisson()] families have the same
+#' estimating equations for the regression parameters as the
+#' [binomial()] and [poisson()] families with the same link. They are
+#' handled as the corresponding binomial and Poisson models, and the
+#' supplied family is retained in the result.
 #'
 #' ## Coefficient classification
 #'
@@ -333,6 +355,11 @@
 #' # The maximum likelihood estimate for NV diverges to positive infinity.
 #' summary(update(endometrial_sep, method = "glm.fit"))
 #'
+#' # The same results from a fitted model
+#' endometrial_ml <- glm(HG ~ NV + PI + EH, data = endometrial,
+#'                       family = binomial("logit"))
+#' detect_separation(endometrial_ml)
+#'
 #' # If we want to further check for the type of separation (complete
 #' # or quasi-complete) we can do
 #' endometrial_sep_type <- update(endometrial_sep, separation_type = TRUE)
@@ -383,13 +410,22 @@
 #' }
 #' }
 #' @export
-detect_separation <- function(x, y, weights = NULL,
-                              start = NULL, etastart = NULL,  mustart = NULL,
-                              offset = NULL, family = gaussian(),
-                              control = list(), intercept = TRUE, singular.ok = TRUE) {
-    poisson_family <- isTRUE(family$family == "poisson")
-    log_link <- isTRUE(family$family == "binomial") && isTRUE(family$link == "log")
-    if (isTRUE(family$family == "binomial")) {
+detect_separation <- function(x, ...) {
+    UseMethod("detect_separation")
+}
+
+#' @rdname detect_separation
+#' @export
+detect_separation.default <- function(x, y, weights = NULL,
+                                      start = NULL, etastart = NULL,  mustart = NULL,
+                                      offset = NULL, family = gaussian(),
+                                      control = list(), intercept = TRUE, singular.ok = TRUE,
+                                      ...) {
+    .stop_unused_arguments(...)
+    response_family <- .response_family(family)
+    poisson_family <- isTRUE(response_family == "poisson")
+    log_link <- isTRUE(response_family == "binomial") && isTRUE(family$link == "log")
+    if (isTRUE(response_family == "binomial")) {
         reliable_links <- c("logit", "log", "probit", "cauchit", "cloglog")
         if (!isTRUE(family$link %in% reliable_links)) {
             warning("`detect_separation()` results may be unreliable for binomial-response GLMs",
@@ -436,6 +472,16 @@ detect_separation <- function(x, y, weights = NULL,
     out$converged <- !is.na(out$outcome)
     class(out) <- out$class <- "detect_separation"
     out
+}
+
+#' @rdname detect_separation
+#' @export
+detect_separation.glm <- function(x, control = list(), ...) {
+    .stop_unused_arguments(...)
+    inputs <- .glm_inputs(x)
+    detect_separation.default(x = inputs$x, y = inputs$y, weights = inputs$weights,
+                              offset = inputs$offset, family = inputs$family,
+                              control = control, intercept = inputs$intercept)
 }
 
 #' @method print detect_separation

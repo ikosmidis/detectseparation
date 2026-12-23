@@ -33,7 +33,7 @@ separation.
 }
 
 The two detection methods can be supplied as the \code{method} argument
-to \code{\link[=glm]{glm()}}.
+to \code{\link[=glm]{glm()}}, or applied to the fitted model object.
 
 Along every likelihood-maximizing sequence, an estimate classified
 as finite stays bounded, and one classified as diverging tends to

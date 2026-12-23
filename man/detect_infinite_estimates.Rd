@@ -4,9 +4,13 @@
 \name{detect_infinite_estimates}
 \alias{detect_infinite_estimates}
 \alias{detectInfiniteEstimates}
+\alias{detect_infinite_estimates.default}
+\alias{detect_infinite_estimates.glm}
 \title{Classify maximum likelihood estimates of regression parameters}
 \usage{
-detect_infinite_estimates(
+detect_infinite_estimates(x, ...)
+
+\method{detect_infinite_estimates}{default}(
   x,
   y,
   weights = NULL,
@@ -17,25 +21,20 @@ detect_infinite_estimates(
   family = gaussian(),
   control = list(),
   intercept = TRUE,
-  singular.ok = TRUE
+  singular.ok = TRUE,
+  ...
 )
 
-detectInfiniteEstimates(
-  x,
-  y,
-  weights = NULL,
-  start = NULL,
-  etastart = NULL,
-  mustart = NULL,
-  offset = NULL,
-  family = gaussian(),
-  control = list(),
-  intercept = TRUE,
-  singular.ok = TRUE
-)
+\method{detect_infinite_estimates}{glm}(x, control = list(), ...)
+
+detectInfiniteEstimates(x, ...)
 }
 \arguments{
-\item{x}{\code{x} is a design matrix of dimension \code{n * p}.}
+\item{x}{a design matrix of dimension \code{n * p}, or an object of class
+\code{"glm"}.}
+
+\item{...}{further arguments passed to methods. The methods here
+raise an error for arguments they do not recognize.}
 
 \item{y}{a response vector of length \code{n}, or for binomial models a
 two-column matrix of success and failure counts.}
@@ -129,8 +128,21 @@ detection and coefficient classification, retaining the original
 Poisson family. The built-in identity and square-root links produce
 an error.
 
+The \code{\link[=quasibinomial]{quasibinomial()}} and \code{\link[=quasipoisson]{quasipoisson()}} families are handled as
+the corresponding binomial and Poisson models.
+
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} can be passed directly as a method to
-the \code{\link[=glm]{glm()}} function. See the examples.
+the \code{\link[=glm]{glm()}} function. See the examples. It is a generic function,
+whose default method takes a design matrix and a response vector, and
+is the one used by \code{\link[=glm]{glm()}}.
+
+The method for objects of class \code{"glm"} takes the model matrix,
+response, prior weights, offset, and family from a fitted model, and
+gives the same results as refitting it with \code{method = "detect_infinite_estimates"}. The estimates in the object are not used, so
+the fit need not have converged. Fits from \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}} are
+also supported, and the results refer to the maximum likelihood
+estimates of the same model. Objects of other classes that inherit
+from \code{"glm"} are an error.
 
 \code{\link[=detectInfiniteEstimates]{detectInfiniteEstimates()}} is an alias for
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}.
@@ -156,6 +168,10 @@ coef(inf)    # Both estimates are classified as finite
 counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
 glm(y ~ group, data = counts, family = poisson(),
     method = "detect_infinite_estimates")
+
+# The same results from a fitted model
+counts_ml <- glm(y ~ group, data = counts, family = poisson())
+detect_infinite_estimates(counts_ml)
 
 }
 \references{

@@ -24,7 +24,8 @@
 #'
 #' @aliases detectInfiniteEstimates
 #'
-#' @param x `x` is a design matrix of dimension `n * p`.
+#' @param x a design matrix of dimension `n * p`, or an object of class
+#'     `"glm"`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
 #' @param weights an optional numeric vector of prior observation weights.
@@ -38,6 +39,8 @@
 #' @param etastart currently not used.
 #' @param singular.ok logical. If `FALSE`, a singular model is an
 #'     error.
+#' @param ... further arguments passed to methods. The methods here
+#'     raise an error for arguments they do not recognize.
 #'
 #'
 #' @details
@@ -73,8 +76,22 @@
 #' Poisson family. The built-in identity and square-root links produce
 #' an error.
 #'
+#' The [quasibinomial()] and [quasipoisson()] families are handled as
+#' the corresponding binomial and Poisson models.
+#'
 #' [detect_infinite_estimates()] can be passed directly as a method to
-#' the [glm()] function. See the examples.
+#' the [glm()] function. See the examples. It is a generic function,
+#' whose default method takes a design matrix and a response vector, and
+#' is the one used by [glm()].
+#'
+#' The method for objects of class `"glm"` takes the model matrix,
+#' response, prior weights, offset, and family from a fitted model, and
+#' gives the same results as refitting it with `method =
+#' "detect_infinite_estimates"`. The estimates in the object are not used, so
+#' the fit need not have converged. Fits from [brglm2::brglm_fit()] are
+#' also supported, and the results refer to the maximum likelihood
+#' estimates of the same model. Objects of other classes that inherit
+#' from `"glm"` are an error.
 #'
 #' [detectInfiniteEstimates()] is an alias for
 #' [detect_infinite_estimates()].
@@ -159,14 +176,27 @@
 #' glm(y ~ group, data = counts, family = poisson(),
 #'     method = "detect_infinite_estimates")
 #'
+#' # The same results from a fitted model
+#' counts_ml <- glm(y ~ group, data = counts, family = poisson())
+#' detect_infinite_estimates(counts_ml)
+#'
 #' @export
-detect_infinite_estimates <- function(x, y, weights = NULL,
-                                      start = NULL, etastart = NULL,  mustart = NULL,
-                                      offset = NULL, family = gaussian(),
-                                      control = list(), intercept = TRUE, singular.ok = TRUE) {
-    if (isTRUE(family$family == "poisson")) {
+detect_infinite_estimates <- function(x, ...) {
+    UseMethod("detect_infinite_estimates")
+}
+
+#' @rdname detect_infinite_estimates
+#' @export
+detect_infinite_estimates.default <- function(x, y, weights = NULL,
+                                              start = NULL, etastart = NULL,  mustart = NULL,
+                                              offset = NULL, family = gaussian(),
+                                              control = list(), intercept = TRUE, singular.ok = TRUE,
+                                              ...) {
+    .stop_unused_arguments(...)
+    response_family <- .response_family(family)
+    if (isTRUE(response_family == "poisson")) {
         y <- .poisson_pseudo_response(y, family)
-    } else if (isTRUE(family$family != "binomial")) {
+    } else if (isTRUE(response_family != "binomial")) {
         warning("`detect_infinite_estimates()` has been developed for use with binomial- or Poisson-response GLMs")
     }
     nobs <- NROW(y)
@@ -180,11 +210,21 @@ detect_infinite_estimates <- function(x, y, weights = NULL,
                                       etastart = etastart,  mustart = mustart,
                                       offset = offset, family = family, control = control,
                                       intercept = intercept, singular.ok = singular.ok,
-                                      log_link = isTRUE(family$family == "binomial") &&
+                                      log_link = isTRUE(response_family == "binomial") &&
                                           isTRUE(family$link == "log"))
     out$converged <- !is.na(out$outcome)
     class(out) <- out$class <- "detect_infinite_estimates"
     out
+}
+
+#' @rdname detect_infinite_estimates
+#' @export
+detect_infinite_estimates.glm <- function(x, control = list(), ...) {
+    .stop_unused_arguments(...)
+    inputs <- .glm_inputs(x)
+    detect_infinite_estimates.default(x = inputs$x, y = inputs$y, weights = inputs$weights,
+                                      offset = inputs$offset, family = inputs$family,
+                                      control = control, intercept = inputs$intercept)
 }
 
 #' @method print detect_infinite_estimates

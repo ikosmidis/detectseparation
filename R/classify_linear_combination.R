@@ -183,7 +183,8 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
     if (is.null(p) || is.null(object$family)) {
         stop("Parameterization or family information is required")
     }
-    if (!isTRUE(object$family$family %in% c("binomial", "poisson"))) {
+    response_family <- .response_family(object$family)
+    if (!isTRUE(response_family %in% c("binomial", "poisson"))) {
         stop("Classification requires a binomial- or Poisson-response model")
     }
     if (!is.numeric(a) || is.complex(a) || !is.null(dim(a)) || any(!is.finite(a))) {
@@ -220,7 +221,7 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
         }
         control <- do.call("detect_separation_control", utils::modifyList(object$control, control))
     }
-    log_link <- isTRUE(object$family$family == "binomial") && isTRUE(object$family$link == "log")
+    log_link <- isTRUE(response_family == "binomial") && isTRUE(object$family$link == "log")
     if (log_link) {
         control$implementation <- "ROI"
     }

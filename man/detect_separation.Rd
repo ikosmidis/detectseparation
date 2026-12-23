@@ -4,10 +4,14 @@
 \alias{detect_separation}
 \alias{detectSeparation}
 \alias{print.detect_separation}
+\alias{detect_separation.default}
+\alias{detect_separation.glm}
 \title{Detect separation and classify maximum likelihood estimates of
 regression parameters}
 \usage{
-detect_separation(
+detect_separation(x, ...)
+
+\method{detect_separation}{default}(
   x,
   y,
   weights = NULL,
@@ -18,25 +22,20 @@ detect_separation(
   family = gaussian(),
   control = list(),
   intercept = TRUE,
-  singular.ok = TRUE
+  singular.ok = TRUE,
+  ...
 )
 
-detectSeparation(
-  x,
-  y,
-  weights = NULL,
-  start = NULL,
-  etastart = NULL,
-  mustart = NULL,
-  offset = NULL,
-  family = gaussian(),
-  control = list(),
-  intercept = TRUE,
-  singular.ok = TRUE
-)
+\method{detect_separation}{glm}(x, control = list(), ...)
+
+detectSeparation(x, ...)
 }
 \arguments{
-\item{x}{\code{x} is a design matrix of dimension \code{n * p}.}
+\item{x}{a design matrix of dimension \code{n * p}, or an object of class
+\code{"glm"}.}
+
+\item{...}{further arguments passed to methods. The methods here
+raise an error for arguments they do not recognize.}
 
 \item{y}{a response vector of length \code{n}, or for binomial models a
 two-column matrix of success and failure counts.}
@@ -146,7 +145,17 @@ corresponding retained column. Equivalently, they use unit bounds
 in the scaled coordinates.
 
 \code{\link[=detect_separation]{detect_separation()}} can be supplied as the \code{method} argument to
-\code{\link[=glm]{glm()}}. \code{\link[=detectSeparation]{detectSeparation()}} is an alias.
+\code{\link[=glm]{glm()}}. \code{\link[=detectSeparation]{detectSeparation()}} is an alias. \code{\link[=detect_separation]{detect_separation()}} is
+a generic function. Its default method takes a design matrix and a
+response vector, and is the one used by \code{\link[=glm]{glm()}}.
+
+The method for objects of class \code{"glm"} takes the model matrix,
+response, prior weights, offset, and family from a fitted model, and
+gives the same results as refitting it with \code{method = "detect_separation"}. The estimates in the object are not used, so
+the fit need not have converged. Fits from \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}} are
+also supported, and the results refer to the maximum likelihood
+estimates of the same model. Objects of other classes that inherit
+from \code{"glm"} are an error.
 \subsection{Binomial models}{
 
 Express the binomial responses as success and failure counts, and
@@ -227,6 +236,15 @@ internally as one success and one failure, and each zero response
 as one failure. The resulting binomial representation has the same
 cone, so the existing global and coefficient-wise linear programs
 apply. For Poisson models, \code{separation_type} is ignored.
+}
+
+\subsection{Quasi-binomial and quasi-Poisson models}{
+
+The \code{\link[=quasibinomial]{quasibinomial()}} and \code{\link[=quasipoisson]{quasipoisson()}} families have the same
+estimating equations for the regression parameters as the
+\code{\link[=binomial]{binomial()}} and \code{\link[=poisson]{poisson()}} families with the same link. They are
+handled as the corresponding binomial and Poisson models, and the
+supplied family is retained in the result.
 }
 
 \subsection{Coefficient classification}{
@@ -339,6 +357,11 @@ endometrial_sep <- glm(HG ~ NV + PI + EH, data = endometrial,
 endometrial_sep
 # The maximum likelihood estimate for NV diverges to positive infinity.
 summary(update(endometrial_sep, method = "glm.fit"))
+
+# The same results from a fitted model
+endometrial_ml <- glm(HG ~ NV + PI + EH, data = endometrial,
+                      family = binomial("logit"))
+detect_separation(endometrial_ml)
 
 # If we want to further check for the type of separation (complete
 # or quasi-complete) we can do

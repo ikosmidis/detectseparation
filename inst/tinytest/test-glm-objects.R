@@ -1,0 +1,105 @@
+## The methods for glm objects give the same results as the detection
+## functions used as glm() methods.
+data("endometrial", package = "detectseparation")
+data("silvapulle1981", package = "detectseparation")
+functions <- list(detect_separation = detectseparation::detect_separation,
+                  detect_infinite_estimates = detectseparation::detect_infinite_estimates)
+classify <- detectseparation::classify_linear_combination
+components <- c("x", "y", "parameterization", "coefficients", "classification",
+                "coordinate_lp", "outcome", "complete", "lp_status", "converged",
+                "control")
+
+quiet <- function(expr) suppressMessages(suppressWarnings(expr))
+
+expect_same <- function(fit, name, control = list(), info = "") {
+    info <- paste(name, info)
+    pre <- quiet(update(fit, method = name, control = control))
+    post <- quiet(functions[[name]](fit, control = control))
+    list(expect_identical(class(post), name, info = info),
+         expect_equal(unclass(post)[components], unclass(pre)[components], info = info),
+         expect_identical(post$family$family, pre$family$family, info = info),
+         expect_identical(post$family$link, pre$family$link, info = info))
+}
+
+counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1), exposure = c(1, 2, 3, 4))
+grouped <- data.frame(s = c(0, 2, 3, 0, 4), f = c(3, 1, 0, 0, 0), z = c(1, 2, 3, 4, 5),
+                      g = factor(c("a", "a", "b", "b", "b")))
+missing <- endometrial
+missing$PI[c(3, 10)] <- NA
+endometrial$w <- rep(c(1, 0, 2), length.out = nrow(endometrial))
+endometrial$grade <- factor(endometrial$HG, labels = c("low", "high"))
+
+fits <- quiet(list(
+    logit = glm(HG ~ NV + PI + EH, binomial(), endometrial),
+    cauchit = glm(HG ~ NV + PI + EH, binomial("cauchit"), endometrial),
+    factor_response = glm(grade ~ NV + PI + EH, binomial(), endometrial),
+    interaction = glm(HG ~ NV * PI + EH, binomial(), endometrial),
+    aliased = glm(HG ~ NV + I(2 * NV) + PI + EH, binomial(), endometrial),
+    zero_weights = glm(HG ~ NV + PI + EH, binomial(), endometrial, weights = w),
+    subset = glm(HG ~ NV + PI + EH, binomial(), endometrial, subset = PI > 10),
+    missing_values = glm(HG ~ NV + PI + EH, binomial(), missing, na.action = na.exclude),
+    no_intercept = glm(HG ~ 0 + NV + PI, binomial(), endometrial),
+    ## A zero binomial total, and responses as counts and as proportions
+    counts = glm(cbind(s, f) ~ z + g, binomial(), grouped),
+    proportions = glm(s / (s + f) ~ z, binomial(), grouped[-4, ], weights = s + f),
+    contrasts = glm(cbind(s, f) ~ g, binomial(), grouped, contrasts = list(g = "contr.sum")),
+    log_binomial = glm(y ~ ghqs, binomial("log"), silvapulle1981, start = c(-1, 0)),
+    poisson = glm(y ~ group, poisson(), counts),
+    offset = glm(y ~ group + offset(log(exposure)), poisson(), counts),
+    quasipoisson = glm(y ~ group, quasipoisson(), transform(counts, y = 1)),
+    not_converged = glm(HG ~ NV + PI + EH, binomial(), endometrial, control = list(maxit = 1))))
+
+for (name in names(functions)) {
+    for (label in names(fits)) {
+        expect_same(fits[[label]], name, info = label)
+    }
+    expect_same(fits$logit, name, list(implementation = "lpSolveAPI"), info = "lpSolveAPI")
+    expect_same(fits$logit, name, list(classify = FALSE), info = "classify = FALSE")
+}
+expect_same(fits$logit, "detect_separation", list(separation_type = TRUE), info = "type")
+
+## Known results, and classification of linear combinations
+sep <- detectseparation::detect_separation(fits$logit)
+expect_true(sep$outcome)
+expect_equal(coef(sep), c("(Intercept)" = 0, NV = Inf, PI = 0, EH = 0))
+expect_equal(coef(classify(sep, c(NV = -1, PI = 1))), -Inf)
+expect_stdout(print(sep), "Separation: TRUE")
+
+## The components that glm() is asked to store make no difference. The
+## comparison is with the default fit, because glm() replaces `x` and `y`
+## in the output of its method when `x = TRUE` or `y = FALSE`.
+stored <- list(update(fits$logit, model = FALSE), update(fits$logit, x = TRUE),
+               update(fits$logit, y = FALSE),
+               update(fits$logit, model = FALSE, x = TRUE, y = FALSE))
+for (detect in functions) {
+    expected <- detect(fits$logit)
+    for (fit in stored) {
+        result <- detect(fit)
+        expect_equal(unclass(result)[components], unclass(expected)[components])
+        expect_equal(coef(classify(result, c(NV = 1))), Inf)
+    }
+}
+
+## The fitted control settings of glm() are not passed on, and unknown
+## arguments are errors
+for (detect in functions) {
+    expect_equal(detect(fits$not_converged)$control,
+                 detectseparation::detect_separation_control())
+    expect_error(detect(fits$logit, tolerance = 1), "unused arguments: tolerance")
+    ## Other classes that inherit from "glm" are not supported
+    for (class in c("gam", "negbin", "brmultinom")) {
+        object <- structure(fits$logit, class = c(class, "glm", "lm"))
+        expect_error(detect(object), paste0("'", class, "' are not supported"))
+    }
+    expect_error(detect(update(fits$logit, method = "detect_separation")),
+                 "'detect_separation' are not supported")
+}
+
+## The results refer to maximum likelihood, whatever the fitting method
+if (requireNamespace("brglm2", quietly = TRUE)) {
+    br_fit <- update(fits$logit, method = brglm2::brglm_fit)
+    for (detect in functions) {
+        expect_equal(unclass(detect(br_fit))[components],
+                     unclass(detect(fits$logit))[components])
+    }
+}
