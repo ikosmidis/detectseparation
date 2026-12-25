@@ -172,9 +172,11 @@ for (backend in names(backends)) {
     basis <- list(ranges = do.call(rbind, lapply(basis, function(x) drop(x$ranges))),
                   status = do.call(rbind, lapply(basis, function(x) drop(x$status))),
                   scale = vapply(basis, function(x) x$scale, numeric(1L)),
-                  normalized_ranges = do.call(rbind, lapply(basis, function(x) drop(x$normalized_ranges))))
+                  normalized_ranges = do.call(rbind, lapply(basis, function(x) drop(x$normalized_ranges))),
+                  violations = do.call(rbind, lapply(basis, function(x) drop(x$violations))))
     coefficient_result <- coefficient_backends[[backend]](A)
-    expect_identical(names(coefficient_result), c("ranges", "status", "scale", "normalized_ranges"),
+    expect_identical(names(coefficient_result), c("ranges", "status", "scale", "normalized_ranges",
+                                                     "violations"),
                      info = backend)
     expect_equal(basis, coefficient_result,
                  tolerance = 1e-04, info = backend)

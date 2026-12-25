@@ -18,7 +18,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     fit <- glm(y ~ x + z, data = d, family = binomial("probit"), method = method)
     X <- model.matrix(~ x + z, d)
     p <- fit$parameterization
-    expect_identical(names(p), c("names", "retained", "alias", "tolerance"))
+    expect_identical(names(p), c("names", "retained", "alias", "tolerance", "relative_residuals"))
     expect_identical(p$names, colnames(X))
     expect_identical(p$retained, seq_len(ncol(X)))
     expect_equal(p$alias, matrix(numeric(), 3L, 0L,
@@ -111,7 +111,8 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_equal(empty$parameterization,
                  list(names = character(), retained = integer(),
                       alias = matrix(numeric(), 0L, 0L,
-                                     dimnames = list(NULL, NULL)), tolerance = 1e-7))
+                                     dimnames = list(NULL, NULL)), tolerance = 1e-7,
+                      relative_residuals = structure(numeric(), names = character())))
     expect_identical(empty$family$link, "logit")
     expect_equal(dim(empty$lp_x), c(5L, 0L))
     expect_equal(unname(empty$lp_y), c(1, 0, 0, 0, 1))

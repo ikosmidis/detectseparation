@@ -94,3 +94,93 @@ check_ROI_solver <- function(solver) {
     }
     list(weights = weights, scale = scale, log_scale = log_scale)
 }
+
+## Norm of the residual from the regression of each column on the
+## retained columns (all others, for a retained column), relative to the
+## norm of the column. Small values indicate near collinearity. `qrx` is
+## the QR decomposition of x. The result does not depend on the units of
+## the columns.
+.relative_residuals <- function(x, qrx) {
+    residuals <- structure(numeric(ncol(x)), names = colnames(x))
+    rank <- qrx$rank
+    if (rank > 0L) {
+        inds <- seq_len(rank)
+        R <- qr.R(qrx)[inds, inds, drop = FALSE]
+        residuals[qrx$pivot[inds]] <-
+            1 / sqrt(rowSums(backsolve(R, diag(rank))^2) * colSums(R^2))
+        dropped <- qrx$pivot[-inds]
+        if (length(dropped) > 0L) {
+            z <- x[, dropped, drop = FALSE]
+            norms <- sqrt(colSums(z^2))
+            norms[norms == 0] <- 1
+            residuals[dropped] <- sqrt(colSums(qr.resid(qrx, z)^2)) / norms
+        }
+    }
+    residuals
+}
+
+## Largest violation of the conditions A d >= 0 and -1 <= d <= 1, given
+## the margins A d. Violations of the former are relative to row_scale.
+.direction_violation <- function(d, margins, row_scale) {
+    max(0, abs(d) - 1, -margins / row_scale)
+}
+
+.format_columns <- function(x, max_names = 5L) {
+    out <- paste0("`", x, "`")
+    if (length(out) > max_names) {
+        out <- c(out[seq_len(max_names)], paste(length(out) - max_names, "more"))
+    }
+    paste(out, collapse = ", ")
+}
+
+## Warn if there are nearly collinear retained columns and the decisions
+## depend on `tolerance`, which is when decision values or violations are
+## above a smaller tolerance, but not above `tolerance`. The smaller
+## tolerance is at most a tenth of the smallest relative residual.
+## `residuals` are the relative residuals of the retained columns.
+.warn_collinear <- function(residuals, values, violations, tolerance) {
+    if (length(residuals) < 2L || !isTRUE(min(residuals) < 10 * tolerance)) {
+        return(invisible(FALSE))
+    }
+    suggested <- 10^floor(log10(min(residuals) / 10))
+    sizes <- abs(c(values, violations))
+    if (!any(sizes > suggested & sizes <= tolerance, na.rm = TRUE)) {
+        return(invisible(FALSE))
+    }
+    ## At least two columns are involved
+    collinear <- residuals <= max(10 * tolerance, sort(residuals)[2L])
+    warning("Columns ", .format_columns(names(residuals)[collinear]),
+            " of the model matrix are nearly collinear, and the results depend on ",
+            "`tolerance`. Consider centering the covariates, or try `tolerance = ",
+            format(suggested), "` (currently ", format(tolerance), ").",
+            call. = FALSE)
+    invisible(TRUE)
+}
+
+## Warn if columns that are not exactly aliased have been dropped.
+## `residuals` are the relative residuals of the dropped columns, which
+## are at the level of rounding error for exact aliasing. The threshold
+## is the default rank tolerance of glm.fit().
+.warn_nearly_aliased <- function(residuals) {
+    near <- residuals > 1e-11
+    if (!any(near)) {
+        return(invisible(FALSE))
+    }
+    one <- sum(near) == 1L
+    warning(if (one) "Column " else "Columns ", .format_columns(names(residuals)[near]),
+            " of the model matrix ", if (one) "is" else "are",
+            " dropped as aliased, but ", if (one) "is" else "are",
+            " only nearly collinear with the other columns. Consider centering the ",
+            "covariates. Changing `tolerance` has no effect on this.",
+            call. = FALSE)
+    invisible(TRUE)
+}
+
+## Collinearity warnings of the detection methods. `checks` has the
+## decision values and violations from the linear programs.
+.warn_collinearity <- function(parameterization, checks, tolerance) {
+    residuals <- parameterization$relative_residuals
+    retained <- seq_along(residuals) %in% parameterization$retained
+    .warn_nearly_aliased(residuals[!retained])
+    .warn_collinear(residuals[retained], checks$values, checks$violations, tolerance)
+}

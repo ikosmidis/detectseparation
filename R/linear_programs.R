@@ -283,6 +283,8 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
 ## Each backend supplies an optimality status, a primal solution, and its
 ## objective. An NA range denotes a nonoptimal or numerically unusable solve;
 ## status codes retain their backend-specific meanings (zero means optimal).
+## `violations` has the largest violation of the constraints by the solution
+## of each LP, which is compared with the tolerance.
 ## Callers supply finite real inputs, at least one constraint row, and a
 ## validated tolerance.
 .linear_combination_ranges <- function(A, a, tolerance, make_solver) {
@@ -314,11 +316,12 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     status <- matrix(NA_integer_, n, 2L, dimnames = labels)
     normalized_ranges[zero, ] <- 0
     status[zero, ] <- 0L
+    violations <- normalized_ranges
     if (any(!zero)) {
         ## Construct reusable solver objects only after handling empty cases.
         solve <- make_solver(A)
-        ## Margin tolerance will be -margin tolerance instead of zero
-        margin_tolerance <- tolerance * pmax(1, rowSums(abs(A)))
+        ## Violations of A d >= 0 are relative to row_scale
+        row_scale <- pmax(1, rowSums(abs(A)))
         for (j in which(!zero)) {
             if (coefficient_wise) {
                 objective <- numeric(q)
@@ -338,8 +341,8 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
                     next
                 }
                 directional_value <- sum(objective * d)
-                if (any(abs(d) > 1 + tolerance) ||
-                    any(drop(A %*% d) < -margin_tolerance) ||
+                violations[j, k] <- .direction_violation(d, drop(A %*% d), row_scale)
+                if (violations[j, k] > tolerance ||
                     abs(value - directional_value) >
                     tolerance * max(1, abs(value), abs(directional_value))) {
                     next
@@ -383,7 +386,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
         ranges[extreme, ] <- sign(bounds) * exp(log(abs(bounds)) + log_scale[extreme])
     }
     list(ranges = ranges, status = status, scale = scale,
-         normalized_ranges = normalized_ranges)
+         normalized_ranges = normalized_ranges, violations = violations)
 }
 
 linear_combination_ranges_ROI <- function(A, a, solver = "lpsolve", tolerance = 1e-04,

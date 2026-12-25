@@ -54,10 +54,10 @@
 #'
 #' See [detect_separation()] for the separation cones, inverse-link
 #' assumptions, log-binomial feasibility, uniqueness of finite limits,
-#' handling of zero effective observation weights and aliasing, and
+#' handling of zero effective observation weights and aliasing,
 #' distinctions between indeterminate, aliased, and numerically
-#' unresolved results. Linear combinations of the original parameters
-#' can be classified using [classify_linear_combination()]. See
+#' unresolved results, and warnings about nearly collinear columns.
+#' Linear combinations of the original parameters can be classified using [classify_linear_combination()]. See
 #' Kosmidis (2026, Sections 3 and 6.1) for the corresponding
 #' theoretical results.
 #'
@@ -217,6 +217,8 @@ detect_infinite_estimates.default <- function(x, y, weights = NULL,
                                       intercept = intercept, singular.ok = singular.ok,
                                       log_link = isTRUE(response_family == "binomial") &&
                                           isTRUE(family$link == "log"))
+    .warn_collinearity(out$parameterization, out$checks, out$control$tolerance)
+    out$checks <- NULL
     out$converged <- !is.na(out$outcome)
     class(out) <- out$class <- "detect_infinite_estimates"
     out
@@ -332,6 +334,8 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
                     call. = FALSE)
         }
     }
+    relative_residuals <- .relative_residuals(x_scaled, qrx)
+    names(relative_residuals) <- betas_names_all
     aliased <- integer()
     if (!isTRUE(is_full_rank)) {
         aliased <- qrx$pivot[seq.int(rank + 1L, nvars)]
@@ -366,7 +370,8 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
                 log(retained_scale[extreme[, 1L]]))
     }
     parameterization <- list(names = betas_names_all, retained = estimable,
-                             alias = alias, tolerance = rank_tolerance)
+                             alias = alias, tolerance = rank_tolerance,
+                             relative_residuals = relative_residuals)
     if (length(aliased) > 0L) {
         parameterization$scaled_alias <- scaled_alias
         parameterization$column_scale <- column_scale
@@ -386,6 +391,9 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     x <- x[rows, , drop = FALSE]
     x_scaled <- x_scaled[rows, , drop = FALSE]
     y <- c(y[ones], y[zeros], rep(c(0., 1.), each = sum(non_boundary)))
+    # Decision values and constraint violations, for checking whether the
+    # results depend on the tolerance
+    checks <- list(values = numeric(), violations = numeric())
     # Run linear program
     if (rank == 0) {
         # No nonzero fitted direction remains after removing aliased columns.
@@ -403,12 +411,14 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         # an infeasible returned direction rather than interpreting its signs.
         A_scaled <- binomial_cone_constraints(x_scaled, y)
         d <- out$beta
-        if (length(d) != rank || any(!is.finite(d)) ||
-            any(abs(d) > 1 + control$tolerance) ||
-            any(drop(A_scaled %*% d) < -control$tolerance * pmax(1, rowSums(abs(A_scaled))))) {
+        if (length(d) != rank || any(!is.finite(d))) {
             out$outcome <- NA
         } else {
-            out$outcome <- sum(A_scaled %*% d) > control$tolerance
+            margins <- drop(A_scaled %*% d)
+            violation <- .direction_violation(d, margins, pmax(1, rowSums(abs(A_scaled))))
+            checks <- list(values = sum(margins), violations = violation)
+            out$outcome <- if (violation > control$tolerance) NA else
+                sum(margins) > control$tolerance
         }
     }
     coefficient_lp <- NULL
@@ -425,6 +435,8 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
                                               implementation = control$implementation,
                                               solver = control$solver, tolerance = control$tolerance,
                                               solver_control = control$solver_control)
+        checks$values <- c(checks$values, coefficient_lp$normalized_ranges)
+        checks$violations <- c(checks$violations, coefficient_lp$violations)
         classified <- .classify_lp_ranges(coefficient_lp, tolerance = control$tolerance)
         betas_all[estimable] <- classified$flags
         classification[estimable] <- classified$classification
@@ -451,6 +463,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
                 coordinate_lp = coefficient_lp,
                 outcome = out$outcome,
                 lp_status = out$status,
-                control = control)
+                control = control,
+                checks = checks)
     return(out)
 }

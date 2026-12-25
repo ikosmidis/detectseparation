@@ -98,9 +98,11 @@ corresponding responses used in the linear programs. Their rows can
 differ from those of the data in number and order, and \code{lp_x} has
 only the retained columns. The \code{parameterization} list records the
 original coefficient \code{names}, the \code{retained} column indices in the
-order used by \code{lp_x}, the \code{alias} matrix, and the QR rank
-\code{tolerance}. The alias matrix expresses dropped columns as linear
-combinations of retained columns: its rows correspond to the
+order used by \code{lp_x}, the \code{alias} matrix, the QR rank
+\code{tolerance}, and \code{relative_residuals}. The latter are the norms of the
+residuals from the regression of each column of the model matrix on
+the other retained columns, divided by the norm of the column. The
+alias matrix expresses dropped columns as linear combinations of retained columns: its rows correspond to the
 retained columns and its columns to the dropped columns in their
 original order. Its dimension is rank by the number of dropped
 columns, including zero dimensions when there are no retained or no
@@ -115,8 +117,10 @@ the original parameterization can be classified using
 \code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.  When
 coefficient-wise linear programs are run, \code{coordinate_lp}
 contains their \code{ranges} and backend-specific \code{status} matrices,
-the vector \code{scale}, and the \code{normalized_ranges} matrix. Otherwise,
-\code{coordinate_lp} is \code{NULL}. Classification uses \code{normalized_ranges}.
+the vector \code{scale}, the \code{normalized_ranges} matrix, and the matrix
+\code{violations} with the largest violation of the constraints by the
+solution of each linear program. Otherwise, \code{coordinate_lp} is
+\code{NULL}. Classification uses \code{normalized_ranges}.
 The \code{ranges} are the bounds converted back to the coefficient units
 using the factors \eqn{1/s_j} recorded in \code{scale}. That conversion can
 round a bound to zero or overflow. \code{lp_status} records the global LP
@@ -314,6 +318,22 @@ The linear programs are solved in floating-point arithmetic. When a
 computed margin or bound is close to a decision threshold, the
 reported result can vary across solvers. See
 \code{\link[=detect_separation_control]{detect_separation_control()}} for tolerance and solver settings.
+}
+
+\subsection{Nearly collinear columns}{
+
+The signed margins can be small when columns of the model matrix are
+nearly collinear, for example when a covariate varies little relative
+to its distance from zero, as dates usually do. Then, infinite
+estimates can be reported as finite, or finite estimates as
+infinite. A warning is issued if there are nearly collinear columns
+and the results depend on \code{tolerance}. Centering the covariates, before
+forming any interactions or powers, usually resolves this. The warning
+also suggests a smaller \code{tolerance}. Changing the units of the
+covariates has no effect.
+
+A separate warning is issued for columns that are dropped as aliased,
+but are only nearly collinear with the other columns.
 }
 
 \subsection{Interpreting the flags}{

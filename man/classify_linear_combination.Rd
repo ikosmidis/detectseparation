@@ -57,9 +57,9 @@ returned by \code{\link[=detect_separation]{detect_separation()}}. Extract it us
 \code{"unresolved"}.}
 
 \item{lp}{The directional \code{ranges}, backend-specific solver
-\code{status}, normalization \code{scale}, and \code{normalized_ranges} returned
-by the LP workhorse. This is \code{NULL} for combinations that cannot be
-estimated. The zero combination is classified as finite without
+\code{status}, normalization \code{scale}, \code{normalized_ranges}, and
+constraint \code{violations} returned by the LP workhorse. This is
+\code{NULL} for combinations that cannot be estimated. The zero combination is classified as finite without
 solving a linear program. \code{ranges} contains the bounds on the
 scale of \code{a}. These bounds can round to zero or overflow when
 converted back to the supplied units. Classification uses
@@ -150,7 +150,9 @@ resulting normalized bounds, returned as \code{lp$normalized_ranges},
 are the ones compared with zero. These comparisons use the
 tolerance stored in \code{object}, unless overridden through
 \code{control}. See \code{\link[=detect_separation_control]{detect_separation_control()}} for details on this
-tolerance.
+tolerance. A warning is issued if the model matrix has nearly
+collinear columns and the classification depends on the tolerance; see
+\code{\link[=detect_separation]{detect_separation()}}.
 
 Combinations that cannot be estimated return
 \code{NA} with classification \code{"aliased"}.  Aliasing is distinct from

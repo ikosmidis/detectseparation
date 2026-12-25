@@ -25,6 +25,16 @@
   order of the observations for results from the `method` argument of
   `glm()`. 
 
++ `detect_separation()`, `detect_infinite_estimates()`, and
+  `classify_linear_combination()` now warn if there are nearly
+  collinear columns in the model matrix and the results depend on
+  `tolerance`. Thanks to [Aleksei
+  Sadovnikov](https://github.com/alekssad83) for providing an example.
+
++ `detect_separation()` and `detect_infinite_estimates()` now warn if
+  columns that are only nearly collinear with the others are dropped
+  as aliased.
+
 ## Bug fixes
 
 + `classify_linear_combination()` now gives the correct classification

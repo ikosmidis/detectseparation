@@ -55,6 +55,8 @@ separation, determining its type, and classifying estimates, and in
 checks on feasibility and objective values of returned solutions.
 These comparisons are made after dividing each column of the model
 matrix by its largest absolute entry.
+A smaller value may be necessary if there are nearly collinear
+columns; see \code{\link[=detect_separation]{detect_separation()}}.
 Default is \code{1e-04}. Solver-specific accuracy settings can be supplied
 through \code{solver_control}.}
 

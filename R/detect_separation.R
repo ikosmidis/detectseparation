@@ -208,6 +208,21 @@
 #' reported result can vary across solvers. See
 #' [detect_separation_control()] for tolerance and solver settings.
 #'
+#' ## Nearly collinear columns
+#'
+#' The signed margins can be small when columns of the model matrix are
+#' nearly collinear, for example when a covariate varies little relative
+#' to its distance from zero, as dates usually do. Then, infinite
+#' estimates can be reported as finite, or finite estimates as
+#' infinite. A warning is issued if there are nearly collinear columns
+#' and the results depend on `tolerance`. Centering the covariates, before
+#' forming any interactions or powers, usually resolves this. The warning
+#' also suggests a smaller `tolerance`. Changing the units of the
+#' covariates has no effect.
+#'
+#' A separate warning is issued for columns that are dropped as aliased,
+#' but are only nearly collinear with the other columns.
+#'
 #' ## Interpreting the flags
 #'
 #' A sequence \eqn{\{\beta^{(m)}\}} is likelihood-maximizing if
@@ -298,9 +313,11 @@
 #' differ from those of the data in number and order, and `lp_x` has
 #' only the retained columns. The `parameterization` list records the
 #' original coefficient `names`, the `retained` column indices in the
-#' order used by `lp_x`, the `alias` matrix, and the QR rank
-#' `tolerance`. The alias matrix expresses dropped columns as linear
-#' combinations of retained columns: its rows correspond to the
+#' order used by `lp_x`, the `alias` matrix, the QR rank
+#' `tolerance`, and `relative_residuals`. The latter are the norms of the
+#' residuals from the regression of each column of the model matrix on
+#' the other retained columns, divided by the norm of the column. The
+#' alias matrix expresses dropped columns as linear combinations of retained columns: its rows correspond to the
 #' retained columns and its columns to the dropped columns in their
 #' original order. Its dimension is rank by the number of dropped
 #' columns, including zero dimensions when there are no retained or no
@@ -315,8 +332,10 @@
 #' `"indeterminate"`, `"aliased"`, and `"unresolved"`.  When
 #' coefficient-wise linear programs are run, `coordinate_lp`
 #' contains their `ranges` and backend-specific `status` matrices,
-#' the vector `scale`, and the `normalized_ranges` matrix. Otherwise,
-#' `coordinate_lp` is `NULL`. Classification uses `normalized_ranges`.
+#' the vector `scale`, the `normalized_ranges` matrix, and the matrix
+#' `violations` with the largest violation of the constraints by the
+#' solution of each linear program. Otherwise, `coordinate_lp` is
+#' `NULL`. Classification uses `normalized_ranges`.
 #' The `ranges` are the bounds converted back to the coefficient units
 #' using the factors \eqn{1/s_j} recorded in `scale`. That conversion can
 #' round a bound to zero or overflow. `lp_status` records the global LP
@@ -527,6 +546,7 @@ detect_separation.default <- function(x, y, weights = NULL,
                                         tolerance = out$control$tolerance,
                                         solver_control = out$control$solver_control)
         out$complete <- complete$outcome
+        out$checks$values <- c(out$checks$values, complete$minimum_margin)
         if (is.na(complete$outcome)) {
             warning("unexpected result from `separation_type_ROI` with solver: ", out$control$solver, "\n")
         }
@@ -541,7 +561,10 @@ detect_separation.default <- function(x, y, weights = NULL,
         out$coefficients <- limits$coefficients
         out$classification <- limits$classification
         out$coordinate_lp <- limits$coordinate_lp
+        out$checks <- Map(c, out$checks, limits$checks)
     }
+    .warn_collinearity(out$parameterization, out$checks, out$control$tolerance)
+    out$checks <- NULL
     out$converged <- !is.na(out$outcome)
     class(out) <- out$class <- "detect_separation"
     out
@@ -626,6 +649,8 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     checks on feasibility and objective values of returned solutions.
 #'     These comparisons are made after dividing each column of the model
 #'     matrix by its largest absolute entry.
+#'     A smaller value may be necessary if there are nearly collinear
+#'     columns; see [detect_separation()].
 #'     Default is `1e-04`. Solver-specific accuracy settings can be supplied
 #'     through `solver_control`.
 #' @param linear_program should [detect_separation()] solve the

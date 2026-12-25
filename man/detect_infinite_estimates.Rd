@@ -112,10 +112,10 @@ a likelihood-maximizing sequence.
 
 See \code{\link[=detect_separation]{detect_separation()}} for the separation cones, inverse-link
 assumptions, log-binomial feasibility, uniqueness of finite limits,
-handling of zero effective observation weights and aliasing, and
+handling of zero effective observation weights and aliasing,
 distinctions between indeterminate, aliased, and numerically
-unresolved results. Linear combinations of the original parameters
-can be classified using \code{\link[=classify_linear_combination]{classify_linear_combination()}}. See
+unresolved results, and warnings about nearly collinear columns.
+Linear combinations of the original parameters can be classified using \code{\link[=classify_linear_combination]{classify_linear_combination()}}. See
 Kosmidis (2026, Sections 3 and 6.1) for the corresponding
 theoretical results.
 

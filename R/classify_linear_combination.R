@@ -82,7 +82,9 @@
 #' are the ones compared with zero. These comparisons use the
 #' tolerance stored in `object`, unless overridden through
 #' `control`. See [detect_separation_control()] for details on this
-#' tolerance.
+#' tolerance. A warning is issued if the model matrix has nearly
+#' collinear columns and the classification depends on the tolerance; see
+#' [detect_separation()].
 #'
 #' Combinations that cannot be estimated return
 #' `NA` with classification `"aliased"`.  Aliasing is distinct from
@@ -116,9 +118,9 @@
 #'     `"unresolved"`.}
 #'
 #' \item{lp}{The directional `ranges`, backend-specific solver
-#'     `status`, normalization `scale`, and `normalized_ranges` returned
-#'     by the LP workhorse. This is `NULL` for combinations that cannot be
-#'     estimated. The zero combination is classified as finite without
+#'     `status`, normalization `scale`, `normalized_ranges`, and
+#'     constraint `violations` returned by the LP workhorse. This is
+#'     `NULL` for combinations that cannot be estimated. The zero combination is classified as finite without
 #'     solving a linear program. `ranges` contains the bounds on the
 #'     scale of `a`. These bounds can round to zero or overflow when
 #'     converted back to the supplied units. Classification uses
@@ -257,6 +259,9 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
     classified <- .classify_lp_ranges(out$lp, tolerance = control$tolerance)
     out$coefficients <- unname(classified$flags)
     out$classification <- unname(classified$classification)
+    # Objects from earlier versions do not have the relative residuals
+    .warn_collinear(p$relative_residuals[p$retained], out$lp$normalized_ranges,
+                    out$lp$violations, control$tolerance)
     out
 }
 
