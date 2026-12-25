@@ -6,6 +6,8 @@
 \alias{detectInfiniteEstimates}
 \alias{detect_infinite_estimates.default}
 \alias{detect_infinite_estimates.glm}
+\alias{detect_infinite_estimates.multinom}
+\alias{detect_infinite_estimates.brmultinom}
 \title{Classify maximum likelihood estimates of regression parameters}
 \usage{
 detect_infinite_estimates(x, ...)
@@ -27,11 +29,15 @@ detect_infinite_estimates(x, ...)
 
 \method{detect_infinite_estimates}{glm}(x, control = list(), ...)
 
+\method{detect_infinite_estimates}{multinom}(x, control = list(), ...)
+
+\method{detect_infinite_estimates}{brmultinom}(x, control = list(), ...)
+
 detectInfiniteEstimates(x, ...)
 }
 \arguments{
 \item{x}{a design matrix of dimension \code{n * p}, or an object of class
-\code{"glm"}.}
+\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, or \code{"bracl"}.}
 
 \item{...}{further arguments passed to methods. The methods here
 raise an error for arguments they do not recognize.}
@@ -139,10 +145,15 @@ is the one used by \code{\link[=glm]{glm()}}.
 The method for objects of class \code{"glm"} takes the model matrix,
 response, prior weights, offset, and family from a fitted model, and
 gives the same results as refitting it with \code{method = "detect_infinite_estimates"}. The estimates in the object are not used, so
-the fit need not have converged. Fits from \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}} are
-also supported, and the results refer to the maximum likelihood
-estimates of the same model. Objects of other classes that inherit
-from \code{"glm"} are an error.
+the fit need not have converged. Fits from \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}} and
+\code{\link[brglm2:mdyplFit]{brglm2::mdyplFit()}} are also supported, and the results refer to the
+maximum likelihood estimates of the same model. Objects of other
+classes that inherit from \code{"glm"} are an error.
+
+The methods for multinomial logit models fitted with
+\code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} or \code{\link[brglm2:bracl]{brglm2::bracl()}} are
+described in \code{\link[=detect_separation]{detect_separation()}}. For these models, separation is
+equivalent to the absence of a finite maximizing parameter vector.
 
 \code{\link[=detectInfiniteEstimates]{detectInfiniteEstimates()}} is an alias for
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}.

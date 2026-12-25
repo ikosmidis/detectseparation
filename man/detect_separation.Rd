@@ -6,6 +6,8 @@
 \alias{print.detect_separation}
 \alias{detect_separation.default}
 \alias{detect_separation.glm}
+\alias{detect_separation.multinom}
+\alias{detect_separation.brmultinom}
 \title{Detect separation and classify maximum likelihood estimates of
 regression parameters}
 \usage{
@@ -28,11 +30,15 @@ detect_separation(x, ...)
 
 \method{detect_separation}{glm}(x, control = list(), ...)
 
+\method{detect_separation}{multinom}(x, control = list(), ...)
+
+\method{detect_separation}{brmultinom}(x, control = list(), ...)
+
 detectSeparation(x, ...)
 }
 \arguments{
 \item{x}{a design matrix of dimension \code{n * p}, or an object of class
-\code{"glm"}.}
+\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, or \code{"bracl"}.}
 
 \item{...}{further arguments passed to methods. The methods here
 raise an error for arguments they do not recognize.}
@@ -120,8 +126,13 @@ Empty models and, except for log-binomial models, fits with
 \code{implementation = "lpSolveAPI"} and \code{purpose = "test"} also return no
 coefficient classifications.
 
+For multinomial logit models, \code{x} contains the distinct comparisons
+between categories that define the separation cone, with one column
+for each retained parameter, and all elements of \code{y} are one. The
+\code{family} component records the family \code{"multinomial"} and the link.
+
 If \code{separation_type = TRUE} and separation is detected in a binomial
-model, \code{complete} is \code{TRUE} for complete separation, \code{FALSE} for
+or multinomial model, \code{complete} is \code{TRUE} for complete separation, \code{FALSE} for
 quasi-complete separation, or \code{NA} if the type remains unresolved.
 In all other cases, including Poisson models, \code{complete} is \code{NULL}.
 }
@@ -152,10 +163,10 @@ response vector, and is the one used by \code{\link[=glm]{glm()}}.
 The method for objects of class \code{"glm"} takes the model matrix,
 response, prior weights, offset, and family from a fitted model, and
 gives the same results as refitting it with \code{method = "detect_separation"}. The estimates in the object are not used, so
-the fit need not have converged. Fits from \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}} are
-also supported, and the results refer to the maximum likelihood
-estimates of the same model. Objects of other classes that inherit
-from \code{"glm"} are an error.
+the fit need not have converged. Fits from \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}} and
+\code{\link[brglm2:mdyplFit]{brglm2::mdyplFit()}} are also supported, and the results refer to the
+maximum likelihood estimates of the same model. Objects of other
+classes that inherit from \code{"glm"} are an error.
 \subsection{Binomial models}{
 
 Express the binomial responses as success and failure counts, and
@@ -245,6 +256,30 @@ estimating equations for the regression parameters as the
 \code{\link[=binomial]{binomial()}} and \code{\link[=poisson]{poisson()}} families with the same link. They are
 handled as the corresponding binomial and Poisson models, and the
 supplied family is retained in the result.
+}
+
+\subsection{Multinomial logit models}{
+
+The methods for objects of class \code{"multinom"} from
+\code{\link[nnet:multinom]{nnet::multinom()}}, \code{"brmultinom"} from \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, and
+\code{"bracl"} from \code{\link[brglm2:bracl]{brglm2::bracl()}} use only the responses, model
+matrix, and weights of the fitted model. Let \eqn{s_{ij}(d)} be the
+change in the predictor of category \eqn{j} at the \eqn{i}th row of
+the model matrix, relative to the reference category, along the
+direction \eqn{d}. The separation cone consists of the directions
+with \eqn{s_{ij}(d) \ge s_{ik}(d)} for every category \eqn{j} with
+a positive count at row \eqn{i}, and every other category
+\eqn{k}. The linear programs above apply with these comparisons as
+the signed margins. See Kosmidis (2026, Sections 6.2 and 6.3).
+
+The parameters are those of the fitted model: logits relative to the
+reference category for \code{"multinom"} and \code{"brmultinom"} objects, and
+adjacent-category logits for \code{"bracl"} objects, including those with
+\code{parallel = TRUE}. Their names are the ones in the
+variance-covariance matrix of the fit, for example
+\code{"category:variable"}. Aliased parameters are identified, even if
+the fitting function returns estimates for them. Models with
+\code{censored = TRUE} in \code{\link[nnet:multinom]{nnet::multinom()}} are not supported.
 }
 
 \subsection{Coefficient classification}{
@@ -392,6 +427,47 @@ poisson_sep <- glm(y ~ group, data = counts, family = poisson(),
                    method = "detect_separation")
 poisson_sep
 
+# Food choice of alligators (Agresti, 2002, Table 7.1). The model
+# is only set up, because the estimates are not used. The results
+# reproduce the classifications of the estimates in Kosmidis (2026,
+# Table 2)
+if (requireNamespace("nnet", quietly = TRUE) &&
+    requireNamespace("brglm2", quietly = TRUE)) {
+    data("alligators", package = "brglm2")
+    food <- nnet::multinom(foodchoice ~ size + gender * lake,
+                           weights = freq, data = alligators,
+                           maxit = 0, trace = FALSE)
+    food_sep <- detect_separation(food)
+    print(food_sep)
+    # The log odds ratio of Reptile versus Fish between lakes Trafford and
+    # Oklawaha for males has a finite estimate
+    classify_linear_combination(food_sep, c("Reptile:lakeTrafford" = 1,
+                                            "Reptile:lakeOklawaha" = -1))
+}
+
+# Adjacent-category logit models for attitudes towards stem cell
+# research, after setting to zero the number of fundamentalists who
+# responded "definitely". The fit is stopped at 10 iterations,
+# because it does not need to converge
+if (requireNamespace("brglm2", quietly = TRUE)) {
+    data("stemcell", package = "brglm2")
+    stemcell <- transform(stemcell, religion = factor(religion, ordered = FALSE))
+    no_counts <- with(stemcell, religion == "fundamentalist" & research == "definitely")
+    stemcell$frequency[no_counts] <- 0
+    attitude <- brglm2::bracl(research ~ religion + gender,
+                              weights = frequency, data = stemcell,
+                              type = "ML", maxit = 10)
+    attitude_sep <- detect_separation(attitude)
+    print(attitude_sep)
+    # The difference between liberals and moderates in the log odds
+    # of "definitely" versus "probably" has a finite estimate
+    print(classify_linear_combination(attitude_sep,
+                                      c("definitely:religionliberal" = 1,
+                                        "definitely:religionmoderate" = -1)))
+    # There is no separation with the same slopes for all logits
+    detect_separation(update(attitude, parallel = TRUE))
+}
+
 \donttest{
 # Example inspired by unpublished microeconometrics lecture notes by
 # Achim Zeileis https://eeecon.uibk.ac.at/~zeileis/
@@ -442,7 +518,8 @@ programming.  \emph{Computational Statistics}, \strong{36},
 1721–1754. \doi{10.1007/s00180-021-01084-5}
 }
 \seealso{
-\code{\link[=glm]{glm()}}, \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, \code{\link[=classify_linear_combination]{classify_linear_combination()}},
+\code{\link[=glm]{glm()}}, \code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}},
+\code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, \code{\link[=classify_linear_combination]{classify_linear_combination()}},
 \code{\link[=check_infinite_estimates]{check_infinite_estimates()}}, \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}}
 }
 \author{

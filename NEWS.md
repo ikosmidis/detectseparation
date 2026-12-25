@@ -3,9 +3,15 @@
 ## New functionality
 
 + `detect_separation()` and `detect_infinite_estimates()` have methods
-  for `"glm"` objects, including fits from `brglm2::brglm_fit()`. The
-  results are the same as those from using the functions as the
-  `method` argument of `glm()`.
+  for `"glm"` objects, including fits from `brglm2::brglm_fit()` and
+  `brglm2::mdyplFit()`. The results are the same as those from using
+  the functions as the `method` argument of `glm()`.
+
++ `detect_separation()` and `detect_infinite_estimates()` have methods
+  for multinomial logit models fitted with `nnet::multinom()`,
+  `brglm2::brmultinom()`, and `brglm2::bracl()`, including
+  adjacent-category logit models with `parallel = TRUE`. The results
+  can be used with `classify_linear_combination()`.
 
 ## Other improvements, updates and additions
 

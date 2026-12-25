@@ -27,7 +27,9 @@
 #'   separation.
 #'
 #' The two detection methods can be supplied as the `method` argument
-#' to [glm()], or applied to the fitted model object.
+#' to [glm()], or applied to the fitted model object. They can also be
+#' applied to multinomial logit models fitted with [nnet::multinom()],
+#' [brglm2::brmultinom()] or [brglm2::bracl()].
 #'
 #' Along every likelihood-maximizing sequence, an estimate classified
 #' as finite stays bounded, and one classified as diverging tends to

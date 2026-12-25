@@ -2,9 +2,9 @@
 #'
 #' Classify the maximum likelihood estimate of a linear combination of
 #' regression parameters in a binomial- or Poisson-response
-#' generalized linear model as finite, diverging to positive or
-#' negative infinity, or indeterminate along likelihood-maximizing
-#' sequences.
+#' generalized linear model, or a multinomial logit model, as finite,
+#' diverging to positive or negative infinity, or indeterminate along
+#' likelihood-maximizing sequences.
 #'
 #' @param object an object returned by [detect_separation()] or
 #'     [detect_infinite_estimates()], directly or as a [glm()] method.
@@ -184,8 +184,8 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
         stop("Parameterization or family information is required")
     }
     response_family <- .response_family(object$family)
-    if (!isTRUE(response_family %in% c("binomial", "poisson"))) {
-        stop("Classification requires a binomial- or Poisson-response model")
+    if (!isTRUE(response_family %in% c("binomial", "poisson", "multinomial"))) {
+        stop("Classification requires a binomial- or Poisson-response model, or a multinomial logit model")
     }
     if (!is.numeric(a) || is.complex(a) || !is.null(dim(a)) || any(!is.finite(a))) {
         stop("`a` must be a finite real numeric vector")

@@ -27,7 +27,7 @@
 #' @aliases detectSeparation print.detect_separation
 #'
 #' @param x a design matrix of dimension `n * p`, or an object of class
-#'     `"glm"`.
+#'     `"glm"`, `"multinom"`, `"brmultinom"`, or `"bracl"`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
 #' @param weights an optional numeric vector of prior observation weights.
@@ -64,10 +64,10 @@
 #' response, prior weights, offset, and family from a fitted model, and
 #' gives the same results as refitting it with `method =
 #' "detect_separation"`. The estimates in the object are not used, so
-#' the fit need not have converged. Fits from [brglm2::brglm_fit()] are
-#' also supported, and the results refer to the maximum likelihood
-#' estimates of the same model. Objects of other classes that inherit
-#' from `"glm"` are an error.
+#' the fit need not have converged. Fits from [brglm2::brglm_fit()] and
+#' [brglm2::mdyplFit()] are also supported, and the results refer to the
+#' maximum likelihood estimates of the same model. Objects of other
+#' classes that inherit from `"glm"` are an error.
 #'
 #' ## Binomial models
 #'
@@ -155,6 +155,29 @@
 #' [binomial()] and [poisson()] families with the same link. They are
 #' handled as the corresponding binomial and Poisson models, and the
 #' supplied family is retained in the result.
+#'
+#' ## Multinomial logit models
+#'
+#' The methods for objects of class `"multinom"` from
+#' [nnet::multinom()], `"brmultinom"` from [brglm2::brmultinom()], and
+#' `"bracl"` from [brglm2::bracl()] use only the responses, model
+#' matrix, and weights of the fitted model. Let \eqn{s_{ij}(d)} be the
+#' change in the predictor of category \eqn{j} at the \eqn{i}th row of
+#' the model matrix, relative to the reference category, along the
+#' direction \eqn{d}. The separation cone consists of the directions
+#' with \eqn{s_{ij}(d) \ge s_{ik}(d)} for every category \eqn{j} with
+#' a positive count at row \eqn{i}, and every other category
+#' \eqn{k}. The linear programs above apply with these comparisons as
+#' the signed margins. See Kosmidis (2026, Sections 6.2 and 6.3).
+#'
+#' The parameters are those of the fitted model: logits relative to the
+#' reference category for `"multinom"` and `"brmultinom"` objects, and
+#' adjacent-category logits for `"bracl"` objects, including those with
+#' `parallel = TRUE`. Their names are the ones in the
+#' variance-covariance matrix of the fit, for example
+#' `"category:variable"`. Aliased parameters are identified, even if
+#' the fitting function returns estimates for them. Models with
+#' `censored = TRUE` in [nnet::multinom()] are not supported.
 #'
 #' ## Coefficient classification
 #'
@@ -303,15 +326,21 @@
 #' `implementation = "lpSolveAPI"` and `purpose = "test"` also return no
 #' coefficient classifications.
 #'
+#' For multinomial logit models, `x` contains the distinct comparisons
+#' between categories that define the separation cone, with one column
+#' for each retained parameter, and all elements of `y` are one. The
+#' `family` component records the family `"multinomial"` and the link.
+#'
 #' If `separation_type = TRUE` and separation is detected in a binomial
-#' model, `complete` is `TRUE` for complete separation, `FALSE` for
+#' or multinomial model, `complete` is `TRUE` for complete separation, `FALSE` for
 #' quasi-complete separation, or `NA` if the type remains unresolved.
 #' In all other cases, including Poisson models, `complete` is `NULL`.
 #'
 #'
 #' @author Ioannis Kosmidis \[aut, cre\] \email{ioannis.kosmidis@warwick.ac.uk}, Dirk Schumacher \[aut\] \email{mail@dirk-schumacher.net}, Florian Schwendinger \[aut\] \email{FlorianSchwendinger@gmx.at}, Kjell Konis \[ctb\] \email{kjell.konis@me.com}
 #'
-#' @seealso [glm()], [detect_infinite_estimates()], [classify_linear_combination()],
+#' @seealso [glm()], [nnet::multinom()], [brglm2::brmultinom()], [brglm2::bracl()],
+#'     [detect_infinite_estimates()], [classify_linear_combination()],
 #'     [check_infinite_estimates()], [brglm2::brglm_fit()]
 #'
 #' @references
@@ -388,6 +417,47 @@
 #' poisson_sep <- glm(y ~ group, data = counts, family = poisson(),
 #'                    method = "detect_separation")
 #' poisson_sep
+#'
+#' # Food choice of alligators (Agresti, 2002, Table 7.1). The model
+#' # is only set up, because the estimates are not used. The results
+#' # reproduce the classifications of the estimates in Kosmidis (2026,
+#' # Table 2)
+#' if (requireNamespace("nnet", quietly = TRUE) &&
+#'     requireNamespace("brglm2", quietly = TRUE)) {
+#'     data("alligators", package = "brglm2")
+#'     food <- nnet::multinom(foodchoice ~ size + gender * lake,
+#'                            weights = freq, data = alligators,
+#'                            maxit = 0, trace = FALSE)
+#'     food_sep <- detect_separation(food)
+#'     print(food_sep)
+#'     # The log odds ratio of Reptile versus Fish between lakes Trafford and
+#'     # Oklawaha for males has a finite estimate
+#'     classify_linear_combination(food_sep, c("Reptile:lakeTrafford" = 1,
+#'                                             "Reptile:lakeOklawaha" = -1))
+#' }
+#'
+#' # Adjacent-category logit models for attitudes towards stem cell
+#' # research, after setting to zero the number of fundamentalists who
+#' # responded "definitely". The fit is stopped at 10 iterations,
+#' # because it does not need to converge
+#' if (requireNamespace("brglm2", quietly = TRUE)) {
+#'     data("stemcell", package = "brglm2")
+#'     stemcell <- transform(stemcell, religion = factor(religion, ordered = FALSE))
+#'     no_counts <- with(stemcell, religion == "fundamentalist" & research == "definitely")
+#'     stemcell$frequency[no_counts] <- 0
+#'     attitude <- brglm2::bracl(research ~ religion + gender,
+#'                               weights = frequency, data = stemcell,
+#'                               type = "ML", maxit = 10)
+#'     attitude_sep <- detect_separation(attitude)
+#'     print(attitude_sep)
+#'     # The difference between liberals and moderates in the log odds
+#'     # of "definitely" versus "probably" has a finite estimate
+#'     print(classify_linear_combination(attitude_sep,
+#'                                       c("definitely:religionliberal" = 1,
+#'                                         "definitely:religionmoderate" = -1)))
+#'     # There is no separation with the same slopes for all logits
+#'     detect_separation(update(attitude, parallel = TRUE))
+#' }
 #'
 #' \donttest{
 #' # Example inspired by unpublished microeconometrics lecture notes by
@@ -483,6 +553,21 @@ detect_separation.glm <- function(x, control = list(), ...) {
                               offset = inputs$offset, family = inputs$family,
                               control = control, intercept = inputs$intercept)
 }
+
+#' @rdname detect_separation
+#' @export
+detect_separation.multinom <- function(x, control = list(), ...) {
+    .stop_unused_arguments(...)
+    inputs <- .multinomial_inputs(x)
+    out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
+                                     control = control)
+    out$family <- inputs$family
+    out
+}
+
+#' @rdname detect_separation
+#' @export
+detect_separation.brmultinom <- detect_separation.multinom
 
 #' @method print detect_separation
 #' @export

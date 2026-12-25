@@ -85,9 +85,9 @@ input invisibly and performs no LP calculations.
 \description{
 Classify the maximum likelihood estimate of a linear combination of
 regression parameters in a binomial- or Poisson-response
-generalized linear model as finite, diverging to positive or
-negative infinity, or indeterminate along likelihood-maximizing
-sequences.
+generalized linear model, or a multinomial logit model, as finite,
+diverging to positive or negative infinity, or indeterminate along
+likelihood-maximizing sequences.
 }
 \details{
 The weights in \code{a} define \eqn{\theta = a^\top\beta} in the

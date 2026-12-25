@@ -25,7 +25,7 @@
 #' @aliases detectInfiniteEstimates
 #'
 #' @param x a design matrix of dimension `n * p`, or an object of class
-#'     `"glm"`.
+#'     `"glm"`, `"multinom"`, `"brmultinom"`, or `"bracl"`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
 #' @param weights an optional numeric vector of prior observation weights.
@@ -88,10 +88,15 @@
 #' response, prior weights, offset, and family from a fitted model, and
 #' gives the same results as refitting it with `method =
 #' "detect_infinite_estimates"`. The estimates in the object are not used, so
-#' the fit need not have converged. Fits from [brglm2::brglm_fit()] are
-#' also supported, and the results refer to the maximum likelihood
-#' estimates of the same model. Objects of other classes that inherit
-#' from `"glm"` are an error.
+#' the fit need not have converged. Fits from [brglm2::brglm_fit()] and
+#' [brglm2::mdyplFit()] are also supported, and the results refer to the
+#' maximum likelihood estimates of the same model. Objects of other
+#' classes that inherit from `"glm"` are an error.
+#'
+#' The methods for multinomial logit models fitted with
+#' [nnet::multinom()], [brglm2::brmultinom()] or [brglm2::bracl()] are
+#' described in [detect_separation()]. For these models, separation is
+#' equivalent to the absence of a finite maximizing parameter vector.
 #'
 #' [detectInfiniteEstimates()] is an alias for
 #' [detect_infinite_estimates()].
@@ -226,6 +231,21 @@ detect_infinite_estimates.glm <- function(x, control = list(), ...) {
                                       offset = inputs$offset, family = inputs$family,
                                       control = control, intercept = inputs$intercept)
 }
+
+#' @rdname detect_infinite_estimates
+#' @export
+detect_infinite_estimates.multinom <- function(x, control = list(), ...) {
+    .stop_unused_arguments(...)
+    inputs <- .multinomial_inputs(x)
+    out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
+                                             control = control)
+    out$family <- inputs$family
+    out
+}
+
+#' @rdname detect_infinite_estimates
+#' @export
+detect_infinite_estimates.brmultinom <- detect_infinite_estimates.multinom
 
 #' @method print detect_infinite_estimates
 #' @export

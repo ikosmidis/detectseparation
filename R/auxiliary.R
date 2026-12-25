@@ -25,7 +25,7 @@ check_ROI_solver <- function(solver) {
 ## classes that inherit from "glm" can have different likelihoods or
 ## parameters.
 .glm_inputs <- function(object) {
-    unsupported <- setdiff(class(object), c("brglmFit", "glm", "lm"))
+    unsupported <- setdiff(class(object), c("brglmFit", "mdyplFit", "glm", "lm"))
     if (length(unsupported) > 0L) {
         stop("objects of class ", paste(sQuote(unsupported, FALSE), collapse = ", "),
              " are not supported", call. = FALSE)

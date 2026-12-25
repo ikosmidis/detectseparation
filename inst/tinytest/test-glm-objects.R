@@ -87,7 +87,7 @@ for (detect in functions) {
                  detectseparation::detect_separation_control())
     expect_error(detect(fits$logit, tolerance = 1), "unused arguments: tolerance")
     ## Other classes that inherit from "glm" are not supported
-    for (class in c("gam", "negbin", "brmultinom")) {
+    for (class in c("gam", "negbin")) {
         object <- structure(fits$logit, class = c(class, "glm", "lm"))
         expect_error(detect(object), paste0("'", class, "' are not supported"))
     }
@@ -97,9 +97,15 @@ for (detect in functions) {
 
 ## The results refer to maximum likelihood, whatever the fitting method
 if (requireNamespace("brglm2", quietly = TRUE)) {
-    br_fit <- update(fits$logit, method = brglm2::brglm_fit)
-    for (detect in functions) {
-        expect_equal(unclass(detect(br_fit))[components],
-                     unclass(detect(fits$logit))[components])
+    for (label in c("logit", "counts", "zero_weights")) {
+        for (method in c("brglmFit", "mdyplFit")) {
+            other_fit <- quiet(update(fits[[label]], method = getExportedValue("brglm2", method)))
+            expect_inherits(other_fit, method)
+            for (detect in functions) {
+                expect_equal(unclass(quiet(detect(other_fit)))[components],
+                             unclass(quiet(detect(fits[[label]])))[components],
+                             info = paste(label, method))
+            }
+        }
     }
 }

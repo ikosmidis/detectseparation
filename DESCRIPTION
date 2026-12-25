@@ -19,7 +19,7 @@ Encoding: UTF-8
 LazyData: true
 Roxygen: list(markdown = TRUE)
 Suggests: 
-    knitr, rmarkdown, covr, brglm2, AER, tinytest,
+    knitr, rmarkdown, covr, brglm2, nnet, AER, tinytest,
     ROI.plugin.ecos, ROI.plugin.glpk, ROI.plugin.alabama, ROI.plugin.neos
 VignetteBuilder: knitr
 Config/roxygen2/version: 8.1.1
