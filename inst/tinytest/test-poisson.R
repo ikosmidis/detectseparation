@@ -35,8 +35,8 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
         ## cone, including positive counts equal to one.
         pseudo <- glm(cbind(as.integer(y > 0), 1) ~ group, data = counts,
                       family = binomial(), method = method, control = control)
-        expect_equal(fit$x, pseudo$x, info = info)
-        expect_equal(fit$y, pseudo$y, info = info)
+        expect_equal(fit$lp_x, pseudo$lp_x, info = info)
+        expect_equal(fit$lp_y, pseudo$lp_y, info = info)
         expect_equal(fit$coordinate_lp, pseudo$coordinate_lp, info = info)
         expect_equal(fit$classification, pseudo$classification, info = info)
         positive <- update(fit, . ~ I(-group))

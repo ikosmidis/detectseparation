@@ -27,7 +27,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_identical(fit$family$family, "binomial")
     expect_identical(fit$family$link, "probit")
     expect_true(is.function(fit$family$linkfun))
-    expect_equal(fit$x, X[row_order, , drop = FALSE])
+    expect_equal(fit$lp_x, X[row_order, , drop = FALSE])
     expect_equal(unname(coef(fit)), rep(0, 3))
 
     ## Redundant columns interspersed with independent columns exercise QR
@@ -45,7 +45,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     dropped <- setdiff(seq_len(ncol(X)), p$retained)
     expect_equal(X[, p$retained, drop = FALSE] %*% p$alias,
                  X[, dropped, drop = FALSE], tolerance = 1e-12)
-    expect_equal(fit$x, X[row_order, p$retained, drop = FALSE])
+    expect_equal(fit$lp_x, X[row_order, p$retained, drop = FALSE])
     expect_equal(unname(coef(fit)), c(NA, 0, NA, 0, 0, NA, NA))
     expect_equal(unname(fit$classification),
                  c("aliased", "finite", "aliased", "finite", "finite",
@@ -69,8 +69,8 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
                    family = binomial(), method = method)
     expect_equal(grouped$parameterization, p)
     X <- model.matrix(~ x + duplicate, weighted)
-    expect_equal(grouped$x, X[c(2, 1, 3, 4, 4), p$retained, drop = FALSE])
-    expect_equal(unname(grouped$y), c(1, 0, 0, 0, 1))
+    expect_equal(grouped$lp_x, X[c(2, 1, 3, 4, 4), p$retained, drop = FALSE])
+    expect_equal(unname(grouped$lp_y), c(1, 0, 0, 0, 1))
     expect_equal(coef(grouped), coef(fit))
 
     ## Test-only fits retain the original names and dependencies even though
@@ -100,7 +100,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_identical(no_weight$parameterization$retained, integer())
     expect_equal(no_weight$parameterization$alias, matrix(numeric(), 0L, 3L,
                     dimnames = list(NULL, c("(Intercept)", "x", "duplicate"))))
-    expect_equal(dim(no_weight$x), c(0L, 0L))
+    expect_equal(dim(no_weight$lp_x), c(0L, 0L))
     expect_true(all(is.na(coef(no_weight))))
     expect_identical(no_weight$family$link, "logit")
 
@@ -113,8 +113,8 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
                       alias = matrix(numeric(), 0L, 0L,
                                      dimnames = list(NULL, NULL)), tolerance = 1e-7))
     expect_identical(empty$family$link, "logit")
-    expect_equal(dim(empty$x), c(5L, 0L))
-    expect_equal(unname(empty$y), c(1, 0, 0, 0, 1))
+    expect_equal(dim(empty$lp_x), c(5L, 0L))
+    expect_equal(unname(empty$lp_y), c(1, 0, 0, 0, 1))
     expect_null(coef(empty))
     expect_null(empty$classification)
     expect_false(empty$outcome)

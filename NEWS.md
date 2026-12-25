@@ -19,7 +19,18 @@
   generics. Their default methods provide the existing functionality,
   directly or through the `method` argument of `glm()`.
 
++ The components `x` and `y` in the output of `detect_separation()` and
+  `detect_infinite_estimates()` are now called `lp_x` and `lp_y`. As a
+  result, `model.matrix()` returns the model matrix in the original
+  order of the observations for results from the `method` argument of
+  `glm()`. 
+
 ## Bug fixes
+
++ `classify_linear_combination()` now gives the correct classification
+  for results from `glm()` with `method = "detect_separation"` or
+  `method = "detect_infinite_estimates"` and `x = TRUE`, and no longer
+  fails when `y = FALSE`.
 
 + `detect_separation()`, `detect_infinite_estimates()`, and
   `classify_linear_combination()` now handle the `quasibinomial()` and

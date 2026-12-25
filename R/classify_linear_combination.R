@@ -183,6 +183,9 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
     if (is.null(p) || is.null(object$family)) {
         stop("Parameterization or family information is required")
     }
+    if (is.null(object$lp_x) || is.null(object$lp_y)) {
+        stop("`object` does not have the components `lp_x` and `lp_y`. If it is from an earlier version of detectseparation, recreate it")
+    }
     response_family <- .response_family(object$family)
     if (!isTRUE(response_family %in% c("binomial", "poisson", "multinomial"))) {
         stop("Classification requires a binomial- or Poisson-response model, or a multinomial logit model")
@@ -242,7 +245,7 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
             return(out)
         }
     }
-    A <- binomial_cone_constraints(object$x, object$y, log_link = log_link)
+    A <- binomial_cone_constraints(object$lp_x, object$lp_y, log_link = log_link)
     if (control$implementation == "ROI") {
         out$lp <- linear_combination_ranges_ROI(A, a[p$retained], solver = control$solver,
                                                 tolerance = control$tolerance,

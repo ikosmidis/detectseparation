@@ -39,7 +39,7 @@ for (implementation in c("ROI", "lpSolveAPI")) {
                    implementation = implementation, separation_type = TRUE)
         expect_true(sep$complete, info = info)
         ## The returned model matrix stays in the supplied units.
-        expect_equal(range(sep$x[, "inc"]), c(21, 63) * multiplier, info = info)
+        expect_equal(range(sep$lp_x[, "inc"]), c(21, 63) * multiplier, info = info)
     }
 }
 

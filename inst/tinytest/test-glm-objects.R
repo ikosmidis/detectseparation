@@ -5,7 +5,7 @@ data("silvapulle1981", package = "detectseparation")
 functions <- list(detect_separation = detectseparation::detect_separation,
                   detect_infinite_estimates = detectseparation::detect_infinite_estimates)
 classify <- detectseparation::classify_linear_combination
-components <- c("x", "y", "parameterization", "coefficients", "classification",
+components <- c("lp_x", "lp_y", "parameterization", "coefficients", "classification",
                 "coordinate_lp", "outcome", "complete", "lp_status", "converged",
                 "control")
 
@@ -65,9 +65,7 @@ expect_equal(coef(sep), c("(Intercept)" = 0, NV = Inf, PI = 0, EH = 0))
 expect_equal(coef(classify(sep, c(NV = -1, PI = 1))), -Inf)
 expect_stdout(print(sep), "Separation: TRUE")
 
-## The components that glm() is asked to store make no difference. The
-## comparison is with the default fit, because glm() replaces `x` and `y`
-## in the output of its method when `x = TRUE` or `y = FALSE`.
+## The components that glm() is asked to store make no difference
 stored <- list(update(fits$logit, model = FALSE), update(fits$logit, x = TRUE),
                update(fits$logit, y = FALSE),
                update(fits$logit, model = FALSE, x = TRUE, y = FALSE))

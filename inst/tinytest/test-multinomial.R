@@ -50,7 +50,7 @@ for (label in names(fits)) {
     ratios <- unlist(lapply(seq_len(ncat), function(j) {
         lapply(seq_len(ncat)[-j], function(k) log_probs[, j] - log_probs[, k])
     }))
-    expect_equal(drop(unname(result$x) %*% estimates[[label]]), ratios,
+    expect_equal(drop(unname(result$lp_x) %*% estimates[[label]]), ratios,
                  tolerance = 1e-04, info = label)
     ## All categories are observed everywhere
     expect_false(result$outcome, info = label)

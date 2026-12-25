@@ -92,10 +92,13 @@ offsets, and does not indicate convergence of a likelihood fit.
 
 The common components returned by both \code{\link[=detect_separation]{detect_separation()}} and
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} are \code{coefficients}, \code{classification},
-the processed \code{x} and \code{y}, \code{family}, \code{parameterization}, \code{control},
-and the LP diagnostics. The \code{parameterization} list records the
+\code{lp_x}, \code{lp_y}, \code{family}, \code{parameterization}, \code{control}, and the LP
+diagnostics. \code{lp_x} and \code{lp_y} are the model matrix and the
+corresponding responses used in the linear programs. Their rows can
+differ from those of the data in number and order, and \code{lp_x} has
+only the retained columns. The \code{parameterization} list records the
 original coefficient \code{names}, the \code{retained} column indices in the
-order used by \code{x}, the \code{alias} matrix, and the QR rank
+order used by \code{lp_x}, the \code{alias} matrix, and the QR rank
 \code{tolerance}. The alias matrix expresses dropped columns as linear
 combinations of retained columns: its rows correspond to the
 retained columns and its columns to the dropped columns in their
@@ -126,9 +129,9 @@ Empty models and, except for log-binomial models, fits with
 \code{implementation = "lpSolveAPI"} and \code{purpose = "test"} also return no
 coefficient classifications.
 
-For multinomial logit models, \code{x} contains the distinct comparisons
+For multinomial logit models, \code{lp_x} contains the distinct comparisons
 between categories that define the separation cone, with one column
-for each retained parameter, and all elements of \code{y} are one. The
+for each retained parameter, and all elements of \code{lp_y} are one. The
 \code{family} component records the family \code{"multinomial"} and the link.
 
 If \code{separation_type = TRUE} and separation is detected in a binomial

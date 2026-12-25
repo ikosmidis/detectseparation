@@ -12,7 +12,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
                    method = method, control = control)
         expect_equal(coef(fit), c("(Intercept)" = 0, x = NA_real_))
         expect_false(fit$outcome)
-        expect_equal(dim(fit$x), c(2L, 1L))
+        expect_equal(dim(fit$lp_x), c(2L, 1L))
         expect_error(glm(y ~ x, data = weighted, weights = w,
                          family = binomial(), method = method,
                          control = control, singular.ok = FALSE),
@@ -47,13 +47,13 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
                         family = binomial(), method = method, control = control)
         expect_equal(coef(fit_zero), c(x = NA_real_))
         expect_false(fit_zero$outcome)
-        expect_equal(dim(fit_zero$x), c(2L, 0L))
+        expect_equal(dim(fit_zero$lp_x), c(2L, 0L))
 
         fit_no_weight <- glm(y ~ x, data = weighted, weights = rep(0, 3),
                              family = binomial(), method = method, control = control)
         expect_equal(coef(fit_no_weight), c("(Intercept)" = NA_real_, x = NA_real_))
         expect_false(fit_no_weight$outcome)
-        expect_equal(dim(fit_no_weight$x), c(0L, 0L))
+        expect_equal(dim(fit_no_weight$lp_x), c(0L, 0L))
     }
 }
 

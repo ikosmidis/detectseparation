@@ -441,8 +441,9 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
             }
         }
     }
-    out <- list(x = x,
-                y = y,
+    # glm() can replace `x` and remove `y` in the output of its method
+    out <- list(lp_x = x,
+                lp_y = y,
                 family = family,
                 parameterization = parameterization,
                 coefficients = betas_all,

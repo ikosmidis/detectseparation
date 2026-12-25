@@ -292,10 +292,13 @@
 #'
 #' The common components returned by both [detect_separation()] and
 #' [detect_infinite_estimates()] are `coefficients`, `classification`,
-#' the processed `x` and `y`, `family`, `parameterization`, `control`,
-#' and the LP diagnostics. The `parameterization` list records the
+#' `lp_x`, `lp_y`, `family`, `parameterization`, `control`, and the LP
+#' diagnostics. `lp_x` and `lp_y` are the model matrix and the
+#' corresponding responses used in the linear programs. Their rows can
+#' differ from those of the data in number and order, and `lp_x` has
+#' only the retained columns. The `parameterization` list records the
 #' original coefficient `names`, the `retained` column indices in the
-#' order used by `x`, the `alias` matrix, and the QR rank
+#' order used by `lp_x`, the `alias` matrix, and the QR rank
 #' `tolerance`. The alias matrix expresses dropped columns as linear
 #' combinations of retained columns: its rows correspond to the
 #' retained columns and its columns to the dropped columns in their
@@ -326,9 +329,9 @@
 #' `implementation = "lpSolveAPI"` and `purpose = "test"` also return no
 #' coefficient classifications.
 #'
-#' For multinomial logit models, `x` contains the distinct comparisons
+#' For multinomial logit models, `lp_x` contains the distinct comparisons
 #' between categories that define the separation cone, with one column
-#' for each retained parameter, and all elements of `y` are one. The
+#' for each retained parameter, and all elements of `lp_y` are one. The
 #' `family` component records the family `"multinomial"` and the link.
 #'
 #' If `separation_type = TRUE` and separation is detected in a binomial
@@ -518,8 +521,8 @@ detect_separation.default <- function(x, y, weights = NULL,
                                       log_link = FALSE, coefficient_lps = !log_link)
     out$complete <- NULL
     if (!poisson_family && isTRUE(out$control$separation_type) && isTRUE(out$outcome)) {
-        complete <- separation_type_ROI(x = sweep(out$x, 2L, .column_scales(out$x), "/"),
-                                        y = out$y,
+        complete <- separation_type_ROI(x = sweep(out$lp_x, 2L, .column_scales(out$lp_x), "/"),
+                                        y = out$lp_y,
                                         solver = out$control$solver,
                                         tolerance = out$control$tolerance,
                                         solver_control = out$control$solver_control)

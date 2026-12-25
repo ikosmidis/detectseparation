@@ -6,7 +6,7 @@ classify <- detectseparation::classify_linear_combination
 methods <- c("detect_separation", "detect_infinite_estimates")
 controls <- list(list(implementation = "ROI"),
                  list(implementation = "lpSolveAPI"))
-components <- c("x", "y", "parameterization", "coefficients", "classification",
+components <- c("lp_x", "lp_y", "parameterization", "coefficients", "classification",
                 "coordinate_lp", "outcome", "complete", "lp_status", "converged",
                 "control")
 
