@@ -171,8 +171,8 @@ d$w <- ifelse(d$id <= 3, 0, d$id)
 expect_identical(flags(detect_separation(setup(ch ~ price + direct | inc, d, weights = w))),
                  flags(detect_separation(setup(ch ~ price + direct | inc, d[d$w > 0, ]))))
 
-## With thousands of constraints, both implementations resolve all estimates.
-## No traveller in group "both" chose the bus.
+## All estimates are resolved with thousands of constraints. No traveller in
+## group "both" chose the bus.
 data("ModeCanada", package = "mlogit")
 travellers <- transform(as.data.frame(ModeCanada),
                         group = factor((urban == 2) + 2 * (income == 70),
@@ -180,11 +180,13 @@ travellers <- transform(as.data.frame(ModeCanada),
 transport <- mlogit::mlogit(choice ~ cost + freq + ovt | group, data = travellers,
                             idx = c("case", "alt"), iterlim = 0)
 for (implementation in c("ROI", "lpSolveAPI")) {
-    expect_silent(result <- detect_separation(transport, control = list(implementation = implementation)))
+    control <- list(implementation = implementation)
+    expect_silent(detect_separation(transport, control = control))
+    result <- suppressWarnings(detect_separation(transport, control = control))
     expect_identical(names(which(flags(result) == "negative infinity")), "groupboth:bus",
                      info = implementation)
     expect_equal(sum(flags(result) == "finite"), 14, info = implementation)
-    contrast <- classify(result, c("groupboth:bus" = 1, "groupboth:car" = -1))
+    contrast <- suppressWarnings(classify(result, c("groupboth:bus" = 1, "groupboth:car" = -1)))
     expect_equal(coef(contrast), -Inf, info = implementation)
 }
 

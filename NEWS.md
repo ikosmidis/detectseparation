@@ -59,6 +59,11 @@
   columns that are only nearly collinear with the others are dropped
   as aliased.
 
++ Classifying estimates with the default solver is now much faster for
+  data with many observations. The linear programs are solved by calling
+  lpSolve directly, instead of through **ROI**, unless `solver_control`
+  is specified.
+
 ## Bug fixes
 
 + `classify_linear_combination()` now gives the correct classification

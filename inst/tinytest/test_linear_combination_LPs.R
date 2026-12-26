@@ -287,3 +287,21 @@ for (a in list(NULL, c(2, 3))) {
     expect_equal(calls$setup, 1L)
     expect_equal(calls$solve, if (is.null(a)) 4L else 2L)
 }
+
+## With the default solver and no solver_control, lpSolve is called directly,
+## with the same results as through ROI
+set.seed(20)
+for (i in 1:10) {
+    A <- cbind(1, matrix(rnorm(60), 20), rbinom(20, 1, 0.2))
+    A <- A * sign(drop(A %*% c(0, 1, 0.5, 0, 2)))
+    colnames(A) <- paste0("b", 1:5)
+    for (a in list(NULL, c(1, -1, 0, 0, 2))) {
+        direct <- roi(A, a)
+        ## verbose = 0 is the default in ROI.plugin.lpsolve
+        through_roi <- roi(A, a, solver_control = list(verbose = 0))
+        for (component in c("ranges", "normalized_ranges", "scale")) {
+            expect_equal(direct[[component]], through_roi[[component]], info = component)
+        }
+        expect_true(all(direct$status == 0) && all(through_roi$status == 0))
+    }
+}

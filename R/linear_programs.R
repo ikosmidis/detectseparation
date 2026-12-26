@@ -389,25 +389,65 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
          normalized_ranges = normalized_ranges, violations = violations)
 }
 
+## Solver for .linear_combination_ranges() that calls lpSolve through
+## lpSolveAPI. The constraints are set up once, for all objectives.
+.lpSolve_solver <- function(A, solver_control = list()) {
+    q <- ncol(A)
+    lp <- lpSolveAPI::make.lp(nrow(A), q)
+    for (j in seq_len(q)) {
+        lpSolveAPI::set.column(lp, j, A[, j])
+    }
+    lpSolveAPI::set.rhs(lp, numeric(nrow(A)))
+    lpSolveAPI::set.constr.type(lp, rep.int(">=", nrow(A)))
+    lpSolveAPI::set.bounds(lp, lower = rep.int(-1, q),
+                           upper = rep.int(1, q))
+    # The defaults of lpSolve are used. With pivoting = "firstindex" and
+    # simplextype = c("primal", "primal"), as in separator_lpSolveAPI(), these
+    # bounded LPs can be reported as unbounded if there are many constraints.
+    control <- solver_control
+    function(objective, maximum) {
+        lpSolveAPI::set.objfn(lp, objective)
+        control$sense <- if (maximum) "max" else "min"
+        do.call(lpSolveAPI::lp.control, c(list(lprec = lp), control))
+        # A basis from a different objective or sense need not be suitable.
+        lpSolveAPI::set.basis(lp, default = TRUE)
+        status <- lpSolveAPI::solve.lpExtPtr(lp)
+        if (!isTRUE(status == 0L)) {
+            return(list(status = status))
+        }
+        list(status = status, solution = lpSolveAPI::get.variables(lp),
+             objective = lpSolveAPI::get.objective(lp))
+    }
+}
+
+## As .lpSolve_solver(), but through ROI
+.ROI_solver <- function(A, solver, solver_control = list()) {
+    q <- ncol(A)
+    constraints <- ROI::L_constraint(A, rep.int(">=", nrow(A)),
+                                      numeric(nrow(A)))
+    bounds <- ROI::V_bound(li = seq_len(q), lb = rep.int(-1, q),
+                           ui = seq_len(q), ub = rep.int(1, q))
+    function(objective, maximum) {
+        op <- ROI::OP(objective = objective, constraints = constraints,
+                       bounds = bounds, maximum = maximum)
+        result <- ROI::ROI_solve(op, solver = solver, control = solver_control)
+        status <- ROI::solution(result, "status_code")
+        if (!isTRUE(status == 0L)) {
+            return(list(status = status))
+        }
+        list(status = status, solution = ROI::solution(result, "primal"),
+             objective = ROI::solution(result, "objval"))
+    }
+}
+
 linear_combination_ranges_ROI <- function(A, a, solver = "lpsolve", tolerance = 1e-04,
                                          solver_control = list()) {
+    # ROI.plugin.lpsolve sets up the constraints again for every objective, which
+    # is slow if there are many. Without `solver_control`, calling lpSolve directly
+    # solves the same LPs with the same settings.
+    direct <- identical(solver, "lpsolve") && length(solver_control) == 0L
     make_solver <- function(A) {
-        q <- ncol(A)
-        constraints <- ROI::L_constraint(A, rep.int(">=", nrow(A)),
-                                          numeric(nrow(A)))
-        bounds <- ROI::V_bound(li = seq_len(q), lb = rep.int(-1, q),
-                               ui = seq_len(q), ub = rep.int(1, q))
-        function(objective, maximum) {
-            op <- ROI::OP(objective = objective, constraints = constraints,
-                           bounds = bounds, maximum = maximum)
-            result <- ROI::ROI_solve(op, solver = solver, control = solver_control)
-            status <- ROI::solution(result, "status_code")
-            if (!isTRUE(status == 0L)) {
-                return(list(status = status))
-            }
-            list(status = status, solution = ROI::solution(result, "primal"),
-                 objective = ROI::solution(result, "objval"))
-        }
+        if (direct) .lpSolve_solver(A) else .ROI_solver(A, solver, solver_control)
     }
     .linear_combination_ranges(A, a = a, tolerance = tolerance,
                                make_solver = make_solver)
@@ -415,36 +455,8 @@ linear_combination_ranges_ROI <- function(A, a, solver = "lpsolve", tolerance = 
 
 linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
                                                 solver_control = list()) {
-    make_solver <- function(A) {
-        q <- ncol(A)
-        lp <- lpSolveAPI::make.lp(nrow(A), q)
-        for (j in seq_len(q)) {
-            lpSolveAPI::set.column(lp, j, A[, j])
-        }
-        lpSolveAPI::set.rhs(lp, numeric(nrow(A)))
-        lpSolveAPI::set.constr.type(lp, rep.int(">=", nrow(A)))
-        lpSolveAPI::set.bounds(lp, lower = rep.int(-1, q),
-                               upper = rep.int(1, q))
-        # The defaults of lpSolve are used. With pivoting = "firstindex" and
-        # simplextype = c("primal", "primal"), as in separator_lpSolveAPI(), these
-        # bounded LPs can be reported as unbounded if there are many constraints.
-        control <- solver_control
-        function(objective, maximum) {
-            lpSolveAPI::set.objfn(lp, objective)
-            control$sense <- if (maximum) "max" else "min"
-            do.call(lpSolveAPI::lp.control, c(list(lprec = lp), control))
-            # A basis from a different objective or sense need not be suitable.
-            lpSolveAPI::set.basis(lp, default = TRUE)
-            status <- lpSolveAPI::solve.lpExtPtr(lp)
-            if (!isTRUE(status == 0L)) {
-                return(list(status = status))
-            }
-            list(status = status, solution = lpSolveAPI::get.variables(lp),
-                 objective = lpSolveAPI::get.objective(lp))
-        }
-    }
     .linear_combination_ranges(A, a = a, tolerance = tolerance,
-                               make_solver = make_solver)
+                               make_solver = function(A) .lpSolve_solver(A, solver_control))
 }
 
 .coefficient_ranges <- function(A, implementation = c("ROI", "lpSolveAPI"),
