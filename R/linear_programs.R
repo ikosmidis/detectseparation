@@ -425,9 +425,10 @@ linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
         lpSolveAPI::set.constr.type(lp, rep.int(">=", nrow(A)))
         lpSolveAPI::set.bounds(lp, lower = rep.int(-1, q),
                                upper = rep.int(1, q))
-        control <- utils::modifyList(list(pivoting = "firstindex",
-                                         simplextype = c("primal", "primal")),
-                                     solver_control)
+        # The defaults of lpSolve are used. With pivoting = "firstindex" and
+        # simplextype = c("primal", "primal"), as in separator_lpSolveAPI(), these
+        # bounded LPs can be reported as unbounded if there are many constraints.
+        control <- solver_control
         function(objective, maximum) {
             lpSolveAPI::set.objfn(lp, objective)
             control$sense <- if (maximum) "max" else "min"

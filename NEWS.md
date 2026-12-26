@@ -73,6 +73,10 @@
   `quasibinomial("log")` models could be reported as having infinite
   or indeterminate estimates when all estimates are finite.
 
++ The linear programs for classifying estimates with `implementation =
+  "lpSolveAPI"` now use the default pivoting rule and simplex type of
+  lpSolve.
+
 # detectseparation 0.5
 
 ## New functionality
