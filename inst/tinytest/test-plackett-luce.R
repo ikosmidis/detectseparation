@@ -138,6 +138,7 @@ for (name in names(functions)) {
     adherence$gamma <- list(shape = 10, rate = 10)
     expect_error(detect(adherence), "estimated adherence are not supported")
 }
+expect_stdout(print(result), "Family: Plackett-Luce \\| Link: log")
 expect_stdout(print(classify(result, c(b = 1))), "Family: Plackett-Luce \\| Link: log")
 
 ## Two clusters connected only by "A beats C". The estimates of the worths

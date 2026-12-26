@@ -66,6 +66,14 @@ check_ROI_solver <- function(solver) {
     }
 }
 
+## Line with the family and link for the print methods. Objects from
+## earlier versions may not have a family.
+.print_family <- function(family) {
+    if (!is.null(family)) {
+        cat("Family:", family$family, "| Link:", family$link, "\n")
+    }
+}
+
 ## Preserve the original Poisson family while preparing binomial cone inputs.
 .poisson_pseudo_response <- function(y, family) {
     if (isTRUE(family$link %in% c("identity", "sqrt"))) {

@@ -18,7 +18,7 @@ expect_identical(finite$model,
 text <- capture.output(print(finite))
 expect_equal(text[1L], "Implementation: ROI | Solver: lpsolve")
 expect_true("Family: binomial | Link: logit" %in% trimws(text))
-expect_true("Separation in original model: TRUE (quasi-complete)" %in% text)
+expect_true("Separation: TRUE (quasi-complete)" %in% text)
 expect_true("Linear combination weights" %in% text)
 expect_true(any(grepl("NVabsent:PI", text, fixed = TRUE)))
 expect_false(any(grepl("(Intercept)", text, fixed = TRUE)))
@@ -65,16 +65,16 @@ for (i in seq_along(cases)) {
 
 ## Available separation types are retained; an unresolved global decision
 ## remains distinct from the classification of the combination.
-expect_true("Separation in original model: TRUE (complete)" %in%
+expect_true("Separation: TRUE (complete)" %in%
                 capture.output(print(positive)))
 unknown_type <- finite
 unknown_type$model$complete <- NA
-expect_true("Separation in original model: TRUE (type indeterminate)" %in%
+expect_true("Separation: TRUE (type indeterminate)" %in%
                 capture.output(print(unknown_type)))
 unknown_decision <- finite
 unknown_decision$model$outcome <- NA
 unknown_decision$model$complete <- NULL
-expect_true("Separation in original model: NA" %in% capture.output(print(unknown_decision)))
+expect_true("Separation: NA" %in% capture.output(print(unknown_decision)))
 
 ## The effective implementation reflects overrides without changing the
 ## original object's controls. Global LP purpose and formulation are omitted.
@@ -106,8 +106,8 @@ expect_identical(log_result$model,
 text <- capture.output(print(log_result))
 expect_equal(text[1L], "Implementation: ROI | Solver: lpsolve")
 expect_true("Family: binomial | Link: log" %in% trimws(text))
-expect_true("Infinite estimates in original model: FALSE" %in% trimws(text))
-expect_false(any(grepl("Separation in original model:", text, fixed = TRUE)))
+expect_true("Infinite estimates: FALSE" %in% trimws(text))
+expect_false(any(grepl("Separation:", text, fixed = TRUE)))
 
 ## An explicit zero combination and the empty model print as zero, without
 ## exposing an empty named vector or a list of zero weights.

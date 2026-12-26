@@ -65,6 +65,15 @@ expect_equal(coef(sep), c("(Intercept)" = 0, NV = Inf, PI = 0, EH = 0))
 expect_equal(coef(classify(sep, c(NV = -1, PI = 1))), -Inf)
 expect_stdout(print(sep), "Separation: TRUE")
 
+## The family and link are printed, unless the object does not have a family
+for (detect in functions) {
+    result <- detect(fits$logit)
+    expect_stdout(print(result), "\\nFamily: binomial \\| Link: logit \\n")
+    text <- capture.output(print(result))
+    result$family <- NULL
+    expect_identical(capture.output(print(result)), text[-2L])
+}
+
 ## The components that glm() is asked to store make no difference
 stored <- list(update(fits$logit, model = FALSE), update(fits$logit, x = TRUE),
                update(fits$logit, y = FALSE),

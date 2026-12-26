@@ -2,10 +2,10 @@
 #'
 #' Classify the maximum likelihood estimate of a linear combination of
 #' regression parameters in a binomial- or Poisson-response
-#' generalized linear model, a multinomial logit model, a model for
-#' paired comparisons, or a Plackett-Luce model, as finite, diverging to
-#' positive or negative infinity, or indeterminate along
-#' likelihood-maximizing sequences.
+#' generalized linear model, a multinomial logit model, a sequential model
+#' for ordinal responses, a model for paired comparisons, or a
+#' Plackett-Luce model, as finite, diverging to positive or negative
+#' infinity, or indeterminate along likelihood-maximizing sequences.
 #'
 #' @param object an object returned by [detect_separation()] or
 #'     [detect_infinite_estimates()], directly or as a [glm()] method.
@@ -112,7 +112,7 @@
 #' \item{coefficients}{The numeric classification flag (`0`, `Inf`,
 #'     `-Inf`, or `NA`), with the same interpretation as the flags
 #'     returned by [detect_separation()]. Extract it using [coef()] or
-#'     [coefficients()].}
+#'     [`coefficients()`][stats::coefficients].}
 #'
 #' \item{classification}{One of `"finite"`, `"positive infinity"`,
 #'     `"negative infinity"`, `"indeterminate"`, `"aliased"`, or
@@ -279,9 +279,10 @@ print.linear_combination <- function(x, digits = max(5L, getOption("digits") - 3
     if (identical(x$control$implementation, "ROI")) {
         cat(" | Solver:", x$control$solver)
     }
-    cat("\nFamily:", x$model$family, "| Link:", x$model$link, "\n")
+    cat("\n")
+    .print_family(x$model)
     if (identical(x$model$method, "detect_separation")) {
-        cat("Separation in original model:", x$model$outcome)
+        cat("Separation:", x$model$outcome)
         if (!is.null(x$model$complete)) {
             if (is.na(x$model$complete)) {
                 cat(" (type indeterminate)")
@@ -291,7 +292,7 @@ print.linear_combination <- function(x, digits = max(5L, getOption("digits") - 3
         }
         cat("\n")
     } else {
-        cat("Infinite estimates in original model:", x$model$outcome, "\n")
+        cat("Infinite estimates:", x$model$outcome, "\n")
     }
     nonzero_a <- x$a[x$a != 0]
     if (length(nonzero_a)) {
