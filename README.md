@@ -15,8 +15,8 @@ provides *pre-fit* and *post-fit* methods for the detection of
 separation and of infinite maximum likelihood estimates in binomial- and
 Poisson-response generalized linear models. The *pre-fit* methods can
 also be applied to fitted model objects, including those of multinomial
-logit models, models for paired comparisons, and Plackett-Luce models
-for rankings.
+logit models, sequential models for ordinal responses, models for paired
+comparisons, and Plackett-Luce models for rankings.
 
 The key methods are `detect_infinite_estimates()`,
 `detect_separation()`, `check_infinite_estimates()` and
@@ -88,6 +88,7 @@ infinite estimates. For example,
                     method = "detect_separation")
     endo_sep
     #> Implementation: ROI | Solver: lpsolve 
+    #> Family: binomial | Link: logit 
     #> Separation: TRUE 
     #> Existence of maximum likelihood estimates
     #> (Intercept)          NV          PI          EH       NV:PI 
@@ -125,6 +126,7 @@ or quasi-complete. We do this by setting `separation_type = TRUE` in the
     glm(HG ~ NV * PI + EH, data = endometrial, family = binomial("logit"),
         method = "detect_separation", separation_type = TRUE)
     #> Implementation: ROI | Solver: lpsolve 
+    #> Family: binomial | Link: logit 
     #> Separation: TRUE (quasi-complete)
     #> Existence of maximum likelihood estimates
     #> (Intercept)          NV          PI          EH       NV:PI 
@@ -137,6 +139,7 @@ options. For example,
 
     update(endo_glm, method = "detect_separation", separation_type = TRUE)
     #> Implementation: ROI | Solver: lpsolve 
+    #> Family: binomial | Link: logit 
     #> Separation: TRUE (quasi-complete)
     #> Existence of maximum likelihood estimates
     #> (Intercept)          NV          PI          EH       NV:PI 
@@ -198,6 +201,7 @@ neovascularization and 0 denotes presence:
                               data = transform(endometrial, NV = 1 - NV))
     endo_sep_absent
     #> Implementation: ROI | Solver: lpsolve 
+    #> Family: binomial | Link: logit 
     #> Separation: TRUE 
     #> Existence of maximum likelihood estimates
     #> (Intercept)          NV          PI          EH       NV:PI 
@@ -212,7 +216,7 @@ adjusted for `EH`. We can classify this effect directly using
     classify_linear_combination(endo_sep_absent, c(PI = 1, "NV:PI" = 1))
     #> Implementation: ROI | Solver: lpsolve
     #> Family: binomial | Link: logit 
-    #> Separation in original model: TRUE
+    #> Separation: TRUE
     #> 
     #> Linear combination weights
     #>    PI NV:PI 
