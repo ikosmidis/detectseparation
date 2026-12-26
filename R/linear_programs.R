@@ -444,7 +444,8 @@ linear_combination_ranges_ROI <- function(A, a, solver = "lpsolve", tolerance = 
                                          solver_control = list()) {
     # ROI.plugin.lpsolve sets up the constraints again for every objective, which
     # is slow if there are many. Without `solver_control`, calling lpSolve directly
-    # solves the same LPs with the same settings.
+    # solves the same LPs with the same settings. Otherwise, ROI is used, because
+    # its plugin interprets some of the settings before passing them to lpSolve.
     direct <- identical(solver, "lpsolve") && length(solver_control) == 0L
     make_solver <- function(A) {
         if (direct) .lpSolve_solver(A) else .ROI_solver(A, solver, solver_control)

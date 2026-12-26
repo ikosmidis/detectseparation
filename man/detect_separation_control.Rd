@@ -29,11 +29,14 @@ detectSeparationControl(
 }
 \arguments{
 \item{implementation}{should the implementation using \code{ROI} or the
-implementation using \code{lpSolveAPI} be used? Default is \code{ROI}.}
+implementation using \code{lpSolveAPI} be used? Default is \code{ROI}. The
+separation type, and the estimates in log-binomial models, are
+always computed with the \code{ROI} implementation.}
 
-\item{solver}{should the linear program be solved using the
-\code{"lpsolve"} (using the \code{ROI.plugin.lpsolve} package; default)
-or another solver? Alternative solvers are \code{"glpk"}, \code{"cbc"},
+\item{solver}{the solver for the \code{ROI} implementation. The default is
+\code{"lpsolve"}, which uses the \code{ROI.plugin.lpsolve} package, or calls
+lpSolve directly when classifying estimates without
+\code{solver_control}. Alternative solvers are \code{"glpk"}, \code{"cbc"},
 \code{"clp"}, \code{"cplex"}, \code{"ecos"}, \code{"gurobi"}, \code{"scs"},
 \code{"symphony"}. If the corresponding package
 \code{ROI.plugin.[solver]} is not installed, an error names the
@@ -61,8 +64,10 @@ Default is \code{1e-04}. Solver-specific accuracy settings can be supplied
 through \code{solver_control}.}
 
 \item{solver_control}{a list with additional control parameters for
-the \code{"solver"}. This is solver specific, so consult the
-corresponding documentation. Default is \code{list()} unless
+\code{solver}. This is solver specific, so consult the corresponding
+documentation. With \code{implementation = "lpSolveAPI"}, the parameters
+are those of \code{\link[lpSolveAPI:lp.control]{lpSolveAPI::lp.control()}}, and are not used in the
+check for separation. Default is \code{list()} unless
 \code{solver} is \code{"alabama"} when the default is \code{list(start = rep(0, p))}, where \code{p} is the number of parameters.}
 
 \item{separation_type}{logical. Should \code{\link[=detect_separation]{detect_separation()}}

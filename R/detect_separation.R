@@ -896,7 +896,9 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'
 #' @aliases detectSeparationControl
 #' @param implementation should the implementation using `ROI` or the
-#'     implementation using `lpSolveAPI` be used? Default is `ROI`.
+#'     implementation using `lpSolveAPI` be used? Default is `ROI`. The
+#'     separation type, and the estimates in log-binomial models, are
+#'     always computed with the `ROI` implementation.
 #' @param tolerance finite nonnegative threshold for interpreting linear
 #'     program solutions. It is used in comparisons with zero when detecting
 #'     separation, determining its type, and classifying estimates, and in
@@ -915,16 +917,19 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     the default) or the formulation that uses solver status (`"test"`).
 #'     With `"test"`, coefficient classification is available only for
 #'     log-binomial models, through ROI.
-#' @param solver should the linear program be solved using the
-#'     `"lpsolve"` (using the `ROI.plugin.lpsolve` package; default)
-#'     or another solver? Alternative solvers are `"glpk"`, `"cbc"`,
+#' @param solver the solver for the `ROI` implementation. The default is
+#'     `"lpsolve"`, which uses the `ROI.plugin.lpsolve` package, or calls
+#'     lpSolve directly when classifying estimates without
+#'     `solver_control`. Alternative solvers are `"glpk"`, `"cbc"`,
 #'     `"clp"`, `"cplex"`, `"ecos"`, `"gurobi"`, `"scs"`,
 #'     `"symphony"`. If the corresponding package
 #'     `ROI.plugin.[solver]` is not installed, an error names the
 #'     package to install.
 #' @param solver_control a list with additional control parameters for
-#'     the `"solver"`. This is solver specific, so consult the
-#'     corresponding documentation. Default is `list()` unless
+#'     `solver`. This is solver specific, so consult the corresponding
+#'     documentation. With `implementation = "lpSolveAPI"`, the parameters
+#'     are those of [lpSolveAPI::lp.control()], and are not used in the
+#'     check for separation. Default is `list()` unless
 #'     `solver` is `"alabama"` when the default is `list(start =
 #'     rep(0, p))`, where `p` is the number of parameters.
 #' @param separation_type logical. Should [detect_separation()]
