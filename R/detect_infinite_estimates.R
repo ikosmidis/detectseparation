@@ -17,8 +17,8 @@
 #'
 #' Check whether a finite likelihood maximizer exists in binomial- and
 #' Poisson-response generalized linear models, and in models with related
-#' likelihoods, such as multinomial logit models, sequential models for
-#' ordinal responses, models for paired comparisons, and Plackett-Luce
+#' likelihoods, such as multinomial logit models, discrete choice models,
+#' sequential models for ordinal responses, models for paired comparisons, and Plackett-Luce
 #' models for rankings.
 #' [detect_infinite_estimates()] can be used as a pre-fit method for
 #' [glm()] or applied to a fitted model object. Individual parameter
@@ -30,8 +30,8 @@
 #' @aliases detectInfiniteEstimates
 #'
 #' @param x a design matrix of dimension `n * p`, or an object of class
-#'     `"glm"`, `"multinom"`, `"brmultinom"`, `"bracl"`, `"vglm"`, or
-#'     `"PlackettLuce"`.
+#'     `"glm"`, `"multinom"`, `"brmultinom"`, `"bracl"`, `"vglm"`,
+#'     `"mlogit"`, or `"PlackettLuce"`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
 #' @param weights an optional numeric vector of prior observation weights.
@@ -102,7 +102,8 @@
 #'
 #' The methods for multinomial logit models fitted with
 #' [nnet::multinom()], [brglm2::brmultinom()], [brglm2::bracl()] or
-#' [VGAM::vglm()], for sequential models for ordinal responses fitted with
+#' [VGAM::vglm()], for discrete choice models fitted with
+#' [mlogit::mlogit()], for sequential models for ordinal responses fitted with
 #' [VGAM::vglm()], and for Plackett-Luce models fitted with
 #' [PlackettLuce::PlackettLuce()] are described in [detect_separation()]. For these models, separation
 #' is equivalent to the absence of a finite maximizing parameter vector.
@@ -274,6 +275,17 @@ detect_infinite_estimates.PlackettLuce <- function(x, control = list(), ...) {
 detect_infinite_estimates.vglm <- function(x, control = list(), ...) {
     .stop_unused_arguments(...)
     inputs <- .vglm_inputs(x)
+    out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
+                                             control = control)
+    out$family <- inputs$family
+    out
+}
+
+#' @rdname detect_infinite_estimates
+#' @export
+detect_infinite_estimates.mlogit <- function(x, control = list(), ...) {
+    .stop_unused_arguments(...)
+    inputs <- .mlogit_inputs(x)
     out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
                                              control = control)
     out$family <- inputs$family

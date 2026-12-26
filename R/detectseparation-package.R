@@ -33,6 +33,7 @@
 #' to [glm()], or applied to the fitted model object. They can also be
 #' applied to multinomial logit models fitted with [nnet::multinom()],
 #' [brglm2::brmultinom()], [brglm2::bracl()] or [VGAM::vglm()], to
+#' discrete choice models fitted with [mlogit::mlogit()], to
 #' sequential models for ordinal responses, such as continuation-ratio
 #' models, fitted with [VGAM::vglm()], to models for paired
 #' comparisons fitted with [BradleyTerry2::BTm()], and to Plackett-Luce

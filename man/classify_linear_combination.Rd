@@ -85,9 +85,9 @@ input invisibly and performs no LP calculations.
 \description{
 Classify the maximum likelihood estimate of a linear combination of
 regression parameters in a binomial- or Poisson-response
-generalized linear model, a multinomial logit model, a sequential model
-for ordinal responses, a model for paired comparisons, or a
-Plackett-Luce model, as finite, diverging to positive or negative
+generalized linear model, a multinomial logit model, a discrete choice
+model, a sequential model for ordinal responses, a model for paired
+comparisons, or a Plackett-Luce model, as finite, diverging to positive or negative
 infinity, or indeterminate along likelihood-maximizing sequences.
 }
 \details{

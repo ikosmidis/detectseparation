@@ -18,8 +18,8 @@
 #'
 #' Detect separation in binomial- and Poisson-response generalized linear
 #' models, and in models with related likelihoods, such as multinomial
-#' logit models, sequential models for ordinal responses, models for
-#' paired comparisons, and Plackett-Luce models for
+#' logit models, discrete choice models, sequential models for ordinal
+#' responses, models for paired comparisons, and Plackett-Luce models for
 #' rankings. [detect_separation()] can be used as a pre-fit method for
 #' [glm()] or applied to a fitted model object. Separation detection uses
 #' the linear programming methods developed in Konis (2007). Individual
@@ -31,8 +31,8 @@
 #' @aliases detectSeparation print.detect_separation
 #'
 #' @param x a design matrix of dimension `n * p`, or an object of class
-#'     `"glm"`, `"multinom"`, `"brmultinom"`, `"bracl"`, `"vglm"`, or
-#'     `"PlackettLuce"`.
+#'     `"glm"`, `"multinom"`, `"brmultinom"`, `"bracl"`, `"vglm"`,
+#'     `"mlogit"`, or `"PlackettLuce"`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
 #' @param weights an optional numeric vector of prior observation weights.
@@ -205,6 +205,27 @@
 #' category, which are specified through the `xij` argument. Hence,
 #' conditional logit models, where all alternatives are available in every
 #' choice, are also supported.
+#'
+#' ## Discrete choice models
+#'
+#' The method for objects of class `"mlogit"` from [mlogit::mlogit()]
+#' supports multinomial logit models with alternative-specific and
+#' individual-specific covariates, where the available alternatives can
+#' differ between choices. The separation cone consists of the directions
+#' along which the change in the predictor of each chosen alternative is
+#' at least as large as that of every other alternative that was available
+#' for the same choice.
+#'
+#' Multinomial probit models are supported only if all covariance
+#' parameters are held fixed, through the `constPar` argument of
+#' [mlogit::mlogit()]. The separation cone, and hence the classifications,
+#' are then the same as for the multinomial logit model with the same model
+#' matrix.
+#'
+#' Nested, heteroscedastic, and mixed logit models, fits with regression
+#' parameters held fixed, and data with more than one chosen alternative in
+#' a choice set are an error. The estimates are not used, so logit models
+#' can be set up with `iterlim = 0` in [mlogit::mlogit()].
 #'
 #' ## Sequential models for ordinal responses
 #'
@@ -441,8 +462,8 @@
 #' coefficient classifications.
 #'
 #' For multinomial logit models, `lp_x` contains the distinct comparisons
-#' between categories that define the separation cone, with one column
-#' for each retained parameter, and all elements of `lp_y` are one. The
+#' between categories, or alternatives, that define the separation cone, with
+#' one column for each retained parameter, and all elements of `lp_y` are one. The
 #' `family` component records the family `"multinomial"` and the link.
 #' The same holds for Plackett-Luce models, with comparisons between
 #' each choice and its alternatives, family `"Plackett-Luce"` and link `"log"`.
@@ -460,11 +481,15 @@
 #' @author Ioannis Kosmidis \[aut, cre\] \email{ioannis.kosmidis@warwick.ac.uk}, Dirk Schumacher \[aut\] \email{mail@dirk-schumacher.net}, Florian Schwendinger \[aut\] \email{FlorianSchwendinger@gmx.at}, Kjell Konis \[ctb\] \email{kjell.konis@me.com}
 #'
 #' @seealso [glm()], [nnet::multinom()], [brglm2::brmultinom()], [brglm2::bracl()],
-#'     [VGAM::vglm()],
+#'     [VGAM::vglm()], [mlogit::mlogit()],
 #'     [detect_infinite_estimates()], [classify_linear_combination()],
 #'     [check_infinite_estimates()], [brglm2::brglm_fit()]
 #'
 #' @references
+#'
+#' Croissant Y. (2020). Estimation of random utility models in R: The
+#' mlogit package. *Journal of Statistical Software*, **95**(11),
+#' 1–41. \doi{10.18637/jss.v095.i11}
 #'
 #' Firth D., Kosmidis I. and Turner H. (2019). Davidson-Luce model for
 #' multi-item choice with ties. *arXiv*:1909.07123,
@@ -621,6 +646,26 @@
 #'                               family = VGAM::sratio(), data = stemcell,
 #'                               weights = frequency, subset = frequency > 0)
 #'     detect_separation(attitude_sr)
+#' }
+#'
+#' # Choices of transport between Montreal and Toronto. Not all modes
+#' # are available to all travellers. No traveller with `urban = 2` and the
+#' # highest income chose the bus. The model is only set up, because the
+#' # estimates are not used
+#' if (requireNamespace("mlogit", quietly = TRUE)) {
+#'     data("ModeCanada", package = "mlogit")
+#'     travellers <- transform(as.data.frame(ModeCanada),
+#'                             group = factor((urban == 2) + 2 * (income == 70),
+#'                                            labels = c("neither", "urban", "income", "both")))
+#'     transport <- mlogit::mlogit(choice ~ cost + freq + ovt | group,
+#'                                 data = travellers, idx = c("case", "alt"),
+#'                                 iterlim = 0)
+#'     transport_sep <- detect_separation(transport)
+#'     print(transport_sep)
+#'     # The log odds ratio of air versus car between the groups "both" and
+#'     # "neither" has a finite estimate
+#'     classify_linear_combination(transport_sep, c("groupboth:air" = 1,
+#'                                                  "groupboth:car" = -1))
 #' }
 #'
 #' # Bradley-Terry model for contests between flat lizards, with
@@ -786,6 +831,17 @@ detect_separation.PlackettLuce <- function(x, control = list(), ...) {
 detect_separation.vglm <- function(x, control = list(), ...) {
     .stop_unused_arguments(...)
     inputs <- .vglm_inputs(x)
+    out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
+                                     control = control)
+    out$family <- inputs$family
+    out
+}
+
+#' @rdname detect_separation
+#' @export
+detect_separation.mlogit <- function(x, control = list(), ...) {
+    .stop_unused_arguments(...)
+    inputs <- .mlogit_inputs(x)
     out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
                                      control = control)
     out$family <- inputs$family

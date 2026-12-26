@@ -10,6 +10,7 @@
 \alias{detect_infinite_estimates.brmultinom}
 \alias{detect_infinite_estimates.PlackettLuce}
 \alias{detect_infinite_estimates.vglm}
+\alias{detect_infinite_estimates.mlogit}
 \title{Classify maximum likelihood estimates of regression parameters}
 \usage{
 detect_infinite_estimates(x, ...)
@@ -39,12 +40,14 @@ detect_infinite_estimates(x, ...)
 
 \method{detect_infinite_estimates}{vglm}(x, control = list(), ...)
 
+\method{detect_infinite_estimates}{mlogit}(x, control = list(), ...)
+
 detectInfiniteEstimates(x, ...)
 }
 \arguments{
 \item{x}{a design matrix of dimension \code{n * p}, or an object of class
-\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, \code{"vglm"}, or
-\code{"PlackettLuce"}.}
+\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, \code{"vglm"},
+\code{"mlogit"}, or \code{"PlackettLuce"}.}
 
 \item{...}{further arguments passed to methods. The methods here
 raise an error for arguments they do not recognize.}
@@ -106,8 +109,8 @@ to request only the global finiteness check.
 \description{
 Check whether a finite likelihood maximizer exists in binomial- and
 Poisson-response generalized linear models, and in models with related
-likelihoods, such as multinomial logit models, sequential models for
-ordinal responses, models for paired comparisons, and Plackett-Luce
+likelihoods, such as multinomial logit models, discrete choice models,
+sequential models for ordinal responses, models for paired comparisons, and Plackett-Luce
 models for rankings.
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} can be used as a pre-fit method for
 \code{\link[=glm]{glm()}} or applied to a fitted model object. Individual parameter
@@ -165,7 +168,8 @@ not mentioned in \code{\link[=detect_separation]{detect_separation()}} are an er
 
 The methods for multinomial logit models fitted with
 \code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}} or
-\code{\link[VGAM:vglm]{VGAM::vglm()}}, for sequential models for ordinal responses fitted with
+\code{\link[VGAM:vglm]{VGAM::vglm()}}, for discrete choice models fitted with
+\code{\link[mlogit:mlogit]{mlogit::mlogit()}}, for sequential models for ordinal responses fitted with
 \code{\link[VGAM:vglm]{VGAM::vglm()}}, and for Plackett-Luce models fitted with
 \code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}} are described in \code{\link[=detect_separation]{detect_separation()}}. For these models, separation
 is equivalent to the absence of a finite maximizing parameter vector.

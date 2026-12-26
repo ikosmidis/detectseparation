@@ -10,6 +10,7 @@
 \alias{detect_separation.brmultinom}
 \alias{detect_separation.PlackettLuce}
 \alias{detect_separation.vglm}
+\alias{detect_separation.mlogit}
 \title{Detect separation and classify maximum likelihood estimates of
 regression parameters}
 \usage{
@@ -40,12 +41,14 @@ detect_separation(x, ...)
 
 \method{detect_separation}{vglm}(x, control = list(), ...)
 
+\method{detect_separation}{mlogit}(x, control = list(), ...)
+
 detectSeparation(x, ...)
 }
 \arguments{
 \item{x}{a design matrix of dimension \code{n * p}, or an object of class
-\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, \code{"vglm"}, or
-\code{"PlackettLuce"}.}
+\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, \code{"vglm"},
+\code{"mlogit"}, or \code{"PlackettLuce"}.}
 
 \item{...}{further arguments passed to methods. The methods here
 raise an error for arguments they do not recognize.}
@@ -141,8 +144,8 @@ Empty models and, except for log-binomial models, fits with
 coefficient classifications.
 
 For multinomial logit models, \code{lp_x} contains the distinct comparisons
-between categories that define the separation cone, with one column
-for each retained parameter, and all elements of \code{lp_y} are one. The
+between categories, or alternatives, that define the separation cone, with
+one column for each retained parameter, and all elements of \code{lp_y} are one. The
 \code{family} component records the family \code{"multinomial"} and the link.
 The same holds for Plackett-Luce models, with comparisons between
 each choice and its alternatives, family \code{"Plackett-Luce"} and link \code{"log"}.
@@ -159,8 +162,8 @@ In all other cases, including Poisson models, \code{complete} is \code{NULL}.
 \description{
 Detect separation in binomial- and Poisson-response generalized linear
 models, and in models with related likelihoods, such as multinomial
-logit models, sequential models for ordinal responses, models for
-paired comparisons, and Plackett-Luce models for
+logit models, discrete choice models, sequential models for ordinal
+responses, models for paired comparisons, and Plackett-Luce models for
 rankings. \code{\link[=detect_separation]{detect_separation()}} can be used as a pre-fit method for
 \code{\link[=glm]{glm()}} or applied to a fitted model object. Separation detection uses
 the linear programming methods developed in Konis (2007). Individual
@@ -326,6 +329,28 @@ returns for the fit. Constraints on the parameters, such as those from
 category, which are specified through the \code{xij} argument. Hence,
 conditional logit models, where all alternatives are available in every
 choice, are also supported.
+}
+
+\subsection{Discrete choice models}{
+
+The method for objects of class \code{"mlogit"} from \code{\link[mlogit:mlogit]{mlogit::mlogit()}}
+supports multinomial logit models with alternative-specific and
+individual-specific covariates, where the available alternatives can
+differ between choices. The separation cone consists of the directions
+along which the change in the predictor of each chosen alternative is
+at least as large as that of every other alternative that was available
+for the same choice.
+
+Multinomial probit models are supported only if all covariance
+parameters are held fixed, through the \code{constPar} argument of
+\code{\link[mlogit:mlogit]{mlogit::mlogit()}}. The separation cone, and hence the classifications,
+are then the same as for the multinomial logit model with the same model
+matrix.
+
+Nested, heteroscedastic, and mixed logit models, fits with regression
+parameters held fixed, and data with more than one chosen alternative in
+a choice set are an error. The estimates are not used, so logit models
+can be set up with \code{iterlim = 0} in \code{\link[mlogit:mlogit]{mlogit::mlogit()}}.
 }
 
 \subsection{Sequential models for ordinal responses}{
@@ -623,6 +648,26 @@ if (requireNamespace("brglm2", quietly = TRUE) &&
     detect_separation(attitude_sr)
 }
 
+# Choices of transport between Montreal and Toronto. Not all modes
+# are available to all travellers. No traveller with `urban = 2` and the
+# highest income chose the bus. The model is only set up, because the
+# estimates are not used
+if (requireNamespace("mlogit", quietly = TRUE)) {
+    data("ModeCanada", package = "mlogit")
+    travellers <- transform(as.data.frame(ModeCanada),
+                            group = factor((urban == 2) + 2 * (income == 70),
+                                           labels = c("neither", "urban", "income", "both")))
+    transport <- mlogit::mlogit(choice ~ cost + freq + ovt | group,
+                                data = travellers, idx = c("case", "alt"),
+                                iterlim = 0)
+    transport_sep <- detect_separation(transport)
+    print(transport_sep)
+    # The log odds ratio of air versus car between the groups "both" and
+    # "neither" has a finite estimate
+    classify_linear_combination(transport_sep, c("groupboth:air" = 1,
+                                                 "groupboth:car" = -1))
+}
+
 # Bradley-Terry model for contests between flat lizards, with
 # separate abilities for the two lizards with missing covariate values.
 # The ability of lizard 96 has infinite estimate
@@ -678,6 +723,10 @@ if (requireNamespace("AER", quietly = TRUE)) {
 }
 }
 \references{
+Croissant Y. (2020). Estimation of random utility models in R: The
+mlogit package. \emph{Journal of Statistical Software}, \strong{95}(11),
+1–41. \doi{10.18637/jss.v095.i11}
+
 Firth D., Kosmidis I. and Turner H. (2019). Davidson-Luce model for
 multi-item choice with ties. \emph{arXiv}:1909.07123,
 \url{https://arxiv.org/abs/1909.07123}.
@@ -723,7 +772,7 @@ analysis. \emph{Journal of Statistical Software}, \strong{32}(10),
 }
 \seealso{
 \code{\link[=glm]{glm()}}, \code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}},
-\code{\link[VGAM:vglm]{VGAM::vglm()}},
+\code{\link[VGAM:vglm]{VGAM::vglm()}}, \code{\link[mlogit:mlogit]{mlogit::mlogit()}},
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, \code{\link[=classify_linear_combination]{classify_linear_combination()}},
 \code{\link[=check_infinite_estimates]{check_infinite_estimates()}}, \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}}
 }

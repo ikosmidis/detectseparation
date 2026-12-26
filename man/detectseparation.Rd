@@ -39,6 +39,7 @@ The two detection methods can be supplied as the \code{method} argument
 to \code{\link[=glm]{glm()}}, or applied to the fitted model object. They can also be
 applied to multinomial logit models fitted with \code{\link[nnet:multinom]{nnet::multinom()}},
 \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}} or \code{\link[VGAM:vglm]{VGAM::vglm()}}, to
+discrete choice models fitted with \code{\link[mlogit:mlogit]{mlogit::mlogit()}}, to
 sequential models for ordinal responses, such as continuation-ratio
 models, fitted with \code{\link[VGAM:vglm]{VGAM::vglm()}}, to models for paired
 comparisons fitted with \code{\link[BradleyTerry2:BTm]{BradleyTerry2::BTm()}}, and to Plackett-Luce

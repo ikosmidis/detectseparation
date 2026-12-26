@@ -28,6 +28,12 @@
   supported families are `multinomial()`, including covariates that vary
   by category, `acat()`, `sratio()`, and `cratio()`.
 
++ `detect_separation()` and `detect_infinite_estimates()` have methods
+  for discrete choice models fitted with `mlogit::mlogit()`, where the
+  available alternatives can differ between choices. Multinomial logit
+  models are supported, and multinomial probit models with all covariance
+  parameters held fixed.
+
 ## Other improvements, updates and additions
 
 + `detect_separation()` and `detect_infinite_estimates()` are now S3
