@@ -9,6 +9,7 @@
 \alias{detect_separation.multinom}
 \alias{detect_separation.brmultinom}
 \alias{detect_separation.PlackettLuce}
+\alias{detect_separation.vglm}
 \title{Detect separation and classify maximum likelihood estimates of
 regression parameters}
 \usage{
@@ -37,11 +38,13 @@ detect_separation(x, ...)
 
 \method{detect_separation}{PlackettLuce}(x, control = list(), ...)
 
+\method{detect_separation}{vglm}(x, control = list(), ...)
+
 detectSeparation(x, ...)
 }
 \arguments{
 \item{x}{a design matrix of dimension \code{n * p}, or an object of class
-\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, or
+\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, \code{"vglm"}, or
 \code{"PlackettLuce"}.}
 
 \item{...}{further arguments passed to methods. The methods here
@@ -143,6 +146,10 @@ for each retained parameter, and all elements of \code{lp_y} are one. The
 \code{family} component records the family \code{"multinomial"} and the link.
 The same holds for Plackett-Luce models, with comparisons between
 each choice and its alternatives, family \code{"Plackett-Luce"} and link \code{"log"}.
+For sequential models, the rows of \code{lp_x} are the distinct rows of the
+matrix \eqn{A} of the binomial representation, all elements of \code{lp_y}
+are one, and \code{family} records the family \code{"multinomial"} and the type of
+the model and link, for example \code{"continuation-ratio logit"}.
 
 If \code{separation_type = TRUE} and separation is detected in a binomial,
 multinomial, or Plackett-Luce model, \code{complete} is \code{TRUE} for complete
@@ -152,8 +159,9 @@ In all other cases, including Poisson models, \code{complete} is \code{NULL}.
 \description{
 Detect separation in binomial- and Poisson-response generalized linear
 models, and in models with related likelihoods, such as multinomial
-logit models, models for paired comparisons, and Plackett-Luce models
-for rankings. \code{\link[=detect_separation]{detect_separation()}} can be used as a pre-fit method for
+logit models, sequential models for ordinal responses, models for
+paired comparisons, and Plackett-Luce models for
+rankings. \code{\link[=detect_separation]{detect_separation()}} can be used as a pre-fit method for
 \code{\link[=glm]{glm()}} or applied to a fitted model object. Separation detection uses
 the linear programming methods developed in Konis (2007). Individual
 parameter estimates are classified as finite, diverging to positive or
@@ -309,6 +317,37 @@ variance-covariance matrix of the fit, for example
 \code{"category:variable"}. Aliased parameters are identified, even if
 the fitting function returns estimates for them. Models with
 \code{censored = TRUE} in \code{\link[nnet:multinom]{nnet::multinom()}} are not supported.
+
+The separation cone is defined in the same way for objects of class
+\code{"vglm"} from \code{\link[VGAM:vglm]{VGAM::vglm()}} with family \code{\link[VGAM:multinomial]{VGAM::multinomial()}}, or \code{\link[VGAM:acat]{VGAM::acat()}} with its default
+link. The parameters, and their names, are the ones that \code{\link[=coef]{coef()}}
+returns for the fit. Constraints on the parameters, such as those from
+\code{parallel}, are taken into account, as are covariates that vary by
+category, which are specified through the \code{xij} argument. Hence,
+conditional logit models, where all alternatives are available in every
+choice, are also supported.
+}
+
+\subsection{Sequential models for ordinal responses}{
+
+Continuation-ratio and stopping-ratio models are supported through
+objects of class \code{"vglm"} from \code{\link[VGAM:vglm]{VGAM::vglm()}}, with family
+\code{\link[VGAM:cratio]{VGAM::cratio()}} or \code{\link[VGAM:sratio]{VGAM::sratio()}}, including \code{reverse = TRUE}, and
+logit, probit, complementary log-log, or cauchit link. The likelihood
+of these models is a product of binomial likelihoods, one for each stage
+that an observation reaches, with the same parameters and link (Kosmidis,
+2026, Section 5). Hence, all statements about binomial models apply.
+
+The terminology is that of the \strong{VGAM} package. With the default
+\code{reverse = FALSE}, the link applies to
+\eqn{P(Y = j \mid Y \ge j)}{P(Y = j | Y >= j)} in stopping-ratio
+models, and to \eqn{P(Y > j \mid Y \ge j)}{P(Y > j | Y >= j)} in
+continuation-ratio models. Other sources use "continuation ratio" for
+the former.
+
+For all supported \code{"vglm"} objects, only the responses, model matrix,
+and weights are used. Other families and links, fits with \code{x.arg = FALSE} or \code{y.arg = FALSE}, and objects of classes that inherit from
+\code{"vglm"}, such as those from \code{\link[VGAM:vgam]{VGAM::vgam()}}, are an error.
 }
 
 \subsection{Plackett-Luce models}{
@@ -424,7 +463,7 @@ a common finite limit for every combination classified as finite,
 under separation or overlap. Logit, probit, and complementary
 log-log links satisfy this additional condition.
 
-\code{\link[=coef]{coef()}} and \code{\link[=coefficients]{coefficients()}} extract the numeric flags: \code{0}
+\code{\link[=coef]{coef()}} and \code{\link[stats:coefficients]{coefficients()}} extract the numeric flags: \code{0}
 indicates a finite classification and is not an estimated
 coefficient value.  \code{NA} denotes an indeterminate estimate, an
 aliased coefficient, or an unresolved numerical calculation;
@@ -534,6 +573,22 @@ if (requireNamespace("nnet", quietly = TRUE) &&
                                             "Reptile:lakeOklawaha" = -1))
 }
 
+# The same classifications from a VGAM fit with Fish as the reference
+# category. VGAM labels the logits by number, so "lakeTrafford:2" is
+# "Reptile:lakeTrafford" above
+if (requireNamespace("VGAM", quietly = TRUE) &&
+    requireNamespace("brglm2", quietly = TRUE)) {
+    data("alligators", package = "brglm2")
+    food_vglm <- VGAM::vglm(foodchoice ~ size + gender * lake,
+                            family = VGAM::multinomial(refLevel = "Fish"),
+                            data = alligators, weights = freq,
+                            subset = freq > 0)
+    food_vglm_sep <- detect_separation(food_vglm)
+    print(food_vglm_sep)
+    classify_linear_combination(food_vglm_sep, c("lakeTrafford:2" = 1,
+                                                 "lakeOklawaha:2" = -1))
+}
+
 # Adjacent-category logit models for attitudes towards stem cell
 # research, after setting to zero the number of fundamentalists who
 # responded "definitely". The fit is stopped at 10 iterations,
@@ -555,6 +610,17 @@ if (requireNamespace("brglm2", quietly = TRUE)) {
                                         "definitely:religionmoderate" = -1)))
     # There is no separation with the same slopes for all logits
     detect_separation(update(attitude, parallel = TRUE))
+}
+
+# Stopping-ratio model for the same data. Fundamentalists never respond
+# "definitely", so the probability of stopping at the first category is
+# estimated as zero for them
+if (requireNamespace("brglm2", quietly = TRUE) &&
+    requireNamespace("VGAM", quietly = TRUE)) {
+    attitude_sr <- VGAM::vglm(research ~ religion + gender,
+                              family = VGAM::sratio(), data = stemcell,
+                              weights = frequency, subset = frequency > 0)
+    detect_separation(attitude_sr)
 }
 
 # Bradley-Terry model for contests between flat lizards, with
@@ -650,9 +716,14 @@ programming.  \emph{Computational Statistics}, \strong{36},
 Turner H. L., van Etten J., Firth D. and Kosmidis I. (2020). Modelling
 rankings in R: the PlackettLuce package. \emph{Computational Statistics},
 \strong{35}, 1027–1057. \doi{10.1007/s00180-020-00959-3}
+
+Yee T. W. (2010). The VGAM package for categorical data
+analysis. \emph{Journal of Statistical Software}, \strong{32}(10),
+1–34. \doi{10.18637/jss.v032.i10}
 }
 \seealso{
 \code{\link[=glm]{glm()}}, \code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}},
+\code{\link[VGAM:vglm]{VGAM::vglm()}},
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, \code{\link[=classify_linear_combination]{classify_linear_combination()}},
 \code{\link[=check_infinite_estimates]{check_infinite_estimates()}}, \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}}
 }

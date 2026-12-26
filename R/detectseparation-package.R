@@ -3,8 +3,9 @@
 #' \pkg{detectseparation} provides methods for detecting separation and
 #' classifying maximum likelihood estimates in binomial- and
 #' Poisson-response generalized linear models, and in models with related
-#' likelihoods, such as multinomial logit models, models for paired
-#' comparisons, and Plackett-Luce models for rankings. It also provides
+#' likelihoods, such as multinomial logit models, sequential models for
+#' ordinal responses, models for paired comparisons, and Plackett-Luce
+#' models for rankings. It also provides
 #' post-fit diagnostics for separation.
 #'
 #' * [detect_separation()] detects separation and classifies maximum
@@ -31,7 +32,9 @@
 #' The two detection methods can be supplied as the `method` argument
 #' to [glm()], or applied to the fitted model object. They can also be
 #' applied to multinomial logit models fitted with [nnet::multinom()],
-#' [brglm2::brmultinom()] or [brglm2::bracl()], to models for paired
+#' [brglm2::brmultinom()], [brglm2::bracl()] or [VGAM::vglm()], to
+#' sequential models for ordinal responses, such as continuation-ratio
+#' models, fitted with [VGAM::vglm()], to models for paired
 #' comparisons fitted with [BradleyTerry2::BTm()], and to Plackett-Luce
 #' models fitted with [PlackettLuce::PlackettLuce()].
 #'

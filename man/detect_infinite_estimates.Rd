@@ -9,6 +9,7 @@
 \alias{detect_infinite_estimates.multinom}
 \alias{detect_infinite_estimates.brmultinom}
 \alias{detect_infinite_estimates.PlackettLuce}
+\alias{detect_infinite_estimates.vglm}
 \title{Classify maximum likelihood estimates of regression parameters}
 \usage{
 detect_infinite_estimates(x, ...)
@@ -36,11 +37,13 @@ detect_infinite_estimates(x, ...)
 
 \method{detect_infinite_estimates}{PlackettLuce}(x, control = list(), ...)
 
+\method{detect_infinite_estimates}{vglm}(x, control = list(), ...)
+
 detectInfiniteEstimates(x, ...)
 }
 \arguments{
 \item{x}{a design matrix of dimension \code{n * p}, or an object of class
-\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, or
+\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, \code{"vglm"}, or
 \code{"PlackettLuce"}.}
 
 \item{...}{further arguments passed to methods. The methods here
@@ -103,8 +106,9 @@ to request only the global finiteness check.
 \description{
 Check whether a finite likelihood maximizer exists in binomial- and
 Poisson-response generalized linear models, and in models with related
-likelihoods, such as multinomial logit models, models for paired
-comparisons, and Plackett-Luce models for rankings.
+likelihoods, such as multinomial logit models, sequential models for
+ordinal responses, models for paired comparisons, and Plackett-Luce
+models for rankings.
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} can be used as a pre-fit method for
 \code{\link[=glm]{glm()}} or applied to a fitted model object. Individual parameter
 estimates are classified as finite, diverging to positive or negative
@@ -160,9 +164,10 @@ of the same model. Objects of classes that inherit from \code{"glm"} and are
 not mentioned in \code{\link[=detect_separation]{detect_separation()}} are an error.
 
 The methods for multinomial logit models fitted with
-\code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} or \code{\link[brglm2:bracl]{brglm2::bracl()}}, and
-for Plackett-Luce models fitted with \code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}}
-are described in \code{\link[=detect_separation]{detect_separation()}}. For these models, separation
+\code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}} or
+\code{\link[VGAM:vglm]{VGAM::vglm()}}, for sequential models for ordinal responses fitted with
+\code{\link[VGAM:vglm]{VGAM::vglm()}}, and for Plackett-Luce models fitted with
+\code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}} are described in \code{\link[=detect_separation]{detect_separation()}}. For these models, separation
 is equivalent to the absence of a finite maximizing parameter vector.
 
 \code{\link[=detectInfiniteEstimates]{detectInfiniteEstimates()}} is an alias for

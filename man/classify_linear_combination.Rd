@@ -50,7 +50,7 @@ the order of the original regression parameters.}
 \item{coefficients}{The numeric classification flag (\code{0}, \code{Inf},
 \code{-Inf}, or \code{NA}), with the same interpretation as the flags
 returned by \code{\link[=detect_separation]{detect_separation()}}. Extract it using \code{\link[=coef]{coef()}} or
-\code{\link[=coefficients]{coefficients()}}.}
+\code{\link[stats:coefficients]{coefficients()}}.}
 
 \item{classification}{One of \code{"finite"}, \code{"positive infinity"},
 \code{"negative infinity"}, \code{"indeterminate"}, \code{"aliased"}, or
@@ -85,10 +85,10 @@ input invisibly and performs no LP calculations.
 \description{
 Classify the maximum likelihood estimate of a linear combination of
 regression parameters in a binomial- or Poisson-response
-generalized linear model, a multinomial logit model, a model for
-paired comparisons, or a Plackett-Luce model, as finite, diverging to
-positive or negative infinity, or indeterminate along
-likelihood-maximizing sequences.
+generalized linear model, a multinomial logit model, a sequential model
+for ordinal responses, a model for paired comparisons, or a
+Plackett-Luce model, as finite, diverging to positive or negative
+infinity, or indeterminate along likelihood-maximizing sequences.
 }
 \details{
 The weights in \code{a} define \eqn{\theta = a^\top\beta} in the

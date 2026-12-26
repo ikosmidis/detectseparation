@@ -23,6 +23,11 @@
   including ties of any order. The results refer to the maximum
   likelihood estimates, without pseudo-rankings or priors.
 
++ `detect_separation()` and `detect_infinite_estimates()` have methods
+  for models for categorical responses fitted with `VGAM::vglm()`. The
+  supported families are `multinomial()`, including covariates that vary
+  by category, `acat()`, `sratio()`, and `cratio()`.
+
 ## Other improvements, updates and additions
 
 + `detect_separation()` and `detect_infinite_estimates()` are now S3
@@ -34,6 +39,9 @@
   result, `model.matrix()` returns the model matrix in the original
   order of the observations for results from the `method` argument of
   `glm()`. 
+
++ The print methods for the output of `detect_separation()` and
+  `detect_infinite_estimates()` now show the family and link.
 
 + `detect_separation()`, `detect_infinite_estimates()`, and
   `classify_linear_combination()` now warn if there are nearly

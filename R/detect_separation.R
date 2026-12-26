@@ -18,8 +18,9 @@
 #'
 #' Detect separation in binomial- and Poisson-response generalized linear
 #' models, and in models with related likelihoods, such as multinomial
-#' logit models, models for paired comparisons, and Plackett-Luce models
-#' for rankings. [detect_separation()] can be used as a pre-fit method for
+#' logit models, sequential models for ordinal responses, models for
+#' paired comparisons, and Plackett-Luce models for
+#' rankings. [detect_separation()] can be used as a pre-fit method for
 #' [glm()] or applied to a fitted model object. Separation detection uses
 #' the linear programming methods developed in Konis (2007). Individual
 #' parameter estimates are classified as finite, diverging to positive or
@@ -30,7 +31,7 @@
 #' @aliases detectSeparation print.detect_separation
 #'
 #' @param x a design matrix of dimension `n * p`, or an object of class
-#'     `"glm"`, `"multinom"`, `"brmultinom"`, `"bracl"`, or
+#'     `"glm"`, `"multinom"`, `"brmultinom"`, `"bracl"`, `"vglm"`, or
 #'     `"PlackettLuce"`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
@@ -196,6 +197,37 @@
 #' the fitting function returns estimates for them. Models with
 #' `censored = TRUE` in [nnet::multinom()] are not supported.
 #'
+#' The separation cone is defined in the same way for objects of class
+#' `"vglm"` from [VGAM::vglm()] with family [VGAM::multinomial()], or [VGAM::acat()] with its default
+#' link. The parameters, and their names, are the ones that [coef()]
+#' returns for the fit. Constraints on the parameters, such as those from
+#' `parallel`, are taken into account, as are covariates that vary by
+#' category, which are specified through the `xij` argument. Hence,
+#' conditional logit models, where all alternatives are available in every
+#' choice, are also supported.
+#'
+#' ## Sequential models for ordinal responses
+#'
+#' Continuation-ratio and stopping-ratio models are supported through
+#' objects of class `"vglm"` from [VGAM::vglm()], with family
+#' [VGAM::cratio()] or [VGAM::sratio()], including `reverse = TRUE`, and
+#' logit, probit, complementary log-log, or cauchit link. The likelihood
+#' of these models is a product of binomial likelihoods, one for each stage
+#' that an observation reaches, with the same parameters and link (Kosmidis,
+#' 2026, Section 5). Hence, all statements about binomial models apply.
+#'
+#' The terminology is that of the **VGAM** package. With the default
+#' `reverse = FALSE`, the link applies to
+#' \eqn{P(Y = j \mid Y \ge j)}{P(Y = j | Y >= j)} in stopping-ratio
+#' models, and to \eqn{P(Y > j \mid Y \ge j)}{P(Y > j | Y >= j)} in
+#' continuation-ratio models. Other sources use "continuation ratio" for
+#' the former.
+#'
+#' For all supported `"vglm"` objects, only the responses, model matrix,
+#' and weights are used. Other families and links, fits with `x.arg =
+#' FALSE` or `y.arg = FALSE`, and objects of classes that inherit from
+#' `"vglm"`, such as those from [VGAM::vgam()], are an error.
+#'
 #' ## Plackett-Luce models
 #'
 #' The method for objects of class `"PlackettLuce"` from
@@ -305,7 +337,7 @@
 #' under separation or overlap. Logit, probit, and complementary
 #' log-log links satisfy this additional condition.
 #'
-#' [coef()] and [coefficients()] extract the numeric flags: `0`
+#' [coef()] and [`coefficients()`][stats::coefficients] extract the numeric flags: `0`
 #' indicates a finite classification and is not an estimated
 #' coefficient value.  `NA` denotes an indeterminate estimate, an
 #' aliased coefficient, or an unresolved numerical calculation;
@@ -414,6 +446,10 @@
 #' `family` component records the family `"multinomial"` and the link.
 #' The same holds for Plackett-Luce models, with comparisons between
 #' each choice and its alternatives, family `"Plackett-Luce"` and link `"log"`.
+#' For sequential models, the rows of `lp_x` are the distinct rows of the
+#' matrix \eqn{A} of the binomial representation, all elements of `lp_y`
+#' are one, and `family` records the family `"multinomial"` and the type of
+#' the model and link, for example `"continuation-ratio logit"`.
 #'
 #' If `separation_type = TRUE` and separation is detected in a binomial,
 #' multinomial, or Plackett-Luce model, `complete` is `TRUE` for complete
@@ -424,6 +460,7 @@
 #' @author Ioannis Kosmidis \[aut, cre\] \email{ioannis.kosmidis@warwick.ac.uk}, Dirk Schumacher \[aut\] \email{mail@dirk-schumacher.net}, Florian Schwendinger \[aut\] \email{FlorianSchwendinger@gmx.at}, Kjell Konis \[ctb\] \email{kjell.konis@me.com}
 #'
 #' @seealso [glm()], [nnet::multinom()], [brglm2::brmultinom()], [brglm2::bracl()],
+#'     [VGAM::vglm()],
 #'     [detect_infinite_estimates()], [classify_linear_combination()],
 #'     [check_infinite_estimates()], [brglm2::brglm_fit()]
 #'
@@ -467,6 +504,10 @@
 #' Turner H. L., van Etten J., Firth D. and Kosmidis I. (2020). Modelling
 #' rankings in R: the PlackettLuce package. *Computational Statistics*,
 #' **35**, 1027–1057. \doi{10.1007/s00180-020-00959-3}
+#'
+#' Yee T. W. (2010). The VGAM package for categorical data
+#' analysis. *Journal of Statistical Software*, **32**(10),
+#' 1–34. \doi{10.18637/jss.v032.i10}
 #'
 #'
 #' @examples
@@ -532,6 +573,22 @@
 #'                                             "Reptile:lakeOklawaha" = -1))
 #' }
 #'
+#' # The same classifications from a VGAM fit with Fish as the reference
+#' # category. VGAM labels the logits by number, so "lakeTrafford:2" is
+#' # "Reptile:lakeTrafford" above
+#' if (requireNamespace("VGAM", quietly = TRUE) &&
+#'     requireNamespace("brglm2", quietly = TRUE)) {
+#'     data("alligators", package = "brglm2")
+#'     food_vglm <- VGAM::vglm(foodchoice ~ size + gender * lake,
+#'                             family = VGAM::multinomial(refLevel = "Fish"),
+#'                             data = alligators, weights = freq,
+#'                             subset = freq > 0)
+#'     food_vglm_sep <- detect_separation(food_vglm)
+#'     print(food_vglm_sep)
+#'     classify_linear_combination(food_vglm_sep, c("lakeTrafford:2" = 1,
+#'                                                  "lakeOklawaha:2" = -1))
+#' }
+#'
 #' # Adjacent-category logit models for attitudes towards stem cell
 #' # research, after setting to zero the number of fundamentalists who
 #' # responded "definitely". The fit is stopped at 10 iterations,
@@ -553,6 +610,17 @@
 #'                                         "definitely:religionmoderate" = -1)))
 #'     # There is no separation with the same slopes for all logits
 #'     detect_separation(update(attitude, parallel = TRUE))
+#' }
+#'
+#' # Stopping-ratio model for the same data. Fundamentalists never respond
+#' # "definitely", so the probability of stopping at the first category is
+#' # estimated as zero for them
+#' if (requireNamespace("brglm2", quietly = TRUE) &&
+#'     requireNamespace("VGAM", quietly = TRUE)) {
+#'     attitude_sr <- VGAM::vglm(research ~ religion + gender,
+#'                               family = VGAM::sratio(), data = stemcell,
+#'                               weights = frequency, subset = frequency > 0)
+#'     detect_separation(attitude_sr)
 #' }
 #'
 #' # Bradley-Terry model for contests between flat lizards, with
@@ -713,6 +781,17 @@ detect_separation.PlackettLuce <- function(x, control = list(), ...) {
     out
 }
 
+#' @rdname detect_separation
+#' @export
+detect_separation.vglm <- function(x, control = list(), ...) {
+    .stop_unused_arguments(...)
+    inputs <- .vglm_inputs(x)
+    out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
+                                     control = control)
+    out$family <- inputs$family
+    out
+}
+
 #' @method print detect_separation
 #' @export
 print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L), ...) {
@@ -733,6 +812,7 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
             str <- ifelse(isTRUE(x$complete), "(complete)\n", "(quasi-complete)\n")
         }
     }
+    .print_family(x$family)
     cat("Separation:", x$outcome, str)
     if (!is.null(x$coefficients)) {
         cat("Existence of maximum likelihood estimates\n")

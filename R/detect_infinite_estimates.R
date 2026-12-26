@@ -17,8 +17,9 @@
 #'
 #' Check whether a finite likelihood maximizer exists in binomial- and
 #' Poisson-response generalized linear models, and in models with related
-#' likelihoods, such as multinomial logit models, models for paired
-#' comparisons, and Plackett-Luce models for rankings.
+#' likelihoods, such as multinomial logit models, sequential models for
+#' ordinal responses, models for paired comparisons, and Plackett-Luce
+#' models for rankings.
 #' [detect_infinite_estimates()] can be used as a pre-fit method for
 #' [glm()] or applied to a fitted model object. Individual parameter
 #' estimates are classified as finite, diverging to positive or negative
@@ -29,7 +30,7 @@
 #' @aliases detectInfiniteEstimates
 #'
 #' @param x a design matrix of dimension `n * p`, or an object of class
-#'     `"glm"`, `"multinom"`, `"brmultinom"`, `"bracl"`, or
+#'     `"glm"`, `"multinom"`, `"brmultinom"`, `"bracl"`, `"vglm"`, or
 #'     `"PlackettLuce"`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
@@ -100,9 +101,10 @@
 #' not mentioned in [detect_separation()] are an error.
 #'
 #' The methods for multinomial logit models fitted with
-#' [nnet::multinom()], [brglm2::brmultinom()] or [brglm2::bracl()], and
-#' for Plackett-Luce models fitted with [PlackettLuce::PlackettLuce()]
-#' are described in [detect_separation()]. For these models, separation
+#' [nnet::multinom()], [brglm2::brmultinom()], [brglm2::bracl()] or
+#' [VGAM::vglm()], for sequential models for ordinal responses fitted with
+#' [VGAM::vglm()], and for Plackett-Luce models fitted with
+#' [PlackettLuce::PlackettLuce()] are described in [detect_separation()]. For these models, separation
 #' is equivalent to the absence of a finite maximizing parameter vector.
 #'
 #' [detectInfiniteEstimates()] is an alias for
@@ -267,6 +269,17 @@ detect_infinite_estimates.PlackettLuce <- function(x, control = list(), ...) {
     out
 }
 
+#' @rdname detect_infinite_estimates
+#' @export
+detect_infinite_estimates.vglm <- function(x, control = list(), ...) {
+    .stop_unused_arguments(...)
+    inputs <- .vglm_inputs(x)
+    out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
+                                             control = control)
+    out$family <- inputs$family
+    out
+}
+
 #' @method print detect_infinite_estimates
 #' @export
 print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digits") - 3L), ...) {
@@ -277,6 +290,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     else {
         cat("Linear program:", x$control$linear_program, "| Purpose:", x$control$purpose, "\n")
     }
+    .print_family(x$family)
     cat("Infinite estimates:", x$outcome, "\n")
     if (!is.null(x$coefficients)) {
                 cat("Existence of maximum likelihood estimates\n")

@@ -9,8 +9,9 @@
 \pkg{detectseparation} provides methods for detecting separation and
 classifying maximum likelihood estimates in binomial- and
 Poisson-response generalized linear models, and in models with related
-likelihoods, such as multinomial logit models, models for paired
-comparisons, and Plackett-Luce models for rankings. It also provides
+likelihoods, such as multinomial logit models, sequential models for
+ordinal responses, models for paired comparisons, and Plackett-Luce
+models for rankings. It also provides
 post-fit diagnostics for separation.
 }
 \details{
@@ -37,7 +38,9 @@ separation.
 The two detection methods can be supplied as the \code{method} argument
 to \code{\link[=glm]{glm()}}, or applied to the fitted model object. They can also be
 applied to multinomial logit models fitted with \code{\link[nnet:multinom]{nnet::multinom()}},
-\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} or \code{\link[brglm2:bracl]{brglm2::bracl()}}, to models for paired
+\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}} or \code{\link[VGAM:vglm]{VGAM::vglm()}}, to
+sequential models for ordinal responses, such as continuation-ratio
+models, fitted with \code{\link[VGAM:vglm]{VGAM::vglm()}}, to models for paired
 comparisons fitted with \code{\link[BradleyTerry2:BTm]{BradleyTerry2::BTm()}}, and to Plackett-Luce
 models fitted with \code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}}.
 
