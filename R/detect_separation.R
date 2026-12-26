@@ -220,6 +220,12 @@
 #' Section 3.3). The tie parameters can have infinite estimates even if it
 #' holds.
 #'
+#' If the items form clusters, and no ranking has items from more than one
+#' cluster, then only contrasts within clusters are estimable. In that
+#' case, one item is aliased in each cluster that does not have the
+#' reference item, and the classifications for the other items in that
+#' cluster are for their log-worths relative to the aliased item.
+#'
 #' ## Coefficient classification
 #'
 #' Coefficient classification first checks finiteness using
@@ -548,8 +554,8 @@
 #'     detect_separation(lizards)
 #' }
 #'
-#' # Plackett-Luce model for two clusters of items that are connected only
-#' # by "A beats C" (Turner et al., 2020, Section 3.3)
+#' # Plackett-Luce model for two clusters of items that are connected
+#' # only by "A beats C" (Turner et al., 2020, Section 3.3)
 #' if (requireNamespace("PlackettLuce", quietly = TRUE)) {
 #'     rankings <- matrix(c(1, 2, 0, 0,    # A beats B
 #'                          2, 1, 0, 0,    # B beats A
