@@ -179,9 +179,8 @@ gives the same results as refitting it with \code{method = "detect_separation"}.
 the fit need not have converged. Fits from \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}},
 \code{\link[brglm2:mdyplFit]{brglm2::mdyplFit()}}, and the \pkg{brglm} R package are also
 supported, and the results refer to the maximum likelihood estimates
-of the same model. So are Bradley-Terry models without random effects
-from \code{\link[BradleyTerry2:BTm]{BradleyTerry2::BTm()}}, unless they were fitted with \code{model = FALSE}. Objects of other classes that inherit from \code{"glm"} are an
-error.
+of the same model. Objects of classes that inherit from \code{"glm"} and are
+not mentioned in this page are an error.
 \subsection{Binomial models}{
 
 Express the binomial responses as success and failure counts, and
@@ -222,6 +221,16 @@ The implementation issues a warning for binomial links with names
 other than \code{"logit"}, \code{"log"}, \code{"probit"}, \code{"cauchit"}, or
 \code{"cloglog"}. Custom links are assumed to satisfy the inverse-link
 conditions.
+
+Bradley-Terry models for paired comparisons are binomial models, where
+the linear predictor is the difference in ability between the two
+players in each contest, plus any contest-specific effects. Hence, the
+above also applies to fits from \code{\link[BradleyTerry2:BTm]{BradleyTerry2::BTm()}}. If a separate
+ability is estimated for each player, the parameters are the abilities
+relative to the reference player, and
+\code{\link[=classify_linear_combination]{classify_linear_combination()}} can be used to compare other players.
+Models with random effects and fits with \code{model = FALSE} are not
+supported.
 }
 
 \subsection{Log-binomial models}{

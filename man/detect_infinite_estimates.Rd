@@ -152,9 +152,8 @@ gives the same results as refitting it with \code{method = "detect_infinite_esti
 the fit need not have converged. Fits from \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}},
 \code{\link[brglm2:mdyplFit]{brglm2::mdyplFit()}}, and the \pkg{brglm} R package are also
 supported, and the results refer to the maximum likelihood estimates
-of the same model. So are Bradley-Terry models without random effects
-from \code{\link[BradleyTerry2:BTm]{BradleyTerry2::BTm()}}, unless they were fitted with \code{model = FALSE}. Objects of other classes that inherit from \code{"glm"} are an
-error.
+of the same model. Objects of classes that inherit from \code{"glm"} and are
+not mentioned in \code{\link[=detect_separation]{detect_separation()}} are an error.
 
 The methods for multinomial logit models fitted with
 \code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} or \code{\link[brglm2:bracl]{brglm2::bracl()}}, and

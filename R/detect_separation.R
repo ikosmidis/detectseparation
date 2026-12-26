@@ -68,10 +68,8 @@
 #' the fit need not have converged. Fits from [brglm2::brglm_fit()],
 #' [brglm2::mdyplFit()], and the \pkg{brglm} R package are also
 #' supported, and the results refer to the maximum likelihood estimates
-#' of the same model. So are Bradley-Terry models without random effects
-#' from [BradleyTerry2::BTm()], unless they were fitted with `model =
-#' FALSE`. Objects of other classes that inherit from `"glm"` are an
-#' error.
+#' of the same model. Objects of classes that inherit from `"glm"` and are
+#' not mentioned in this page are an error.
 #'
 #' ## Binomial models
 #'
@@ -113,6 +111,16 @@
 #' other than `"logit"`, `"log"`, `"probit"`, `"cauchit"`, or
 #' `"cloglog"`. Custom links are assumed to satisfy the inverse-link
 #' conditions.
+#'
+#' Bradley-Terry models for paired comparisons are binomial models, where
+#' the linear predictor is the difference in ability between the two
+#' players in each contest, plus any contest-specific effects. Hence, the
+#' above also applies to fits from [BradleyTerry2::BTm()]. If a separate
+#' ability is estimated for each player, the parameters are the abilities
+#' relative to the reference player, and
+#' [classify_linear_combination()] can be used to compare other players.
+#' Models with random effects and fits with `model = FALSE` are not
+#' supported.
 #'
 #' ## Log-binomial models
 #'

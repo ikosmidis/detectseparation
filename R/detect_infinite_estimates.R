@@ -92,10 +92,8 @@
 #' the fit need not have converged. Fits from [brglm2::brglm_fit()],
 #' [brglm2::mdyplFit()], and the \pkg{brglm} R package are also
 #' supported, and the results refer to the maximum likelihood estimates
-#' of the same model. So are Bradley-Terry models without random effects
-#' from [BradleyTerry2::BTm()], unless they were fitted with `model =
-#' FALSE`. Objects of other classes that inherit from `"glm"` are an
-#' error.
+#' of the same model. Objects of classes that inherit from `"glm"` and are
+#' not mentioned in [detect_separation()] are an error.
 #'
 #' The methods for multinomial logit models fitted with
 #' [nnet::multinom()], [brglm2::brmultinom()] or [brglm2::bracl()], and
