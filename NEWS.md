@@ -14,7 +14,8 @@
   can be used with `classify_linear_combination()`.
 
 + `detect_separation()` and `detect_infinite_estimates()` support
-  Bradley-Terry models without random effects fitted with
+  models for paired comparisons without random effects, such as
+  Bradley-Terry and Thurstone-Mosteller models, fitted with
   `BradleyTerry2::BTm()`, and fits from the **brglm** R package.
 
 + `detect_separation()` and `detect_infinite_estimates()` have methods

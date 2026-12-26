@@ -101,10 +101,14 @@ classification. Use \code{control = detect_separation_control(classify = FALSE)}
 to request only the global finiteness check.
 }
 \description{
-Pre-fit method for \code{\link[=glm]{glm()}} that checks whether a finite likelihood
-maximizer exists in binomial- or Poisson-response generalized linear
-models. It classifies individual parameter estimates as finite,
-diverging to positive or negative infinity, or indeterminate.
+Check whether a finite likelihood maximizer exists in binomial- and
+Poisson-response generalized linear models, and in models with related
+likelihoods, such as multinomial logit models, models for paired
+comparisons, and Plackett-Luce models for rankings.
+\code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} can be used as a pre-fit method for
+\code{\link[=glm]{glm()}} or applied to a fitted model object. Individual parameter
+estimates are classified as finite, diverging to positive or negative
+infinity, or indeterminate.
 }
 \details{
 The classifications describe parameter values along

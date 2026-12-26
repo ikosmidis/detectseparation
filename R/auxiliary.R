@@ -35,12 +35,12 @@ check_ROI_solver <- function(solver) {
 .glm_inputs <- function(object) {
     is_BTm <- inherits(object, "BTm")
     if (is_BTm && !is.null(object$random)) {
-        stop("Bradley-Terry models with random effects are not supported", call. = FALSE)
+        stop("`BTm()` fits with random effects are not supported", call. = FALSE)
     }
     .stop_unsupported_class(object, c("BTm", "brglm", "brglmFit", "mdyplFit", "glm", "lm"))
     if (is_BTm && is.null(object$model)) {
         ## The call of the fit is to BTm(), so the model frame cannot be recreated
-        stop("Bradley-Terry models fitted with `model = FALSE` are not supported",
+        stop("`BTm()` fits with `model = FALSE` are not supported",
              call. = FALSE)
     }
     mf <- model.frame(object)

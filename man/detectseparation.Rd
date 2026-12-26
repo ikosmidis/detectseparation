@@ -6,9 +6,11 @@
 \alias{detectseparation}
 \title{detectseparation: Detect Separation and Classify Maximum Likelihood Estimates}
 \description{
-\pkg{detectseparation} provides pre-fit methods for detecting
-separation and classifying maximum likelihood estimates in
-binomial- and Poisson-response generalized linear models, and
+\pkg{detectseparation} provides methods for detecting separation and
+classifying maximum likelihood estimates in binomial- and
+Poisson-response generalized linear models, and in models with related
+likelihoods, such as multinomial logit models, models for paired
+comparisons, and Plackett-Luce models for rankings. It also provides
 post-fit diagnostics for separation.
 }
 \details{
@@ -35,9 +37,9 @@ separation.
 The two detection methods can be supplied as the \code{method} argument
 to \code{\link[=glm]{glm()}}, or applied to the fitted model object. They can also be
 applied to multinomial logit models fitted with \code{\link[nnet:multinom]{nnet::multinom()}},
-\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} or \code{\link[brglm2:bracl]{brglm2::bracl()}}, to Bradley-Terry models
-fitted with \code{\link[BradleyTerry2:BTm]{BradleyTerry2::BTm()}}, and to Plackett-Luce models fitted
-with \code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}}.
+\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} or \code{\link[brglm2:bracl]{brglm2::bracl()}}, to models for paired
+comparisons fitted with \code{\link[BradleyTerry2:BTm]{BradleyTerry2::BTm()}}, and to Plackett-Luce
+models fitted with \code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}}.
 
 Along every likelihood-maximizing sequence, an estimate classified
 as finite stays bounded, and one classified as diverging tends to

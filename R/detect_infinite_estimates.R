@@ -15,10 +15,14 @@
 
 #' Classify maximum likelihood estimates of regression parameters
 #'
-#' Pre-fit method for [glm()] that checks whether a finite likelihood
-#' maximizer exists in binomial- or Poisson-response generalized linear
-#' models. It classifies individual parameter estimates as finite,
-#' diverging to positive or negative infinity, or indeterminate.
+#' Check whether a finite likelihood maximizer exists in binomial- and
+#' Poisson-response generalized linear models, and in models with related
+#' likelihoods, such as multinomial logit models, models for paired
+#' comparisons, and Plackett-Luce models for rankings.
+#' [detect_infinite_estimates()] can be used as a pre-fit method for
+#' [glm()] or applied to a fitted model object. Individual parameter
+#' estimates are classified as finite, diverging to positive or negative
+#' infinity, or indeterminate.
 #'
 #' @inheritParams stats::glm.fit
 #'

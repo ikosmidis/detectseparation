@@ -1,8 +1,10 @@
 #' detectseparation: Detect Separation and Classify Maximum Likelihood Estimates
 #'
-#' \pkg{detectseparation} provides pre-fit methods for detecting
-#' separation and classifying maximum likelihood estimates in
-#' binomial- and Poisson-response generalized linear models, and
+#' \pkg{detectseparation} provides methods for detecting separation and
+#' classifying maximum likelihood estimates in binomial- and
+#' Poisson-response generalized linear models, and in models with related
+#' likelihoods, such as multinomial logit models, models for paired
+#' comparisons, and Plackett-Luce models for rankings. It also provides
 #' post-fit diagnostics for separation.
 #'
 #' * [detect_separation()] detects separation and classifies maximum
@@ -29,9 +31,9 @@
 #' The two detection methods can be supplied as the `method` argument
 #' to [glm()], or applied to the fitted model object. They can also be
 #' applied to multinomial logit models fitted with [nnet::multinom()],
-#' [brglm2::brmultinom()] or [brglm2::bracl()], to Bradley-Terry models
-#' fitted with [BradleyTerry2::BTm()], and to Plackett-Luce models fitted
-#' with [PlackettLuce::PlackettLuce()].
+#' [brglm2::brmultinom()] or [brglm2::bracl()], to models for paired
+#' comparisons fitted with [BradleyTerry2::BTm()], and to Plackett-Luce
+#' models fitted with [PlackettLuce::PlackettLuce()].
 #'
 #' Along every likelihood-maximizing sequence, an estimate classified
 #' as finite stays bounded, and one classified as diverging tends to

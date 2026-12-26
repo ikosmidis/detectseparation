@@ -25,7 +25,10 @@ knitr::opts_chunk$set(
 [**detectseparation**](https://github.com/ikosmidis/detectseparation)
 provides *pre-fit* and *post-fit* methods for the detection of
 separation and of infinite maximum likelihood estimates in binomial-
-and Poisson-response generalized linear models.
+and Poisson-response generalized linear models. The *pre-fit* methods
+can also be applied to fitted model objects, including those of
+multinomial logit models, models for paired comparisons, and
+Plackett-Luce models for rankings.
 
 The key methods are `detect_infinite_estimates()`, `detect_separation()`,
 `check_infinite_estimates()` and `classify_linear_combination()`.

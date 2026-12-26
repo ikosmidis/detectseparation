@@ -16,11 +16,14 @@
 #' Detect separation and classify maximum likelihood estimates of
 #' regression parameters
 #'
-#' Pre-fit method for [glm()] that detects separation in binomial- or
-#' Poisson-response generalized linear models. Separation detection
-#' uses the linear programming methods developed in Konis (2007).  It
-#' classifies individual parameter estimates as finite, diverging to
-#' positive or negative infinity, or indeterminate.
+#' Detect separation in binomial- and Poisson-response generalized linear
+#' models, and in models with related likelihoods, such as multinomial
+#' logit models, models for paired comparisons, and Plackett-Luce models
+#' for rankings. [detect_separation()] can be used as a pre-fit method for
+#' [glm()] or applied to a fitted model object. Separation detection uses
+#' the linear programming methods developed in Konis (2007). Individual
+#' parameter estimates are classified as finite, diverging to positive or
+#' negative infinity, or indeterminate.
 #'
 #' @inheritParams stats::glm.fit
 #'
@@ -112,10 +115,12 @@
 #' `"cloglog"`. Custom links are assumed to satisfy the inverse-link
 #' conditions.
 #'
-#' Bradley-Terry models for paired comparisons are binomial models, where
-#' the linear predictor is the difference in ability between the two
-#' players in each contest, plus any contest-specific effects. Hence, the
-#' above also applies to fits from [BradleyTerry2::BTm()]. If a separate
+#' Models for paired comparisons are binomial models, where the linear
+#' predictor is the difference in ability between the two players in each
+#' contest, plus any contest-specific effects. Examples are the
+#' Bradley-Terry model, with a logit link, and the Thurstone-Mosteller
+#' model, with a probit link. Hence, the above also applies to fits from
+#' [BradleyTerry2::BTm()], with any of the links it supports. If a separate
 #' ability is estimated for each player, the parameters are the abilities
 #' relative to the reference player, and
 #' [classify_linear_combination()] can be used to compare other players.
