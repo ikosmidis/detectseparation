@@ -167,7 +167,7 @@ expect_true(detect_separation(PlackettLuce(first[c(1, 1), ]), control = type)$co
 expect_equal(coef(detect_separation(PlackettLuce(first, weights = 1:4))), coef(result))
 grouped <- PlackettLuce::group(PlackettLuce::as.rankings(first), index = c(1, 1, 2, 2))
 expect_equal(coef(detect_separation(PlackettLuce(grouped))), coef(result))
-expect_equal(coef(detect_separation(PlackettLuce(first, adherence = c(1, 2, 3, 4)))),
+expect_equal(coef(detect_separation(quiet(PlackettLuce(first, adherence = c(1, 2, 3, 4))))),
              coef(result))
 
 ## Paired comparisons give the same results as a logistic regression
