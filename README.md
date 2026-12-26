@@ -13,7 +13,10 @@ coverage](https://codecov.io/gh/ikosmidis/detectseparation/graph/badge.svg)](htt
 [**detectseparation**](https://github.com/ikosmidis/detectseparation)
 provides *pre-fit* and *post-fit* methods for the detection of
 separation and of infinite maximum likelihood estimates in binomial- and
-Poisson-response generalized linear models.
+Poisson-response generalized linear models. The *pre-fit* methods can
+also be applied to fitted model objects, including those of multinomial
+logit models, models for paired comparisons, and Plackett-Luce models
+for rankings.
 
 The key methods are `detect_infinite_estimates()`,
 `detect_separation()`, `check_infinite_estimates()` and
@@ -259,11 +262,11 @@ limits from indeterminate limits.
 Agresti, A. 2015. *Foundations of Linear and Generalized Linear Models*.
 Wiley Series in Probability and Statistics. Wiley.
 
-Heinze, G., and M. Schemper. 2002. “A Solution to the Problem of
-Separation in Logistic Regression.” *Statistics in Medicine* 21:
-2409–19.
+Heinze, Georg, and Michael Schemper. 2002. “A Solution to the Problem of
+Separation in Logistic Regression.” *Statistics in Medicine* 21 (16):
+2409–19. <https://doi.org/10.1002/sim.1047>.
 
 Lesaffre, E., and A. Albert. 1989. “Partial Separation in Logistic
 Discrimination.” *Journal of the Royal Statistical Society. Series B
 (Methodological)* 51 (1): 109–16.
-<https://www.jstor.org/stable/2345845>.
+<https://doi.org/10.1111/j.2517-6161.1989.tb01752.x>.
