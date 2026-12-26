@@ -2,37 +2,34 @@
 
 ## New functionality
 
-+ `detect_separation()` and `detect_infinite_estimates()` have methods
-  for `"glm"` objects, including fits from `brglm2::brglm_fit()` and
-  `brglm2::mdyplFit()`. The results are the same as those from using
-  the functions as the `method` argument of `glm()`.
++ `detect_separation()` and `detect_infinite_estimates()` now have
+  methods for fitted model objects. The results refer to the maximum
+  likelihood estimates, and can be used with
+  `classify_linear_combination()`. The supported models are:
 
-+ `detect_separation()` and `detect_infinite_estimates()` have methods
-  for multinomial logit models fitted with `nnet::multinom()`,
-  `brglm2::brmultinom()`, and `brglm2::bracl()`, including
-  adjacent-category logit models with `parallel = TRUE`. The results
-  can be used with `classify_linear_combination()`.
+    - binomial- and Poisson-response models fitted with `glm()`,
+      including fits with `brglm2::brglm_fit()` and
+      `brglm2::mdyplFit()`, and fits from the **brglm** R package. 
 
-+ `detect_separation()` and `detect_infinite_estimates()` support
-  models for paired comparisons without random effects, such as
-  Bradley-Terry and Thurstone-Mosteller models, fitted with
-  `BradleyTerry2::BTm()`, and fits from the **brglm** R package.
+    - multinomial logit models fitted with `nnet::multinom()` and
+      `brglm2::brmultinom()`, and adjacent-category logit models fitted
+      with `brglm2::bracl()`.
 
-+ `detect_separation()` and `detect_infinite_estimates()` have methods
-  for Plackett-Luce models fitted with `PlackettLuce::PlackettLuce()`,
-  including ties of any order. The results refer to the maximum
-  likelihood estimates, without pseudo-rankings or priors.
+    - models for categorical responses fitted with `VGAM::vglm()` and
+      the families `multinomial()`, including covariates that vary by
+      category, `acat()`, `sratio()`, and `cratio()`.
 
-+ `detect_separation()` and `detect_infinite_estimates()` have methods
-  for models for categorical responses fitted with `VGAM::vglm()`. The
-  supported families are `multinomial()`, including covariates that vary
-  by category, `acat()`, `sratio()`, and `cratio()`.
+    - discrete choice models fitted with `mlogit::mlogit()`, where the
+      available alternatives can differ between choices. Multinomial
+      probit models are supported if all covariance parameters are
+      held fixed.
 
-+ `detect_separation()` and `detect_infinite_estimates()` have methods
-  for discrete choice models fitted with `mlogit::mlogit()`, where the
-  available alternatives can differ between choices. Multinomial logit
-  models are supported, and multinomial probit models with all covariance
-  parameters held fixed.
+    - models for paired comparisons without random effects, such as
+      Bradley-Terry and Thurstone-Mosteller models, fitted with
+      `BradleyTerry2::BTm()`.
+
+    - Plackett-Luce models fitted with `PlackettLuce::PlackettLuce()`,
+      including ties of any order.
 
 ## Other improvements, updates and additions
 
