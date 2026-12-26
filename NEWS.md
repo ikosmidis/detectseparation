@@ -13,6 +13,15 @@
   adjacent-category logit models with `parallel = TRUE`. The results
   can be used with `classify_linear_combination()`.
 
++ `detect_separation()` and `detect_infinite_estimates()` support
+  Bradley-Terry models without random effects fitted with
+  `BradleyTerry2::BTm()`, and fits from the **brglm** R package.
+
++ `detect_separation()` and `detect_infinite_estimates()` have methods
+  for Plackett-Luce models fitted with `PlackettLuce::PlackettLuce()`,
+  including ties of any order. The results refer to the maximum
+  likelihood estimates, without pseudo-rankings or priors.
+
 ## Other improvements, updates and additions
 
 + `detect_separation()` and `detect_infinite_estimates()` are now S3

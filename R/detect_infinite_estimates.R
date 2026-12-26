@@ -25,7 +25,8 @@
 #' @aliases detectInfiniteEstimates
 #'
 #' @param x a design matrix of dimension `n * p`, or an object of class
-#'     `"glm"`, `"multinom"`, `"brmultinom"`, or `"bracl"`.
+#'     `"glm"`, `"multinom"`, `"brmultinom"`, `"bracl"`, or
+#'     `"PlackettLuce"`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
 #' @param weights an optional numeric vector of prior observation weights.
@@ -88,15 +89,19 @@
 #' response, prior weights, offset, and family from a fitted model, and
 #' gives the same results as refitting it with `method =
 #' "detect_infinite_estimates"`. The estimates in the object are not used, so
-#' the fit need not have converged. Fits from [brglm2::brglm_fit()] and
-#' [brglm2::mdyplFit()] are also supported, and the results refer to the
-#' maximum likelihood estimates of the same model. Objects of other
-#' classes that inherit from `"glm"` are an error.
+#' the fit need not have converged. Fits from [brglm2::brglm_fit()],
+#' [brglm2::mdyplFit()], and the \pkg{brglm} R package are also
+#' supported, and the results refer to the maximum likelihood estimates
+#' of the same model. So are Bradley-Terry models without random effects
+#' from [BradleyTerry2::BTm()], unless they were fitted with `model =
+#' FALSE`. Objects of other classes that inherit from `"glm"` are an
+#' error.
 #'
 #' The methods for multinomial logit models fitted with
-#' [nnet::multinom()], [brglm2::brmultinom()] or [brglm2::bracl()] are
-#' described in [detect_separation()]. For these models, separation is
-#' equivalent to the absence of a finite maximizing parameter vector.
+#' [nnet::multinom()], [brglm2::brmultinom()] or [brglm2::bracl()], and
+#' for Plackett-Luce models fitted with [PlackettLuce::PlackettLuce()]
+#' are described in [detect_separation()]. For these models, separation
+#' is equivalent to the absence of a finite maximizing parameter vector.
 #'
 #' [detectInfiniteEstimates()] is an alias for
 #' [detect_infinite_estimates()].
@@ -248,6 +253,17 @@ detect_infinite_estimates.multinom <- function(x, control = list(), ...) {
 #' @rdname detect_infinite_estimates
 #' @export
 detect_infinite_estimates.brmultinom <- detect_infinite_estimates.multinom
+
+#' @rdname detect_infinite_estimates
+#' @export
+detect_infinite_estimates.PlackettLuce <- function(x, control = list(), ...) {
+    .stop_unused_arguments(...)
+    inputs <- .plackett_luce_inputs(x)
+    out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
+                                             control = control)
+    out$family <- inputs$family
+    out
+}
 
 #' @method print detect_infinite_estimates
 #' @export

@@ -18,7 +18,7 @@ data("stemcell", package = "brglm2")
 data("endometrial", package = "detectseparation")
 stemcell$religion <- as.numeric(stemcell$religion)
 
-## The rows of the constraint matrices are differences of category scores.
+## The rows of the constraint matrices are differences of category predictors.
 ## With all counts positive, multiplying by the estimates gives all
 ## pairwise log-ratios of the fitted probabilities at each distinct
 ## covariate setting, for all parameterizations.

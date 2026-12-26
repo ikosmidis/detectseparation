@@ -20,18 +20,32 @@ check_ROI_solver <- function(solver) {
     }
 }
 
-## Inputs for the default detection methods from a glm object, as glm()
-## passes them to its fitting method. The estimates are not used. Other
-## classes that inherit from "glm" can have different likelihoods or
-## parameters.
-.glm_inputs <- function(object) {
-    unsupported <- setdiff(class(object), c("brglmFit", "mdyplFit", "glm", "lm"))
+## Other classes that inherit from the supported ones can have different
+## likelihoods or parameters.
+.stop_unsupported_class <- function(object, supported) {
+    unsupported <- setdiff(class(object), supported)
     if (length(unsupported) > 0L) {
         stop("objects of class ", paste(sQuote(unsupported, FALSE), collapse = ", "),
              " are not supported", call. = FALSE)
     }
+}
+
+## Inputs for the default detection methods from a glm object, as glm()
+## passes them to its fitting method. The estimates are not used.
+.glm_inputs <- function(object) {
+    is_BTm <- inherits(object, "BTm")
+    if (is_BTm && !is.null(object$random)) {
+        stop("Bradley-Terry models with random effects are not supported", call. = FALSE)
+    }
+    .stop_unsupported_class(object, c("BTm", "brglm", "brglmFit", "mdyplFit", "glm", "lm"))
+    if (is_BTm && is.null(object$model)) {
+        ## The call of the fit is to BTm(), so the model frame cannot be recreated
+        stop("Bradley-Terry models fitted with `model = FALSE` are not supported",
+             call. = FALSE)
+    }
     mf <- model.frame(object)
-    list(x = model.matrix(object),
+    ## The names of the coefficients of BTm() fits are the column names of X
+    list(x = if (is_BTm) mf$X else model.matrix(object),
          y = model.response(mf, "any"),
          weights = as.vector(model.weights(mf)),
          offset = as.vector(model.offset(mf)),

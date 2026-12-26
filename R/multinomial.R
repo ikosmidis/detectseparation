@@ -30,13 +30,14 @@
 }
 
 ## Constraint matrix A of the separation cone {d: A d >= 0} for
-## multinomial logit models. The score of category j at x is sum_l
-## E[j, l] x^T beta_l, with the parameters stacked by l. If parallel,
+## multinomial logit models. The predictor of category j at x is its
+## log-odds versus the reference category, sum_l E[j, l] x^T beta_l,
+## with the parameters stacked by l. If parallel,
 ## only the parameters of the first column of x depend on l.
 ## `observed` indicates the positive counts, with one column per
-## category.  Each category observed at x must have maximal score, so
-## there is a row for the difference between its score and that of
-## every other category.
+## category.  Each category observed at x must have maximal predictor
+## along d, so there is a row for the difference between its predictor
+## and that of every other category.
 .comparison_matrix <- function(x, observed, E, parallel = FALSE) {
     categories <- seq_len(ncol(observed))
     blocks <- list()
@@ -62,12 +63,8 @@
 ## estimates are not used. The columns have the names and order of the
 ## coefficients in the variance-covariance matrix of the fit.
 .multinomial_inputs <- function(object) {
-    supported <- c("multinom", "nnet", "bracl", "brmultinom", "brglmFit", "glm")
-    unsupported <- setdiff(class(object), supported)
-    if (length(unsupported) > 0L) {
-        stop("objects of class ", paste(sQuote(unsupported, FALSE), collapse = ", "),
-             " are not supported", call. = FALSE)
-    }
+    .stop_unsupported_class(object, c("multinom", "nnet", "bracl", "brmultinom",
+                                      "brglmFit", "glm"))
     is_bracl <- inherits(object, "bracl")
     parallel <- is_bracl && isTRUE(object$parallel)
     mf <- .multinomial_frame(object)

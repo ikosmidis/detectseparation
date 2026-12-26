@@ -8,6 +8,7 @@
 \alias{detect_separation.glm}
 \alias{detect_separation.multinom}
 \alias{detect_separation.brmultinom}
+\alias{detect_separation.PlackettLuce}
 \title{Detect separation and classify maximum likelihood estimates of
 regression parameters}
 \usage{
@@ -34,11 +35,14 @@ detect_separation(x, ...)
 
 \method{detect_separation}{brmultinom}(x, control = list(), ...)
 
+\method{detect_separation}{PlackettLuce}(x, control = list(), ...)
+
 detectSeparation(x, ...)
 }
 \arguments{
 \item{x}{a design matrix of dimension \code{n * p}, or an object of class
-\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, or \code{"bracl"}.}
+\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, or
+\code{"PlackettLuce"}.}
 
 \item{...}{further arguments passed to methods. The methods here
 raise an error for arguments they do not recognize.}
@@ -137,10 +141,12 @@ For multinomial logit models, \code{lp_x} contains the distinct comparisons
 between categories that define the separation cone, with one column
 for each retained parameter, and all elements of \code{lp_y} are one. The
 \code{family} component records the family \code{"multinomial"} and the link.
+The same holds for Plackett-Luce models, with comparisons between
+items or sets of items, family \code{"Plackett-Luce"} and link \code{"log"}.
 
-If \code{separation_type = TRUE} and separation is detected in a binomial
-or multinomial model, \code{complete} is \code{TRUE} for complete separation, \code{FALSE} for
-quasi-complete separation, or \code{NA} if the type remains unresolved.
+If \code{separation_type = TRUE} and separation is detected in a binomial,
+multinomial, or Plackett-Luce model, \code{complete} is \code{TRUE} for complete
+separation, \code{FALSE} for quasi-complete separation, or \code{NA} if the type remains unresolved.
 In all other cases, including Poisson models, \code{complete} is \code{NULL}.
 }
 \description{
@@ -170,10 +176,12 @@ response vector, and is the one used by \code{\link[=glm]{glm()}}.
 The method for objects of class \code{"glm"} takes the model matrix,
 response, prior weights, offset, and family from a fitted model, and
 gives the same results as refitting it with \code{method = "detect_separation"}. The estimates in the object are not used, so
-the fit need not have converged. Fits from \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}} and
-\code{\link[brglm2:mdyplFit]{brglm2::mdyplFit()}} are also supported, and the results refer to the
-maximum likelihood estimates of the same model. Objects of other
-classes that inherit from \code{"glm"} are an error.
+the fit need not have converged. Fits from \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}},
+\code{\link[brglm2:mdyplFit]{brglm2::mdyplFit()}}, and the \pkg{brglm} R package are also
+supported, and the results refer to the maximum likelihood estimates
+of the same model. So are Bradley-Terry models without random effects
+from \code{\link[BradleyTerry2:BTm]{BradleyTerry2::BTm()}}, unless they were fitted with \code{model = FALSE}. Objects of other classes that inherit from \code{"glm"} are an
+error.
 \subsection{Binomial models}{
 
 Express the binomial responses as success and failure counts, and
@@ -287,6 +295,34 @@ variance-covariance matrix of the fit, for example
 \code{"category:variable"}. Aliased parameters are identified, even if
 the fitting function returns estimates for them. Models with
 \code{censored = TRUE} in \code{\link[nnet:multinom]{nnet::multinom()}} are not supported.
+}
+
+\subsection{Plackett-Luce models}{
+
+The method for objects of class \code{"PlackettLuce"} from
+\code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}} uses only the rankings, tie orders,
+and any fixed adherence of the fitted model. At each stage of a
+ranking, an item, or a set of tied items, is chosen from those that
+have not been ranked yet. The separation cone consists of the
+directions along which the log-worth of the chosen item increases at
+least as much as that of every available alternative. With ties, the
+alternatives include sets of items, and the log-worth of a set is the
+mean of the log-worths of its items, plus the log of the tie
+parameter for sets of that size. The linear programs above apply with
+these comparisons as the signed margins.
+
+The results refer to the maximum likelihood estimates. Hence, they
+can be infinite even if the estimates in the object are finite
+because of pseudo-rankings, which \code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}} uses
+by default, or a normal prior. Models with estimated adherence are
+not supported.
+
+The parameters are the log-worths relative to the first item, and the
+logs of any tie parameters. Use \code{\link[=classify_linear_combination]{classify_linear_combination()}} to
+compare other items. Without ties, all estimates are finite if and only
+if the network of items is strongly connected; see
+\code{\link[PlackettLuce:connectivity]{PlackettLuce::connectivity()}}. With ties, that condition is neither
+necessary nor sufficient.
 }
 
 \subsection{Coefficient classification}{
@@ -489,6 +525,35 @@ if (requireNamespace("brglm2", quietly = TRUE)) {
                                         "definitely:religionmoderate" = -1)))
     # There is no separation with the same slopes for all logits
     detect_separation(update(attitude, parallel = TRUE))
+}
+
+# Bradley-Terry model for contests between flat lizards, with
+# separate abilities for the two lizards with missing covariate values.
+# The ability of lizard 96 has infinite estimate
+if (requireNamespace("BradleyTerry2", quietly = TRUE)) {
+    data("flatlizards", package = "BradleyTerry2")
+    lizards <- BradleyTerry2::BTm(1, winner, loser,
+                                  ~ throat.PC1[..] + throat.PC3[..] +
+                                      head.length[..] + SVL[..],
+                                  data = flatlizards)
+    detect_separation(lizards)
+}
+
+# Plackett-Luce model for rankings of four items, where item a is
+# always first
+if (requireNamespace("PlackettLuce", quietly = TRUE)) {
+    rankings <- rbind(c(a = 1, b = 2, c = 3, d = 4),
+                      c(1, 3, 2, 0),
+                      c(1, 0, 3, 2),
+                      c(1, 2, 0, 3))
+    items <- PlackettLuce::PlackettLuce(rankings)
+    # The estimates are finite because of the pseudo-rankings
+    print(coef(items))
+    # The maximum likelihood estimates relative to item a are infinite
+    items_sep <- detect_separation(items)
+    print(items_sep)
+    # The other items can be compared
+    classify_linear_combination(items_sep, c(b = 1, c = -1))
 }
 
 \donttest{

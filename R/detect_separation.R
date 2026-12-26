@@ -27,7 +27,8 @@
 #' @aliases detectSeparation print.detect_separation
 #'
 #' @param x a design matrix of dimension `n * p`, or an object of class
-#'     `"glm"`, `"multinom"`, `"brmultinom"`, or `"bracl"`.
+#'     `"glm"`, `"multinom"`, `"brmultinom"`, `"bracl"`, or
+#'     `"PlackettLuce"`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
 #' @param weights an optional numeric vector of prior observation weights.
@@ -64,10 +65,13 @@
 #' response, prior weights, offset, and family from a fitted model, and
 #' gives the same results as refitting it with `method =
 #' "detect_separation"`. The estimates in the object are not used, so
-#' the fit need not have converged. Fits from [brglm2::brglm_fit()] and
-#' [brglm2::mdyplFit()] are also supported, and the results refer to the
-#' maximum likelihood estimates of the same model. Objects of other
-#' classes that inherit from `"glm"` are an error.
+#' the fit need not have converged. Fits from [brglm2::brglm_fit()],
+#' [brglm2::mdyplFit()], and the \pkg{brglm} R package are also
+#' supported, and the results refer to the maximum likelihood estimates
+#' of the same model. So are Bradley-Terry models without random effects
+#' from [BradleyTerry2::BTm()], unless they were fitted with `model =
+#' FALSE`. Objects of other classes that inherit from `"glm"` are an
+#' error.
 #'
 #' ## Binomial models
 #'
@@ -178,6 +182,43 @@
 #' `"category:variable"`. Aliased parameters are identified, even if
 #' the fitting function returns estimates for them. Models with
 #' `censored = TRUE` in [nnet::multinom()] are not supported.
+#'
+#' ## Plackett-Luce models
+#'
+#' The method for objects of class `"PlackettLuce"` from
+#' [PlackettLuce::PlackettLuce()] uses only the rankings, the observed
+#' tie orders, and the adherence of the rankers, if it was fixed through
+#' the `adherence` argument. A ranking is viewed as a sequence of
+#' choices, each from a set of alternatives. The probability of choosing
+#' the set of items \eqn{S}, which are tied if there is more than one, is
+#' proportional to
+#' \deqn{f(S) = \delta_{|S|} \left(\prod_{i \in S} \alpha_i\right)^{1/|S|} ,}{
+#' f(S) = delta_|S| * (prod_{i in S} alpha_i)^(1/|S|),}
+#' where \eqn{\alpha_i} is the worth of item \eqn{i}, and
+#' \eqn{\delta_n} represents the prevalence of ties of order \eqn{n},
+#' with \eqn{\delta_1 = 1} (Turner et al., 2020; Firth et al., 2019). If
+#' ranker \eqn{g} has adherence \eqn{\eta_g}, then the exponent is
+#' \eqn{\eta_g/|S|}. The separation cone consists of the directions along
+#' which \eqn{\log f(C)}{log f(C)} for each chosen set \eqn{C} increases
+#' at least as much as \eqn{\log f(S)}{log f(S)} for every alternative
+#' choice \eqn{S}. The linear programs above apply with these comparisons
+#' as the signed margins.
+#'
+#' The results refer to the maximum likelihood estimates. Hence, they can
+#' be infinite even if the estimates in the object are finite because of
+#' pseudo-rankings, which [PlackettLuce::PlackettLuce()] uses by default,
+#' or a normal prior on the log-worths. Models with adherence parameters
+#' estimated using a gamma prior are not supported.
+#'
+#' The parameters are the log-worths relative to the reference item, which
+#' is the first item, and any tie parameters on the log scale. Use
+#' [classify_linear_combination()] for contrasts between other items. A
+#' sufficient condition for finite estimates of the log-worths is that the
+#' network of wins and losses implied by the rankings is strongly
+#' connected; see [PlackettLuce::connectivity()]. The condition is also
+#' necessary when there are no ties (Hunter, 2004; Turner et al., 2020,
+#' Section 3.3). The tie parameters can have infinite estimates even if it
+#' holds.
 #'
 #' ## Coefficient classification
 #'
@@ -352,10 +393,12 @@
 #' between categories that define the separation cone, with one column
 #' for each retained parameter, and all elements of `lp_y` are one. The
 #' `family` component records the family `"multinomial"` and the link.
+#' The same holds for Plackett-Luce models, with comparisons between
+#' each choice and its alternatives, family `"Plackett-Luce"` and link `"log"`.
 #'
-#' If `separation_type = TRUE` and separation is detected in a binomial
-#' or multinomial model, `complete` is `TRUE` for complete separation, `FALSE` for
-#' quasi-complete separation, or `NA` if the type remains unresolved.
+#' If `separation_type = TRUE` and separation is detected in a binomial,
+#' multinomial, or Plackett-Luce model, `complete` is `TRUE` for complete
+#' separation, `FALSE` for quasi-complete separation, or `NA` if the type remains unresolved.
 #' In all other cases, including Poisson models, `complete` is `NULL`.
 #'
 #'
@@ -366,6 +409,14 @@
 #'     [check_infinite_estimates()], [brglm2::brglm_fit()]
 #'
 #' @references
+#'
+#' Firth D., Kosmidis I. and Turner H. (2019). Davidson-Luce model for
+#' multi-item choice with ties. *arXiv*:1909.07123,
+#' \url{https://arxiv.org/abs/1909.07123}.
+#'
+#' Hunter D. R. (2004). MM algorithms for generalized Bradley-Terry
+#' models. *The Annals of Statistics*, **32**,
+#' 384–406. \doi{10.1214/aos/1079120141}
 #'
 #' Konis K. (2007). *Linear Programming Algorithms for Detecting
 #' Separated Data in Binary Logistic Regression
@@ -393,6 +444,10 @@
 #' optimization solvers for log binomial regression including conic
 #' programming.  *Computational Statistics*, **36**,
 #' 1721–1754. \doi{10.1007/s00180-021-01084-5}
+#'
+#' Turner H. L., van Etten J., Firth D. and Kosmidis I. (2020). Modelling
+#' rankings in R: the PlackettLuce package. *Computational Statistics*,
+#' **35**, 1027–1057. \doi{10.1007/s00180-020-00959-3}
 #'
 #'
 #' @examples
@@ -479,6 +534,39 @@
 #'                                         "definitely:religionmoderate" = -1)))
 #'     # There is no separation with the same slopes for all logits
 #'     detect_separation(update(attitude, parallel = TRUE))
+#' }
+#'
+#' # Bradley-Terry model for contests between flat lizards, with
+#' # separate abilities for the two lizards with missing covariate values.
+#' # The ability of lizard 96 has infinite estimate
+#' if (requireNamespace("BradleyTerry2", quietly = TRUE)) {
+#'     data("flatlizards", package = "BradleyTerry2")
+#'     lizards <- BradleyTerry2::BTm(1, winner, loser,
+#'                                   ~ throat.PC1[..] + throat.PC3[..] +
+#'                                       head.length[..] + SVL[..],
+#'                                   data = flatlizards)
+#'     detect_separation(lizards)
+#' }
+#'
+#' # Plackett-Luce model for two clusters of items that are connected only
+#' # by "A beats C" (Turner et al., 2020, Section 3.3)
+#' if (requireNamespace("PlackettLuce", quietly = TRUE)) {
+#'     rankings <- matrix(c(1, 2, 0, 0,    # A beats B
+#'                          2, 1, 0, 0,    # B beats A
+#'                          0, 0, 1, 2,    # C beats D
+#'                          0, 0, 2, 1,    # D beats C
+#'                          1, 0, 2, 0),   # A beats C
+#'                        byrow = TRUE, ncol = 4,
+#'                        dimnames = list(NULL, LETTERS[1:4]))
+#'     mod <- PlackettLuce::PlackettLuce(rankings)
+#'     # The estimates are finite because of the pseudo-rankings
+#'     print(coef(mod))
+#'     # The maximum likelihood estimates of the log-worths of C and D
+#'     # relative to A are infinite
+#'     mod_sep <- detect_separation(mod)
+#'     print(mod_sep)
+#'     # The contrast between C and D has a finite estimate
+#'     classify_linear_combination(mod_sep, c(C = 1, D = -1))
 #' }
 #'
 #' \donttest{
@@ -594,6 +682,17 @@ detect_separation.multinom <- function(x, control = list(), ...) {
 #' @rdname detect_separation
 #' @export
 detect_separation.brmultinom <- detect_separation.multinom
+
+#' @rdname detect_separation
+#' @export
+detect_separation.PlackettLuce <- function(x, control = list(), ...) {
+    .stop_unused_arguments(...)
+    inputs <- .plackett_luce_inputs(x)
+    out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
+                                     control = control)
+    out$family <- inputs$family
+    out
+}
 
 #' @method print detect_separation
 #' @export

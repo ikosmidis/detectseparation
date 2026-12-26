@@ -20,6 +20,7 @@ LazyData: true
 Roxygen: list(markdown = TRUE)
 Suggests: 
     knitr, rmarkdown, covr, brglm2, nnet, AER, tinytest,
+    BradleyTerry2, PlackettLuce,
     ROI.plugin.ecos, ROI.plugin.glpk, ROI.plugin.alabama, ROI.plugin.neos
 VignetteBuilder: knitr
 Config/roxygen2/version: 8.1.1
