@@ -142,7 +142,7 @@ between categories that define the separation cone, with one column
 for each retained parameter, and all elements of \code{lp_y} are one. The
 \code{family} component records the family \code{"multinomial"} and the link.
 The same holds for Plackett-Luce models, with comparisons between
-items or sets of items, family \code{"Plackett-Luce"} and link \code{"log"}.
+each choice and its alternatives, family \code{"Plackett-Luce"} and link \code{"log"}.
 
 If \code{separation_type = TRUE} and separation is detected in a binomial,
 multinomial, or Plackett-Luce model, \code{complete} is \code{TRUE} for complete
@@ -300,29 +300,39 @@ the fitting function returns estimates for them. Models with
 \subsection{Plackett-Luce models}{
 
 The method for objects of class \code{"PlackettLuce"} from
-\code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}} uses only the rankings, tie orders,
-and any fixed adherence of the fitted model. At each stage of a
-ranking, an item, or a set of tied items, is chosen from those that
-have not been ranked yet. The separation cone consists of the
-directions along which the log-worth of the chosen item increases at
-least as much as that of every available alternative. With ties, the
-alternatives include sets of items, and the log-worth of a set is the
-mean of the log-worths of its items, plus the log of the tie
-parameter for sets of that size. The linear programs above apply with
-these comparisons as the signed margins.
+\code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}} uses only the rankings, the observed
+tie orders, and the adherence of the rankers, if it was fixed through
+the \code{adherence} argument. A ranking is viewed as a sequence of
+choices, each from a set of alternatives. The probability of choosing
+the set of items \eqn{S}, which are tied if there is more than one, is
+proportional to
+\deqn{f(S) = \delta_{|S|} \left(\prod_{i \in S} \alpha_i\right)^{1/|S|} ,}{
+f(S) = delta_|S| * (prod_{i in S} alpha_i)^(1/|S|),}
+where \eqn{\alpha_i} is the worth of item \eqn{i}, and
+\eqn{\delta_n} represents the prevalence of ties of order \eqn{n},
+with \eqn{\delta_1 = 1} (Turner et al., 2020; Firth et al., 2019). If
+ranker \eqn{g} has adherence \eqn{\eta_g}, then the exponent is
+\eqn{\eta_g/|S|}. The separation cone consists of the directions along
+which \eqn{\log f(C)}{log f(C)} for each chosen set \eqn{C} increases
+at least as much as \eqn{\log f(S)}{log f(S)} for every alternative
+choice \eqn{S}. The linear programs above apply with these comparisons
+as the signed margins.
 
-The results refer to the maximum likelihood estimates. Hence, they
-can be infinite even if the estimates in the object are finite
-because of pseudo-rankings, which \code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}} uses
-by default, or a normal prior. Models with estimated adherence are
-not supported.
+The results refer to the maximum likelihood estimates. Hence, they can
+be infinite even if the estimates in the object are finite because of
+pseudo-rankings, which \code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}} uses by default,
+or a normal prior on the log-worths. Models with adherence parameters
+estimated using a gamma prior are not supported.
 
-The parameters are the log-worths relative to the first item, and the
-logs of any tie parameters. Use \code{\link[=classify_linear_combination]{classify_linear_combination()}} to
-compare other items. Without ties, all estimates are finite if and only
-if the network of items is strongly connected; see
-\code{\link[PlackettLuce:connectivity]{PlackettLuce::connectivity()}}. With ties, that condition is neither
-necessary nor sufficient.
+The parameters are the log-worths relative to the reference item, which
+is the first item, and any tie parameters on the log scale. Use
+\code{\link[=classify_linear_combination]{classify_linear_combination()}} for contrasts between other items. A
+sufficient condition for finite estimates of the log-worths is that the
+network of wins and losses implied by the rankings is strongly
+connected; see \code{\link[PlackettLuce:connectivity]{PlackettLuce::connectivity()}}. The condition is also
+necessary when there are no ties (Hunter, 2004; Turner et al., 2020,
+Section 3.3). The tie parameters can have infinite estimates even if it
+holds.
 }
 
 \subsection{Coefficient classification}{
@@ -539,21 +549,25 @@ if (requireNamespace("BradleyTerry2", quietly = TRUE)) {
     detect_separation(lizards)
 }
 
-# Plackett-Luce model for rankings of four items, where item a is
-# always first
+# Plackett-Luce model for two clusters of items that are connected only
+# by "A beats C" (Turner et al., 2020, Section 3.3)
 if (requireNamespace("PlackettLuce", quietly = TRUE)) {
-    rankings <- rbind(c(a = 1, b = 2, c = 3, d = 4),
-                      c(1, 3, 2, 0),
-                      c(1, 0, 3, 2),
-                      c(1, 2, 0, 3))
-    items <- PlackettLuce::PlackettLuce(rankings)
+    rankings <- matrix(c(1, 2, 0, 0,    # A beats B
+                         2, 1, 0, 0,    # B beats A
+                         0, 0, 1, 2,    # C beats D
+                         0, 0, 2, 1,    # D beats C
+                         1, 0, 2, 0),   # A beats C
+                       byrow = TRUE, ncol = 4,
+                       dimnames = list(NULL, LETTERS[1:4]))
+    mod <- PlackettLuce::PlackettLuce(rankings)
     # The estimates are finite because of the pseudo-rankings
-    print(coef(items))
-    # The maximum likelihood estimates relative to item a are infinite
-    items_sep <- detect_separation(items)
-    print(items_sep)
-    # The other items can be compared
-    classify_linear_combination(items_sep, c(b = 1, c = -1))
+    print(coef(mod))
+    # The maximum likelihood estimates of the log-worths of C and D
+    # relative to A are infinite
+    mod_sep <- detect_separation(mod)
+    print(mod_sep)
+    # The contrast between C and D has a finite estimate
+    classify_linear_combination(mod_sep, c(C = 1, D = -1))
 }
 
 \donttest{
@@ -578,6 +592,14 @@ if (requireNamespace("AER", quietly = TRUE)) {
 }
 }
 \references{
+Firth D., Kosmidis I. and Turner H. (2019). Davidson-Luce model for
+multi-item choice with ties. \emph{arXiv}:1909.07123,
+\url{https://arxiv.org/abs/1909.07123}.
+
+Hunter D. R. (2004). MM algorithms for generalized Bradley-Terry
+models. \emph{The Annals of Statistics}, \strong{32},
+384–406. \doi{10.1214/aos/1079120141}
+
 Konis K. (2007). \emph{Linear Programming Algorithms for Detecting
 Separated Data in Binary Logistic Regression
 Models}. DPhil. University of Oxford.
@@ -604,6 +626,10 @@ Schwendinger, F., Grün, B. & Hornik, K. (2021). A comparison of
 optimization solvers for log binomial regression including conic
 programming.  \emph{Computational Statistics}, \strong{36},
 1721–1754. \doi{10.1007/s00180-021-01084-5}
+
+Turner H. L., van Etten J., Firth D. and Kosmidis I. (2020). Modelling
+rankings in R: the PlackettLuce package. \emph{Computational Statistics},
+\strong{35}, 1027–1057. \doi{10.1007/s00180-020-00959-3}
 }
 \seealso{
 \code{\link[=glm]{glm()}}, \code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}},
