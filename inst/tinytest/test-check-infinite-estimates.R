@@ -45,6 +45,25 @@ expect_silent(zero_check <- check_infinite_estimates(zero_ml, nsteps = 12))
 expect_equal(dim(zero_check), c(12L, 1L))
 expect_true(zero_check[12, 1] > 1e+04)
 
+## The quasi families give the same ratios as the corresponding models, also
+## when the estimated dispersion tends to zero
+complete <- data.frame(y = c(0, 0, 0, 1, 1, 1), x = 1:6)
+quasi_fits <- list(
+    list(HG ~ NV + PI + EH, endometrial, binomial(), quasibinomial()),
+    list(y ~ x, complete, binomial(), quasibinomial()),
+    list(y ~ x > 3, transform(complete, y = c(1, 3, 2, 0, 0, 0)), poisson(), quasipoisson()),
+    list(y ~ 1, data.frame(y = rep(0, 4)), poisson(), quasipoisson()))
+for (i in seq_along(quasi_fits)) {
+    ## do.call() stores the data in the call, which is evaluated again in the refits
+    fits <- lapply(quasi_fits[[i]][3:4], function(family) {
+        suppressWarnings(do.call("glm", list(quasi_fits[[i]][[1]], family = family,
+                                             data = quasi_fits[[i]][[2]])))
+    })
+    expect_silent(quasi_check <- check_infinite_estimates(fits[[2]], nsteps = 15))
+    expect_equal(quasi_check, check_infinite_estimates(fits[[1]], nsteps = 15), info = i)
+    expect_true(max(quasi_check) > 1e+06, info = i)
+}
+
 ## Families outside the supported response models still receive a warning.
 other <- glm(y ~ group, data = data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1)),
              family = gaussian())

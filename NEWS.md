@@ -93,6 +93,10 @@
 + `check_infinite_estimates()` now always returns the correct column
   names for fits with `brglm2::brmultinom()`.
 
++ `check_infinite_estimates()` now gives the same ratios for the
+  `quasibinomial()` and `quasipoisson()` families as for the
+  corresponding binomial and Poisson models, without a warning.
+
 # detectseparation 0.5
 
 ## New functionality

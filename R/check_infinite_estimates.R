@@ -36,6 +36,10 @@
 #' diagnostic approach of Lesaffre & Albert (1989), growth in these
 #' ratios can indicate separation.
 #'
+#' The dispersion is fixed at one when computing the standard errors.
+#' Hence, fits with the [quasibinomial()] and [quasipoisson()] families
+#' give the same ratios as the corresponding binomial and Poisson fits.
+#'
 #' For definitive coefficient classifications in binomial- and
 #' Poisson-response GLMs, see [detect_separation()] and
 #' [detect_infinite_estimates()].
@@ -111,7 +115,7 @@ check_infinite_estimates.glm <- function(object, nsteps = 20, ...) {
     if (!inherits(object, valid_classes)) {
         warning("`check_infinite_estimates()` has been designed for objects of class 'glm', 'brglmFit', 'brmultinom'")
     }
-    if (!(object$family$family %in% c("binomial", "poisson")) && !is_brmultinom) {
+    if (!(.response_family(object$family) %in% c("binomial", "poisson")) && !is_brmultinom) {
         warning("`check_infinite_estimates()` has been designed for binomial-, Poisson-, or multinomial-response models")
     }
     if (is_brmultinom) {
@@ -134,7 +138,9 @@ check_infinite_estimates.glm <- function(object, nsteps = 20, ...) {
         }
         else {
             suppressWarnings(temp.object <- update(object, control = list(maxit = i, epsilon = eps), start = start))
-            stdErrors[i, noNA] <- summary(temp.object)$coef[betasNames[noNA], "Std. Error"]
+            ## The estimated dispersion of quasi-likelihood fits can tend to zero
+            ## under separation, at a rate that hides the growth in the standard errors
+            stdErrors[i, noNA] <- summary(temp.object, dispersion = 1)$coef[betasNames[noNA], "Std. Error"]
         }
         start <- c(coef(temp.object))
     }
