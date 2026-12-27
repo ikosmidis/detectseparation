@@ -65,4 +65,13 @@ for (name in names(functions)) {
     single <- detect(X[, "NV"], y, family = binomial())
     expect_equal(detect(I(X[, "NV"]), y, family = binomial())$outcome, single$outcome, info = name)
     expect_error(detect(X, family = binomial()), "\"y\" is missing", info = name)
+
+    ## The response and the weights must match the rows of the design matrix
+    mismatch <- "one response and one weight per row of `x`"
+    expect_error(detect(X, y[-1], family = binomial()), mismatch, fixed = TRUE, info = name)
+    expect_error(detect(X, c(y, 1), family = binomial()), mismatch, fixed = TRUE, info = name)
+    expect_error(detect(X, y, weights = c(1, 0), family = binomial()), mismatch, fixed = TRUE,
+                 info = name)
+    expect_error(detect(X, cbind(y, 1 - y)[-1, ], family = binomial()), mismatch, fixed = TRUE,
+                 info = name)
 }

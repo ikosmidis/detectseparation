@@ -353,6 +353,11 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     if (is.null(weights)) {
         weights <- rep.int(1, nobs)
     }
+    # Indexing would otherwise drop or recycle rows without an error
+    if (nrow(x) != nobs || length(weights) != nobs) {
+        stop("`y` and `weights` must have one response and one weight per row of `x`",
+             call. = FALSE)
+    }
     if (missingOffset <- is.null(offset)) {
         offset <- rep.int(0, nobs)
     }
