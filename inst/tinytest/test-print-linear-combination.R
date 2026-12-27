@@ -17,7 +17,7 @@ expect_identical(finite$model,
 ## finite. Only the nonzero weights are displayed.
 text <- capture.output(print(finite))
 expect_equal(text[1L], "Implementation: ROI | Solver: lpsolve")
-expect_true("Family: binomial | Link: logit" %in% trimws(text))
+expect_true("Family: binomial | Link: logit" %in% text)
 expect_true("Separation: TRUE (quasi-complete)" %in% text)
 expect_true("Linear combination weights" %in% text)
 expect_true(any(grepl("NVabsent:PI", text, fixed = TRUE)))
@@ -97,7 +97,8 @@ log_fit <- glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"),
                method = "detect_infinite_estimates", implementation = "lpSolveAPI")
 expect_identical(log_fit$control$implementation, "ROI")
 text <- capture.output(print(log_fit))
-expect_equal(trimws(text[1L]), "Implementation: ROI | Solver: lpsolve")
+expect_equal(text[1L], "Implementation: ROI | Solver: lpsolve")
+expect_true("Infinite estimates: FALSE" %in% text)
 log_result <- classify(log_fit, c(ghqs = 1))
 expect_identical(log_result$control$implementation, "ROI")
 expect_identical(log_result$model,
@@ -105,8 +106,8 @@ expect_identical(log_result$model,
                       outcome = FALSE, complete = NULL))
 text <- capture.output(print(log_result))
 expect_equal(text[1L], "Implementation: ROI | Solver: lpsolve")
-expect_true("Family: binomial | Link: log" %in% trimws(text))
-expect_true("Infinite estimates: FALSE" %in% trimws(text))
+expect_true("Family: binomial | Link: log" %in% text)
+expect_true("Infinite estimates: FALSE" %in% text)
 expect_false(any(grepl("Separation:", text, fixed = TRUE)))
 
 ## An explicit zero combination and the empty model print as zero, without

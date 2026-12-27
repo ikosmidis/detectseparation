@@ -62,6 +62,10 @@
 + The print methods for the output of `detect_separation()` and
   `detect_infinite_estimates()` show the family and link.
 
++ The lines with the implementation and the decision in the output
+  of the print methods for `detect_separation()` and
+  `detect_infinite_estimates()` no longer end with a space.
+
 + `detect_separation()`, `detect_infinite_estimates()`, and
   `classify_linear_combination()` warn if there are nearly
   collinear columns in the model matrix and the results depend on

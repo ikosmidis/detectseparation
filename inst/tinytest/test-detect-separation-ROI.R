@@ -33,7 +33,7 @@ expect_stdout(print(lizards_separation), "ROI \\| Solver: lpsolve")
 expect_stdout(print(lizards_separation), "0: finite value, Inf: infinity, -Inf: -infinity")
 expect_stdout(print(endometrial_separation_lpsolve), "Implementation: lpSolveAPI \\| Linear program: primal \\| Purpose: find")
 expect_stdout(print(endometrial_separation_lpsolve), "Separation: TRUE")
-expect_stdout(print(endometrial_separation_lpsolve2), "Implementation: lpSolveAPI \\| Linear program: dual \\| Purpose: test \\nFamily: binomial \\| Link: cloglog \\nSeparation: TRUE")
+expect_stdout(print(endometrial_separation_lpsolve2), "Implementation: lpSolveAPI \\| Linear program: dual \\| Purpose: test\\nFamily: binomial \\| Link: cloglog\\nSeparation: TRUE$")
 
 ## Test separation type detection
 counterexample_x <- rbind(c(1, -1, 2),

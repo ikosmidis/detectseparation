@@ -278,24 +278,12 @@ classify_linear_combination.detect_separation <- classify_linear_combination.det
 #' @param digits number of significant digits used to display the combination weights.
 #' @export
 print.linear_combination <- function(x, digits = max(5L, getOption("digits") - 3L), ...) {
-    cat("Implementation:", x$control$implementation)
-    if (identical(x$control$implementation, "ROI")) {
-        cat(" | Solver:", x$control$solver)
-    }
-    cat("\n")
+    .print_implementation(x$control, detection = FALSE)
     .print_family(x$model)
     if (identical(x$model$method, "detect_separation")) {
-        cat("Separation:", x$model$outcome)
-        if (!is.null(x$model$complete)) {
-            if (is.na(x$model$complete)) {
-                cat(" (type indeterminate)")
-            } else {
-                cat(if (x$model$complete) " (complete)" else " (quasi-complete)")
-            }
-        }
-        cat("\n")
+        .print_separation(x$model$outcome, x$model$complete)
     } else {
-        cat("Infinite estimates:", x$model$outcome, "\n")
+        cat("Infinite estimates: ", x$model$outcome, "\n", sep = "")
     }
     nonzero_a <- x$a[x$a != 0]
     if (length(nonzero_a)) {
@@ -305,15 +293,6 @@ print.linear_combination <- function(x, digits = max(5L, getOption("digits") - 3
         cat("\nLinear combination: 0\n")
     }
     cat("\nExistence of maximum likelihood estimate\n")
-    coefs <- coef(x)
-    display <- format(coefs, digits = digits, trim = TRUE)
-    if (is.na(coefs)) {
-        labels <- c(aliased = "NA(A)", indeterminate = "NA(ID)", unresolved = "NA(UR)")
-        display <- unname(labels[x$classification])
-    }
-    names(display) <- "sum(a * beta)"
-    print(display, quote = FALSE, right = TRUE)
-    cat("0: finite value, Inf: infinity, -Inf: -infinity, ",
-        "NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved\n", sep = "")
+    .print_estimates(structure(coef(x), names = "sum(a * beta)"), x$classification, digits)
     invisible(x)
 }

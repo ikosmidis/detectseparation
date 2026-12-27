@@ -68,7 +68,7 @@ expect_stdout(print(sep), "Separation: TRUE")
 ## The family and link are printed, unless the object does not have a family
 for (detect in functions) {
     result <- detect(fits$logit)
-    expect_stdout(print(result), "\\nFamily: binomial \\| Link: logit \\n")
+    expect_stdout(print(result), "\\nFamily: binomial \\| Link: logit\\n")
     text <- capture.output(printed <- withVisible(print(result)))
     expect_identical(printed, list(value = result, visible = FALSE))
     result$family <- NULL

@@ -249,10 +249,7 @@ detect_infinite_estimates.glm <- function(x, control = list(...), ...) {
 #' @export
 detect_infinite_estimates.multinom <- function(x, control = list(...), ...) {
     inputs <- .multinomial_inputs(x)
-    out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
-                                             control = control)
-    out$family <- inputs$family
-    out
+    .detect_from_inputs(detect_infinite_estimates.default, inputs, control)
 }
 
 #' @rdname detect_infinite_estimates
@@ -263,60 +260,32 @@ detect_infinite_estimates.brmultinom <- detect_infinite_estimates.multinom
 #' @export
 detect_infinite_estimates.PlackettLuce <- function(x, control = list(...), ...) {
     inputs <- .plackett_luce_inputs(x)
-    out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
-                                             control = control)
-    out$family <- inputs$family
-    out
+    .detect_from_inputs(detect_infinite_estimates.default, inputs, control)
 }
 
 #' @rdname detect_infinite_estimates
 #' @export
 detect_infinite_estimates.vglm <- function(x, control = list(...), ...) {
     inputs <- .vglm_inputs(x)
-    out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
-                                             control = control)
-    out$family <- inputs$family
-    out
+    .detect_from_inputs(detect_infinite_estimates.default, inputs, control)
 }
 
 #' @rdname detect_infinite_estimates
 #' @export
 detect_infinite_estimates.mlogit <- function(x, control = list(...), ...) {
     inputs <- .mlogit_inputs(x)
-    out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
-                                             control = control)
-    out$family <- inputs$family
-    out
+    .detect_from_inputs(detect_infinite_estimates.default, inputs, control)
 }
 
 #' @method print detect_infinite_estimates
 #' @export
 print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digits") - 3L), ...) {
-    cat("Implementation:", x$control$implementation, "| ")
-    if (identical(x$control$implementation, "ROI")) {
-        cat("Solver:", x$control$solver, "\n")
-    }
-    else {
-        cat("Linear program:", x$control$linear_program, "| Purpose:", x$control$purpose, "\n")
-    }
+    .print_implementation(x$control)
     .print_family(x$family)
-    cat("Infinite estimates:", x$outcome, "\n")
+    cat("Infinite estimates: ", x$outcome, "\n", sep = "")
     if (!is.null(x$coefficients)) {
-                cat("Existence of maximum likelihood estimates\n")
-
-        coefs <- coefficients(x)
-        display <- format(coefs, digits = digits, trim = TRUE)
-
-        labels <- c(aliased = "NA(A)",
-                    indeterminate = "NA(ID)",
-                    unresolved = "NA(UR)")
-        missing <- is.na(coefs)
-        display[missing] <- unname(labels[x$classification[missing]])
-
-        print(display, quote = FALSE, right = TRUE)
-        cat("0: finite value, Inf: infinity, -Inf: -infinity, ",
-            "NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved\n",
-            sep = "")
+        cat("Existence of maximum likelihood estimates\n")
+        .print_estimates(coefficients(x), x$classification, digits)
     }
     invisible(x)
 }

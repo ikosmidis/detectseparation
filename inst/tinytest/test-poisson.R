@@ -130,7 +130,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_equal(direct$family, poisson())
     expect_equal(coef(direct), coef(log_fit))
     text <- capture.output(print(classify(log_fit, c(group = 1))))
-    expect_true("Family: poisson | Link: log" %in% trimws(text))
+    expect_true("Family: poisson | Link: log" %in% text)
 }
 
 with_mock_lp <- function(name, value, code) {

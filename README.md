@@ -88,9 +88,9 @@ infinite estimates. For example,
                     family = binomial("logit"),
                     method = "detect_separation")
     endo_sep
-    #> Implementation: ROI | Solver: lpsolve 
-    #> Family: binomial | Link: logit 
-    #> Separation: TRUE 
+    #> Implementation: ROI | Solver: lpsolve
+    #> Family: binomial | Link: logit
+    #> Separation: TRUE
     #> Existence of maximum likelihood estimates
     #> (Intercept)          NV          PI          EH       NV:PI 
     #>           0         Inf           0           0      NA(ID) 
@@ -126,8 +126,8 @@ or quasi-complete. We do this by setting `separation_type = TRUE` in the
 
     glm(HG ~ NV * PI + EH, data = endometrial, family = binomial("logit"),
         method = "detect_separation", separation_type = TRUE)
-    #> Implementation: ROI | Solver: lpsolve 
-    #> Family: binomial | Link: logit 
+    #> Implementation: ROI | Solver: lpsolve
+    #> Family: binomial | Link: logit
     #> Separation: TRUE (quasi-complete)
     #> Existence of maximum likelihood estimates
     #> (Intercept)          NV          PI          EH       NV:PI 
@@ -139,8 +139,8 @@ that is available, and change the `method` argument with any extra
 options. For example,
 
     update(endo_glm, method = "detect_separation", separation_type = TRUE)
-    #> Implementation: ROI | Solver: lpsolve 
-    #> Family: binomial | Link: logit 
+    #> Implementation: ROI | Solver: lpsolve
+    #> Family: binomial | Link: logit
     #> Separation: TRUE (quasi-complete)
     #> Existence of maximum likelihood estimates
     #> (Intercept)          NV          PI          EH       NV:PI 
@@ -201,9 +201,9 @@ neovascularization and 0 denotes presence:
     endo_sep_absent <- update(endo_sep,
                               data = transform(endometrial, NV = 1 - NV))
     endo_sep_absent
-    #> Implementation: ROI | Solver: lpsolve 
-    #> Family: binomial | Link: logit 
-    #> Separation: TRUE 
+    #> Implementation: ROI | Solver: lpsolve
+    #> Family: binomial | Link: logit
+    #> Separation: TRUE
     #> Existence of maximum likelihood estimates
     #> (Intercept)          NV          PI          EH       NV:PI 
     #>         Inf        -Inf      NA(ID)           0      NA(ID) 
@@ -216,7 +216,7 @@ adjusted for `EH`. We can classify this effect directly using
 
     classify_linear_combination(endo_sep_absent, c(PI = 1, "NV:PI" = 1))
     #> Implementation: ROI | Solver: lpsolve
-    #> Family: binomial | Link: logit 
+    #> Family: binomial | Link: logit
     #> Separation: TRUE
     #> 
     #> Linear combination weights

@@ -49,6 +49,16 @@ check_ROI_solver <- function(solver) {
          family = object$family)
 }
 
+## Detection for the fitted models other than GLMs, where `detect` is one
+## of the default detection methods. `inputs` has the constraint matrix `x`
+## and the all-ones response `y`, for which the binomial separation cone is
+## the separation cone of the model, and the family to report.
+.detect_from_inputs <- function(detect, inputs, control) {
+    out <- detect(x = inputs$x, y = inputs$y, family = binomial(), control = control)
+    out$family <- inputs$family
+    out
+}
+
 ## Name of the response model that determines the
 ## cone. Quasi-likelihoods have the same separation cones as the
 ## likelihoods they are based on.
@@ -81,8 +91,48 @@ check_ROI_solver <- function(solver) {
 ## earlier versions may not have a family.
 .print_family <- function(family) {
     if (!is.null(family)) {
-        cat("Family:", family$family, "| Link:", family$link, "\n")
+        cat("Family: ", family$family, " | Link: ", family$link, "\n", sep = "")
     }
+}
+
+## Line with the implementation and its settings for the print methods. The
+## linear program and its purpose are settings of the detection with
+## lpSolveAPI, and are not shown otherwise.
+.print_implementation <- function(control, detection = TRUE) {
+    cat("Implementation:", control$implementation)
+    if (identical(control$implementation, "ROI")) {
+        cat(" | Solver:", control$solver)
+    } else if (detection) {
+        cat(" | Linear program:", control$linear_program, "| Purpose:", control$purpose)
+    }
+    cat("\n")
+}
+
+## Line with the decision of detect_separation() for the print methods,
+## with the type of separation if it was computed
+.print_separation <- function(outcome, complete) {
+    cat("Separation:", outcome)
+    if (is.null(complete)) {
+        cat("\n")
+    } else if (is.na(complete)) {
+        cat(" (type indeterminate)\n")
+    } else if (complete) {
+        cat(" (complete)\n")
+    } else {
+        cat(" (quasi-complete)\n")
+    }
+}
+
+## Estimates for the print methods, with the classification in place of
+## the estimates that are not available, and the legend
+.print_estimates <- function(coefs, classification, digits) {
+    display <- format(coefs, digits = digits, trim = TRUE)
+    labels <- c(aliased = "NA(A)", indeterminate = "NA(ID)", unresolved = "NA(UR)")
+    missing <- is.na(coefs)
+    display[missing] <- unname(labels[classification[missing]])
+    print(display, quote = FALSE, right = TRUE)
+    cat("0: finite value, Inf: infinity, -Inf: -infinity, ",
+        "NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved\n", sep = "")
 }
 
 ## Preserve the original Poisson family while preparing binomial cone inputs.

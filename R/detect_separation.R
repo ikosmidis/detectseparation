@@ -796,10 +796,7 @@ detect_separation.glm <- function(x, control = list(...), ...) {
 #' @export
 detect_separation.multinom <- function(x, control = list(...), ...) {
     inputs <- .multinomial_inputs(x)
-    out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
-                                     control = control)
-    out$family <- inputs$family
-    out
+    .detect_from_inputs(detect_separation.default, inputs, control)
 }
 
 #' @rdname detect_separation
@@ -810,70 +807,32 @@ detect_separation.brmultinom <- detect_separation.multinom
 #' @export
 detect_separation.PlackettLuce <- function(x, control = list(...), ...) {
     inputs <- .plackett_luce_inputs(x)
-    out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
-                                     control = control)
-    out$family <- inputs$family
-    out
+    .detect_from_inputs(detect_separation.default, inputs, control)
 }
 
 #' @rdname detect_separation
 #' @export
 detect_separation.vglm <- function(x, control = list(...), ...) {
     inputs <- .vglm_inputs(x)
-    out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
-                                     control = control)
-    out$family <- inputs$family
-    out
+    .detect_from_inputs(detect_separation.default, inputs, control)
 }
 
 #' @rdname detect_separation
 #' @export
 detect_separation.mlogit <- function(x, control = list(...), ...) {
     inputs <- .mlogit_inputs(x)
-    out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
-                                     control = control)
-    out$family <- inputs$family
-    out
+    .detect_from_inputs(detect_separation.default, inputs, control)
 }
 
 #' @method print detect_separation
 #' @export
 print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L), ...) {
-    cat("Implementation:", x$control$implementation, "| ")
-    if (identical(x$control$implementation, "ROI")) {
-        cat("Solver:", x$control$solver, "\n")
-    }
-    else {
-        cat("Linear program:", x$control$linear_program, "| Purpose:", x$control$purpose, "\n")
-    }
-    if (is.null(x$complete)) {
-        str <- "\n"
-    } else {
-        if (is.na(x$complete)) {
-            str <- "(type indeterminate)\n"
-        }
-        else {
-            str <- ifelse(isTRUE(x$complete), "(complete)\n", "(quasi-complete)\n")
-        }
-    }
+    .print_implementation(x$control)
     .print_family(x$family)
-    cat("Separation:", x$outcome, str)
+    .print_separation(x$outcome, x$complete)
     if (!is.null(x$coefficients)) {
         cat("Existence of maximum likelihood estimates\n")
-
-        coefs <- coefficients(x)
-        display <- format(coefs, digits = digits, trim = TRUE)
-
-        labels <- c(aliased = "NA(A)",
-                    indeterminate = "NA(ID)",
-                    unresolved = "NA(UR)")
-        missing <- is.na(coefs)
-        display[missing] <- unname(labels[x$classification[missing]])
-
-        print(display, quote = FALSE, right = TRUE)
-        cat("0: finite value, Inf: infinity, -Inf: -infinity, ",
-            "NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved\n",
-            sep = "")
+        .print_estimates(coefficients(x), x$classification, digits)
     }
     invisible(x)
 }
