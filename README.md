@@ -237,9 +237,11 @@ in models with aliased coefficients.
 ## Poisson models
 
 Both detection methods and `classify_linear_combination()` support
-Poisson models with a continuous, strictly increasing inverse link from
-the real line onto `(0, Inf)`, including the log link. For example, a
-group with only zero counts has an infinite log-rate estimate:
+Poisson regression with a continuous, strictly increasing inverse link
+from the real line onto `(0, Inf)`, such as the log link. The
+classification of the estimates is the same for all those links, and is
+obtained using `family = poisson()`. For example, a group with only zero
+counts has an infinite log-rate estimate:
 
     counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
     poisson_sep <- glm(y ~ group, data = counts, family = poisson(),
@@ -249,8 +251,7 @@ group with only zero counts has an infinite log-rate estimate:
 
 `method = "detect_infinite_estimates"` gives the same classifications.
 The selected LP implementation is used for Poisson models, and
-`separation_type` is ignored. The built-in identity and square-root
-links are outside the supported inverse-link class.
+`separation_type` is ignored.
 
 The post-fit diagnostic `check_infinite_estimates()` also accepts
 Poisson fits. It refits the original model and monitors standard-error
