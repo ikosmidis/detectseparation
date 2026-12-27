@@ -43,9 +43,9 @@ The dispersion is fixed at one when computing the standard errors.
 Hence, fits with the \code{\link[=quasibinomial]{quasibinomial()}} and \code{\link[=quasipoisson]{quasipoisson()}} families
 give the same ratios as the corresponding binomial and Poisson fits.
 
-For definitive coefficient classifications in binomial- and
-Poisson-response GLMs, see \code{\link[=detect_separation]{detect_separation()}} and
-\code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}.
+For definitive coefficient classifications, see \code{\link[=detect_separation]{detect_separation()}}
+and \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, which can also be applied to fits
+from \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} and \code{\link[brglm2:bracl]{brglm2::bracl()}}.
 }
 \note{
 For the definition of complete and quasi-complete separation, see
