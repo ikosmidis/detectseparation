@@ -1,9 +1,9 @@
-# detectseparation v0.6
+# detectseparation v1.0
 
 ## New functionality
 
-+ `detect_separation()` and `detect_infinite_estimates()` now have
-  methods for fitted model objects. The results refer to the maximum
++ `detect_separation()` and `detect_infinite_estimates()` have methods
+  for fitted model objects. The results refer to the maximum
   likelihood estimates, and can be used with
   `classify_linear_combination()`. The supported models are:
 
@@ -33,71 +33,74 @@
 
 ## Other improvements, updates and additions
 
-+ `detect_separation()` and `detect_infinite_estimates()` are now S3
++ `detect_separation()` and `detect_infinite_estimates()` are S3
   generics. Their default methods provide the existing functionality,
   directly or through the `method` argument of `glm()`.
 
 + The components `x` and `y` in the output of `detect_separation()` and
-  `detect_infinite_estimates()` are now called `lp_x` and `lp_y`. As a
+  `detect_infinite_estimates()` are called `lp_x` and `lp_y`. As a
   result, `model.matrix()` returns the model matrix in the original
   order of the observations for results from the `method` argument of
   `glm()`.
 
-+ `detect_separation()` and `detect_infinite_estimates()` now give an
++ `detect_separation()` and `detect_infinite_estimates()` give an
   error for families other than `binomial()`, `quasibinomial()`,
   `poisson()`, and `quasipoisson()`, and for links other than
   `"logit"`, `"probit"`, `"cauchit"`, `"cloglog"`, and `"log"` in
-  binomial models, and `"log"` in Poisson models. 
+  binomial models, and `"log"` in Poisson models.
 
-+ `classify_linear_combination()` now accepts control settings directly,
++ `detect_separation()` and `detect_infinite_estimates()` give an
+  error if the number of responses or weights differs from the number
+  of rows of the design matrix. 
+
++ `check_infinite_estimates()` gives an informative error for fits
+  from the **brglm** R package, which it cannot refit.
+
++ `classify_linear_combination()` accepts control settings directly,
   for example `classify_linear_combination(object, a, tolerance = 1e-06)`.
 
 + The print methods for the output of `detect_separation()` and
-  `detect_infinite_estimates()` now show the family and link.
+  `detect_infinite_estimates()` show the family and link.
 
 + `detect_separation()`, `detect_infinite_estimates()`, and
-  `classify_linear_combination()` now warn if there are nearly
+  `classify_linear_combination()` warn if there are nearly
   collinear columns in the model matrix and the results depend on
   `tolerance`. Thanks to [Aleksei
   Sadovnikov](https://github.com/alekssad83) for providing an example.
 
-+ `detect_separation()` and `detect_infinite_estimates()` now warn if
++ `detect_separation()` and `detect_infinite_estimates()` warn if
   columns that are only nearly collinear with the others are dropped
   as aliased.
 
-+ The default `tolerance` in `detect_separation_control()` is now
-  `1e-07` instead of `1e-04`.
++ The default `tolerance` in `detect_separation_control()` is `1e-07`
+  instead of `1e-04`.
 
 + The linear programs are solved by calling lpSolve directly, instead
   of through **ROI**, unless `solver_control` is specified.
 
 ## Bug fixes
 
-+ `classify_linear_combination()` now gives the correct classification
-  for results from `glm()` with `method = "detect_separation"` or
-  `method = "detect_infinite_estimates"` and `x = TRUE`, and no longer
-  fails when `y = FALSE`.
++ `classify_linear_combination()` gives the correct classification for
+  results from `glm()` with `method = "detect_separation"` or `method
+  = "detect_infinite_estimates"` and `x = TRUE`, and no longer fails
+  when `y = FALSE`.
 
 + `detect_separation()`, `detect_infinite_estimates()`, and
-  `classify_linear_combination()` now handle the `quasibinomial()` and
-  `quasipoisson()` families as the corresponding binomial and Poisson
-  models. Previously, `quasipoisson()` responses equal to one and
-  `quasibinomial("log")` models could be reported as having infinite
-  or indeterminate estimates when all estimates are finite.
+  `classify_linear_combination()` handle the `quasibinomial()` and
+  `quasipoisson()` families correctly.
 
 + The linear programs for classifying estimates with `implementation =
-  "lpSolveAPI"` now use the default pivoting rule and simplex type of
+  "lpSolveAPI"` use the default pivoting rule and simplex type of
   lpSolve.
 
-+ `check_infinite_estimates()` now always returns the correct column
-  names for fits with `brglm2::brmultinom()`.
++ `detect_separation()` with `separation_type = TRUE` no longer fails
+  with the `"alabama"` solver.
 
-+ `check_infinite_estimates()` now always refits the model using maximum
-  likelihood. 
-
-+ `check_infinite_estimates()` now gives the same ratios for the
++ `check_infinite_estimates()` returns the correct column names for
+  fits with `brglm2::brmultinom()`, always refits the model using
+  maximum likelihood, and gives the same ratios for the
   `quasibinomial()` and `quasipoisson()` families as for the
-  corresponding binomial and Poisson models, without a warning.
+  corresponding binomial and Poisson models.
 
 # detectseparation 0.5
 

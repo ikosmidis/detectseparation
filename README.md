@@ -15,9 +15,9 @@ provides *pre-fit* and *post-fit* methods for the detection of
 separation and of infinite maximum likelihood estimates in binomial- and
 Poisson-response generalized linear models. The *pre-fit* methods can
 also be applied to fitted model objects, including those of multinomial
-logit models, discrete choice models, sequential models for ordinal
-responses, models for paired comparisons, and Plackett-Luce models for
-rankings.
+logit models (baseline-category logit models), discrete choice models,
+sequential models for ordinal responses, models for paired comparisons,
+and Plackett-Luce models for rankings.
 
 The key methods are `detect_infinite_estimates()`,
 `detect_separation()`, `check_infinite_estimates()` and
