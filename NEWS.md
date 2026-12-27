@@ -59,6 +59,10 @@
 + `classify_linear_combination()` accepts control settings directly,
   for example `classify_linear_combination(object, a, tolerance = 1e-06)`.
 
++ In `classify_linear_combination()`, a `solver_control` that is
+  specified replaces the one stored in the object, instead of being
+  merged with it. So, `solver_control = list()` resets it.
+
 + The print methods for the output of `detect_separation()` and
   `detect_infinite_estimates()` show the family and link.
 

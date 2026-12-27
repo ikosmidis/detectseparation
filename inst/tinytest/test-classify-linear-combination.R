@@ -151,10 +151,14 @@ expect_error(classify(fit, c(PI = 1, PI = 2)), "names of `a` must")
 expect_error(classify(fit, c(PI = 1, 2)), "names of `a` must be")
 expect_error(classify(fit, structure(1, names = NA_character_)), "names of `a` must be")
 expect_error(classify(fit, c(ABCDE = 1)), "Unknown coefficient names in `a`: ABCDE")
-for (control in list(1, list(1), list(tolerance = 1, tolerance = 2),
+## Invalid controls are stopped when their entries are matched to the
+## arguments of detect_separation_control()
+for (control in list(1, list(1), list(tolerance = 1e-08, "lpSolveAPI"),
                      structure(list(1), names = NA_character_))) {
-    expect_error(classify(fit, c(PI = 1), control = control), "control must be")
+    expect_error(classify(fit, c(PI = 1), control = control), "unused argument")
 }
+expect_error(classify(fit, c(PI = 1), control = list(tolerance = 1, tolerance = 2)),
+             "matched by multiple actual arguments")
 expect_error(classify(fit, c(PI = 1), control = list(tolerance = -1)),
              "tolerance must be a finite nonnegative number")
 expect_error(classify(fit, c(PI = 1), control = list(unknown = TRUE)), "unused argument")
@@ -165,7 +169,9 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_equal(direct, classify(result, c(PI = 1), control = list(implementation = "lpSolveAPI")),
                  info = method)
     expect_identical(direct$control$tolerance, 1e-05, info = method)
+    expect_equal(classify(result, c(PI = 1), list()), classify(result, c(PI = 1)), info = method)
     expect_equal(classify(result, c(PI = 1), NULL), classify(result, c(PI = 1)), info = method)
+    expect_identical(classify(result, c(PI = 1))$control, result$control, info = method)
     expect_error(classify(result, c(PI = 1), unknown = 1), "unused argument", info = method)
 }
 
@@ -240,8 +246,8 @@ with_mock_lp(".ROI_solver", function(...) {
     expect_equal(roi$calls, 2L)
 })
 
-## Partial controls retain inherited solver options, and the classifier uses
-## the overridden tolerance. These bounds isolate that interface behavior.
+## The settings in `control` replace the stored ones, and the other stored
+## settings are kept. These bounds isolate that interface behavior.
 captured <- new.env(parent = emptyenv())
 small_bounds <- function(A, a, control) {
     captured$solver <- control$solver
@@ -252,15 +258,18 @@ small_bounds <- function(A, a, control) {
          normalized_ranges = bounds)
 }
 controlled <- fit
-controlled$control$solver_control <- list(inherited = 1, replaced = 2)
+controlled$control$solver_control <- list(stored = 1, replaced = 2)
 with_mock_lp(".lp_ranges", small_bounds, {
     expect_equal(classify(controlled, c(PI = 1))$classification, "finite")
+    expect_equal(captured$solver_control, list(stored = 1, replaced = 2))
     expect_equal(classify(controlled, c(PI = 1),
                           control = list(tolerance = 1e-8,
                                          solver_control = list(replaced = 3)))$coefficients, Inf)
     expect_equal(captured$solver, controlled$control$solver)
     expect_equal(captured$tolerance, 1e-8)
-    expect_equal(captured$solver_control, list(inherited = 1, replaced = 3))
+    expect_equal(captured$solver_control, list(replaced = 3))
+    classify(controlled, c(PI = 1), solver_control = list())
+    expect_equal(captured$solver_control, list())
 })
 
 ## A failed bound issues the workhorse warning and remains unresolved, while

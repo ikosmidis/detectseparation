@@ -220,16 +220,9 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
         full_a[match(a_names, p$names)] <- a
         a <- full_a
     }
-    if (is.null(control)) {
-        control <- object$control
-    } else {
-        if (!is.list(control) || (length(control) &&
-                                  (is.null(names(control)) || anyNA(names(control)) ||
-                                   any(!nzchar(names(control))) || anyDuplicated(names(control))))) {
-            stop("control must be `NULL` or a named list with unique names")
-        }
-        control <- do.call("detect_separation_control", utils::modifyList(object$control, control))
-    }
+    # The stored settings are used for those that are not in `control`
+    stored <- object$control[setdiff(names(object$control), names(control))]
+    control <- do.call("detect_separation_control", c(control, stored))
     log_link <- isTRUE(response_family == "binomial") && isTRUE(object$family$link == "log")
     if (log_link) {
         control$implementation <- "ROI"
