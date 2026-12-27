@@ -9,6 +9,15 @@ expect_true(max(diff(inf_check[, "NV"])) > 1e+06)
 ## Make sure a plot method is available for inf_check objects
 expect_true("plot.inf_check" %in% methods(class = "inf_check"))
 
+## The limits of the y axis are from the series that vary less than `tol`,
+## or from all finite ratios if there are none
+grDevices::pdf(NULL)
+expect_silent(plot(inf_check))
+expect_silent(plot(inf_check, tol = 0))
+invisible(grDevices::dev.off())
+expect_error(plot(structure(matrix(NA_real_, 3, 2), class = "inf_check")),
+             "No finite standard-error ratios to plot")
+
 ## The same post-fit diagnostic applies to Poisson fits, preserving the
 ## original response, prior weights, offsets, and coefficient names.
 poisson_ml <- glm(y ~ group + offset(off), weights = w,
@@ -69,6 +78,14 @@ other <- glm(y ~ group, data = data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 
              family = gaussian())
 expect_warning(check_infinite_estimates(other, nsteps = 2),
                "binomial-, Poisson-, or multinomial-response models")
+
+## Fits from the brglm package cannot be refitted by setting `control`
+if (requireNamespace("brglm", quietly = TRUE)) {
+    reduced_bias_fit <- suppressWarnings(brglm::brglm(HG ~ NV + PI + EH, data = endometrial,
+                                                      family = binomial()))
+    expect_error(check_infinite_estimates(reduced_bias_fit),
+                 "objects of class 'brglm' are not supported", fixed = TRUE)
+}
 
 ## Separation is about the maximum likelihood estimates, so the ratios do not
 ## depend on how the original model was fitted

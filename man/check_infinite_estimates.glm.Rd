@@ -41,7 +41,8 @@ ratios can indicate separation.
 
 The refits always use maximum likelihood, whatever the estimation
 method of \code{object}. Hence, a bias-reduced fit gives the same ratios as
-the corresponding maximum likelihood fit.
+the corresponding maximum likelihood fit. Fits from the \pkg{brglm} R
+package are an error.
 
 The dispersion is fixed at one when computing the standard errors.
 Hence, fits with the \code{\link[=quasibinomial]{quasibinomial()}} and \code{\link[=quasipoisson]{quasipoisson()}} families
