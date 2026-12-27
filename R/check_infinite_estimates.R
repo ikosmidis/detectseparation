@@ -43,9 +43,12 @@
 #' @return
 #'
 #' A matrix inheriting from class `inf_check`, with `nsteps` rows and
-#' `p` columns, where `p` is the number of model parameters. A
-#' [plot()] method is provided for `inf_check` objects for the easy
-#' inspection of the ratios of the standard errors.
+#' `p` columns, where `p` is the number of model parameters. The
+#' columns have the names of the parameters. For fits from
+#' [brglm2::brmultinom()] and [brglm2::bracl()], these are the names
+#' in `vcov(object)`, as in [detect_separation()]. A [plot()] method
+#' is provided for `inf_check` objects for the easy inspection of the
+#' ratios of the standard errors.
 #'
 #' @note
 #'
@@ -112,24 +115,22 @@ check_infinite_estimates.glm <- function(object, nsteps = 20, ...) {
         warning("`check_infinite_estimates()` has been designed for binomial-, Poisson-, or multinomial-response models")
     }
     if (is_brmultinom) {
-        betas <- coef(object)
-        dims <- dim(betas)
-        betasNames <- paste(rep(colnames(betas), dims[1]), rownames(betas), sep = ":")
-        betas <- c(betas)
-        names(betas) <- betasNames
+        ## The standard errors are in the order of vcov(), which is not that
+        ## of the matrix of estimates
+        betasNames <- rownames(vcov(object))
     }
     else {
         betas <- coef(object)
         betasNames <- names(betas)
+        noNA <- !is.na(betas)
     }
     eps <- .Machine$double.eps
-    noNA <- !is.na(betas)
-    stdErrors <- matrix(0, nsteps, length(betas))
+    stdErrors <- matrix(0, nsteps, length(betasNames))
     start <- NULL
     for (i in 1:nsteps) {
         if (is_brmultinom) {
             suppressWarnings(temp.object <- update(object, control = list(maxit = i, epsilon = eps, type = object$type), start = start))
-            stdErrors[i, noNA] <- sqrt(diag(vcov(temp.object))[noNA])
+            stdErrors[i, ] <- sqrt(diag(vcov(temp.object)))
         }
         else {
             suppressWarnings(temp.object <- update(object, control = list(maxit = i, epsilon = eps), start = start))

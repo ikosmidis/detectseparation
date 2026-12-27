@@ -50,3 +50,35 @@ other <- glm(y ~ group, data = data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 
              family = gaussian())
 expect_warning(check_infinite_estimates(other, nsteps = 2),
                "binomial-, Poisson-, or multinomial-response models")
+
+## The ratios for multinomial fits have the names of the parameters they
+## refer to. Category "c" is never observed when g = 1, so only c:g has an
+## infinite estimate. The numbers of variables and of nonreference
+## categories are equal in some of the models, and different in others.
+if (requireNamespace("brglm2", quietly = TRUE)) {
+    toy <- expand.grid(x = 0:1, g = 0:1, y = factor(c("a", "b", "c")))
+    toy$w <- c(6, 4, 5, 5, 4, 6, 6, 4, 5, 5, 0, 0)
+    ## do.call() stores the data in the call, which is evaluated again in the refits
+    fit_toy <- function(method, formula, ...) {
+        suppressWarnings(do.call(method, list(formula, data = toy, weights = quote(w),
+                                              type = "ML", ...)))
+    }
+    fits <- list(fit_toy(brglm2::brmultinom, y ~ g, ref = "a"),
+                 fit_toy(brglm2::brmultinom, y ~ g + x, ref = "a"),
+                 fit_toy(brglm2::brmultinom, y ~ x + g, ref = "b"),
+                 fit_toy(brglm2::brmultinom, y ~ g * x, ref = "c"),
+                 fit_toy(brglm2::bracl, y ~ g),
+                 fit_toy(brglm2::bracl, y ~ g + x))
+    for (i in seq_along(fits)) {
+        multinomial_check <- check_infinite_estimates(fits[[i]], nsteps = 15)
+        separation <- detect_separation(fits[[i]])
+        expect_identical(colnames(multinomial_check), names(coef(separation)), info = i)
+        expect_equal(dim(multinomial_check), c(15L, length(coef(separation))), info = i)
+        ## The ratios grow for the infinite estimates only
+        expect_true(separation$outcome, info = i)
+        expect_identical(multinomial_check[15, ] > 100,
+                         separation$classification != "finite", info = i)
+    }
+    reference_a <- check_infinite_estimates(fits[[2]], nsteps = 15)
+    expect_identical(colnames(reference_a)[reference_a[15, ] > 100], "c:g")
+}

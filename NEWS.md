@@ -79,6 +79,9 @@
   "lpSolveAPI"` now use the default pivoting rule and simplex type of
   lpSolve.
 
++ `check_infinite_estimates()` now always returns the correct column
+  names for fits with `brglm2::brmultinom()`.
+
 # detectseparation 0.5
 
 ## New functionality

@@ -13,7 +13,7 @@ Imports:
     ROI.plugin.lpsolve,
     lpSolveAPI
 Depends: 
-    R (>= 3.3.0)
+    R (>= 3.6.0)
 License: GPL-3
 Encoding: UTF-8
 LazyData: true

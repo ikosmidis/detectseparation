@@ -18,9 +18,12 @@ value is \code{20}.}
 }
 \value{
 A matrix inheriting from class \code{inf_check}, with \code{nsteps} rows and
-\code{p} columns, where \code{p} is the number of model parameters. A
-\code{\link[=plot]{plot()}} method is provided for \code{inf_check} objects for the easy
-inspection of the ratios of the standard errors.
+\code{p} columns, where \code{p} is the number of model parameters. The
+columns have the names of the parameters. For fits from
+\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}} and \code{\link[brglm2:bracl]{brglm2::bracl()}}, these are the names
+in \code{vcov(object)}, as in \code{\link[=detect_separation]{detect_separation()}}. A \code{\link[=plot]{plot()}} method
+is provided for \code{inf_check} objects for the easy inspection of the
+ratios of the standard errors.
 }
 \description{
 Check for separation using ratios of estimated standard errors
