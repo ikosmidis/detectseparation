@@ -321,15 +321,13 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     keep <- weights > 0
     x <- x[keep, , drop = FALSE]
     y <- y[keep]
-    # Detect aliasing
-    estimable <- seq_len(nvars)
+    # Detect aliasing, after dividing each column by its largest absolute entry
     rank_tolerance <- 1e-7
     column_scale <- .column_scales(x)
     x_scaled <- sweep(x, 2L, column_scale, "/")
     qrx <- qr(x_scaled, tol = rank_tolerance)
     rank <- qrx$rank
-    is_full_rank <- rank == nvars
-    if (!singular.ok && !is_full_rank) {
+    if (!singular.ok && rank < nvars) {
         stop("singular fit encountered")
     }
     if (log_link) {
@@ -342,48 +340,13 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
                     call. = FALSE)
         }
     }
-    relative_residuals <- .relative_residuals(x_scaled, qrx)
-    names(relative_residuals) <- betas_names_all
-    aliased <- integer()
-    if (!isTRUE(is_full_rank)) {
-        aliased <- qrx$pivot[seq.int(rank + 1L, nvars)]
-        x <- x[, -aliased, drop = FALSE]
-        x_scaled <- x_scaled[, -aliased, drop = FALSE]
-        estimable <- estimable[-aliased]
-    }
-    # Compute dependencies in scaled coordinates, in original column order.
-    scaled_alias <- matrix(0, rank, length(aliased),
-                           dimnames = list(betas_names_all[estimable],
-                                           betas_names_all[sort(aliased)]))
-    alias <- scaled_alias
-    if (rank > 0L && length(aliased) > 0L) {
-        R <- qr.R(qrx)
-        dependency <- backsolve(R[seq_len(rank), seq_len(rank), drop = FALSE],
-                                R[seq_len(rank), seq.int(rank + 1L, nvars), drop = FALSE])
-        scaled_alias[,] <- dependency[match(estimable, qrx$pivot[seq_len(rank)]),
-                                       order(aliased), drop = FALSE]
-
-        # Preserve the public dependency matrix in the units of x.
-        retained_scale <- column_scale[estimable]
-        dropped_scale <- column_scale[sort(aliased)]
-        rescaled <- sweep(scaled_alias, 2L, dropped_scale, "*")
-        alias <- sweep(rescaled, 1L, retained_scale, "/")
-        # The intermediate product can overflow or underflow even if the
-        # final dependency is representable.
-        extreme <- which(scaled_alias != 0 &
-                         (!is.finite(rescaled) | abs(rescaled) < .Machine$double.xmin),
-                         arr.ind = TRUE)
-        alias[extreme] <- sign(scaled_alias[extreme]) *
-            exp(log(abs(scaled_alias[extreme])) + log(dropped_scale[extreme[, 2L]]) -
-                log(retained_scale[extreme[, 1L]]))
-    }
-    parameterization <- list(names = betas_names_all, retained = estimable,
-                             alias = alias, tolerance = rank_tolerance,
-                             relative_residuals = relative_residuals)
-    if (length(aliased) > 0L) {
-        parameterization$scaled_alias <- scaled_alias
-        parameterization$column_scale <- column_scale
-    }
+    parameterization <- .parameterization(x_scaled, qrx, column_scale,
+                                          coefficient_names = betas_names_all,
+                                          tolerance = rank_tolerance)
+    # The linear programs use only the columns that are not aliased
+    estimable <- parameterization$retained
+    x <- x[, estimable, drop = FALSE]
+    x_scaled <- x_scaled[, estimable, drop = FALSE]
     betas_all <- structure(rep(NA_real_, length(betas_names_all)), names = betas_names_all)
     classification <- structure(rep("aliased", nvars), names = betas_names_all)
     classification[estimable] <- "unresolved"

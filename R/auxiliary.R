@@ -199,6 +199,58 @@ check_ROI_solver <- function(solver) {
     residuals
 }
 
+## The columns of x that are retained, and the dependence of the aliased
+## columns on them, in the units of x and after dividing each column of x
+## by its entry in `column_scale`. `x_scaled` is x after that division,
+## `qrx` is its QR decomposition, and `tolerance` is the tolerance used
+## for the rank.
+.parameterization <- function(x_scaled, qrx, column_scale, coefficient_names, tolerance) {
+    nvars <- ncol(x_scaled)
+    rank <- qrx$rank
+    relative_residuals <- .relative_residuals(x_scaled, qrx)
+    names(relative_residuals) <- coefficient_names
+    estimable <- seq_len(nvars)
+    aliased <- integer()
+    if (rank < nvars) {
+        aliased <- qrx$pivot[seq.int(rank + 1L, nvars)]
+        estimable <- estimable[-aliased]
+    }
+    # Compute dependencies in scaled coordinates, in original column order.
+    scaled_alias <- matrix(0, rank, length(aliased),
+                           dimnames = list(coefficient_names[estimable],
+                                           coefficient_names[sort(aliased)]))
+    alias <- scaled_alias
+    if (rank > 0L && length(aliased) > 0L) {
+        R <- qr.R(qrx)
+        dependency <- backsolve(R[seq_len(rank), seq_len(rank), drop = FALSE],
+                                R[seq_len(rank), seq.int(rank + 1L, nvars), drop = FALSE])
+        scaled_alias[,] <- dependency[match(estimable, qrx$pivot[seq_len(rank)]),
+                                       order(aliased), drop = FALSE]
+
+        # Preserve the public dependency matrix in the units of x.
+        retained_scale <- column_scale[estimable]
+        dropped_scale <- column_scale[sort(aliased)]
+        rescaled <- sweep(scaled_alias, 2L, dropped_scale, "*")
+        alias <- sweep(rescaled, 1L, retained_scale, "/")
+        # The intermediate product can overflow or underflow even if the
+        # final dependency is representable.
+        extreme <- which(scaled_alias != 0 &
+                         (!is.finite(rescaled) | abs(rescaled) < .Machine$double.xmin),
+                         arr.ind = TRUE)
+        alias[extreme] <- sign(scaled_alias[extreme]) *
+            exp(log(abs(scaled_alias[extreme])) + log(dropped_scale[extreme[, 2L]]) -
+                log(retained_scale[extreme[, 1L]]))
+    }
+    out <- list(names = coefficient_names, retained = estimable,
+                alias = alias, tolerance = tolerance,
+                relative_residuals = relative_residuals)
+    if (length(aliased) > 0L) {
+        out$scaled_alias <- scaled_alias
+        out$column_scale <- column_scale
+    }
+    out
+}
+
 ## Largest violation of the conditions A d >= 0 and -1 <= d <= 1, given
 ## the margins A d. Violations of the former are relative to row_scale.
 .direction_violation <- function(d, margins, row_scale) {
