@@ -1,5 +1,6 @@
 roi <- detectseparation:::linear_combination_ranges_ROI
 separator <- detectseparation:::separator_ROI
+separation_type <- detectseparation:::separation_type_ROI
 api <- detectseparation:::linear_combination_ranges_lpSolveAPI
 engine <- detectseparation:::.linear_combination_ranges
 coefficient_ranges <- detectseparation:::.coefficient_ranges
@@ -315,5 +316,17 @@ for (i in 1:10) {
         expect_equal(sum((2 * y - 1) * A %*% direct$beta), sum((2 * y - 1) * A %*% through_roi$beta))
         expect_identical(names(direct$beta), colnames(A))
         if (all(y == 1)) expect_true(direct$outcome)
+    }
+    ## The type of separation, with columns scaled by their largest absolute entry
+    X <- sweep(A, 2, apply(abs(A), 2, max), "/")
+    direct <- separation_type(X, rep(1, 20))
+    expect_true(direct$outcome)
+    expect_equal(direct, separation_type(X, rep(1, 20), solver_control = list(verbose = 0)))
+}
+X <- cbind(1, c(-1, 0, 0, 1))
+for (solver in c("lpsolve", "glpk", "ecos")) {
+    if (requireNamespace(paste0("ROI.plugin.", solver), quietly = TRUE)) {
+        expect_false(separation_type(X, c(0, 0, 1, 1), solver = solver)$outcome, info = solver)
+        expect_true(separation_type(X, c(0, 1, 1, 1), solver = solver)$outcome, info = solver)
     }
 }

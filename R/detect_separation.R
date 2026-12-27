@@ -899,7 +899,7 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     matrix by its largest absolute entry.
 #'     A smaller value may be necessary if there are nearly collinear
 #'     columns; see [detect_separation()].
-#'     Default is `1e-04`. Solver-specific accuracy settings can be supplied
+#'     Default is `1e-07`. Solver-specific accuracy settings can be supplied
 #'     through `solver_control`.
 #' @param linear_program should [detect_separation()] solve the
 #'     `"primal"` (default) or `"dual"` linear program for separation
@@ -969,7 +969,7 @@ detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
                                       solver = "lpsolve",
                                       linear_program = c("primal", "dual"),
                                       purpose = c("find", "test"),
-                                      tolerance = 1e-04,
+                                      tolerance = 1e-07,
                                       solver_control = list(),
                                       separation_type = FALSE,
                                       classify = TRUE) {

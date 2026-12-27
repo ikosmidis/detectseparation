@@ -69,6 +69,16 @@ overlap_separation <- detect_separation(x = overlap_x,
 expect_false(overlap_separation$outcome)
 expect_null(overlap_separation$complete)
 
+## Complete separation by a small margin is not quasi-complete
+small_margin <- data.frame(y = c(0, 0, 1, 1), x = c(-1, -1e-05, 1e-05, 1))
+for (implementation in c("ROI", "lpSolveAPI")) {
+    result <- glm(y ~ x, data = small_margin, family = binomial(), method = "detect_separation",
+                  separation_type = TRUE, implementation = implementation)
+    expect_true(result$complete, info = implementation)
+    expect_equal(unname(result$classification), c("indeterminate", "positive infinity"),
+                 info = implementation)
+}
+
 ## Test aliasing
 endometrial_separation_a <- glm(HG ~ NV + I(2 * NV) + PI + EH, data = endometrial,
                                 family = binomial("cloglog"),

@@ -490,46 +490,19 @@ separation_type_ROI <- function(x, y,
                          tolerance = 1e-03,
                          solver_control = list(),
                          ...) {
-    # The model here is based on the transformed design matrix X_bar and
-    # solves a max-min-margin problem. In particular, it maximizes the
-    # minimum margin t subject to X_bar %*% beta >= t. A strictly positive
-    # optimal value for t implies complete separation.
-    #
-    # build the ROI model
-    # transform the model matrix so that all constraints are >=
-    # that should also work with doubles
+    ## Maximize the minimum t of the signed margins, over directions with
+    ## elements between -1 and 1. A strictly positive maximum implies complete
+    ## separation. The absolute values in x are at most one, so t is at most
+    ## m, and t / m is also between -1 and 1.
     y[y == 0] <- -1
     X_bar <- x * y
     m <- ncol(X_bar)
-    n <- nrow(X_bar)
-    constraints <- ROI::L_constraint(cbind(X_bar, -1), rep.int(">=", n), rep.int(0, n))
-    bounds <- ROI::V_bound(li = seq_len(m),
-                           lb = rep.int(-1, m),
-                           ui = seq_len(m),
-                           ub = rep.int(1, m),
-                           nobj = m + 1)
-    # max t
-    # subject to X_bar %*% beta >= t
-    # beta between -1 and 1
-    opt_model <- ROI::OP(objective = c(rep.int(0, m), 1),
-                         constraints = constraints,
-                         types = rep.int("C", m + 1),
-                         bounds = bounds,
-                         maximum = TRUE)
-    result <- ROI::ROI_solve(opt_model, solver = solver, control = solver_control)
-    status <- ROI::solution(result, "status_code")
-    sol <- ROI::solution(result, "primal")
-    if (length(sol) != m + 1L) {
-        sol <- rep(NA_real_, m + 1L)
+    solve_lp <- .ROI_solver(cbind(X_bar, -m), solver, solver_control)
+    result <- solve_lp(c(numeric(m), 1), maximum = TRUE)
+    ## an optimal solution should always exist
+    if (!isTRUE(result$status == 0L)) {
+        return(list(outcome = NA, minimum_margin = NA_real_))
     }
-    beta <- sol[seq_len(m)]
-    names(beta) <- colnames(x)
-    minimum_margin <- unname(sol[m + 1])
-    has_complete_separation <- isTRUE(minimum_margin > tolerance)
-    if (!isTRUE(status == 0L)) {
-        has_complete_separation <- NA
-    }
-    list(outcome = has_complete_separation,
-         beta = beta,
-         minimum_margin = minimum_margin)
+    minimum_margin <- m * result$solution[m + 1]
+    list(outcome = minimum_margin > tolerance, minimum_margin = minimum_margin)
 }

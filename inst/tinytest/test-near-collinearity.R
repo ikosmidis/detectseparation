@@ -30,15 +30,15 @@ expect_true(all(r3[c("dup", "zero")] < 1e-13))
 expect_equal(r3[1:2], relative_residuals(X3[, 1:2], qr(X3[, 1:2])))
 expect_equal(length(relative_residuals(X[, 0L], qr(X[, 0L]))), 0L)
 
-## Julian days: separation is missed at the default tolerance, with a warning,
-## and detected at the suggested one, without a warning.
+## Julian days: separation is missed with a large tolerance, with a warning, and
+## detected at the default and the suggested ones, without a warning.
 julian <- data.frame(y = c(50, 0, 0, 0, 0), day = 2460000:2460004)
 julian$cday <- julian$day - 2460000
 for (method in detectors) {
     for (implementation in c("ROI", "lpSolveAPI")) {
         info <- paste(method, implementation)
         fit <- with_warnings(glm(y ~ day, data = julian, family = poisson(), method = method,
-                                 implementation = implementation))
+                                 implementation = implementation, tolerance = 1e-4))
         expect_false(fit$value$outcome, info = info)
         expect_equal(length(fit$messages), 1L, info = info)
         expect_true(grepl("Columns `(Intercept)`, `day` of the model matrix are nearly collinear",
@@ -46,10 +46,12 @@ for (method in detectors) {
         expect_true(grepl("try `tolerance = 1e-08` (currently 1e-04)", fit$messages, fixed = TRUE),
                     info = info)
         expect_null(fit$value$checks, info = info)
-        expect_silent(fit <- glm(y ~ day, data = julian, family = poisson(), method = method,
-                                 implementation = implementation, tolerance = 1e-8))
-        expect_true(fit$outcome, info = info)
-        expect_equal(unname(coef(fit)), c(Inf, -Inf), info = info)
+        for (tolerance in c(detect_separation_control()$tolerance, 1e-8)) {
+            expect_silent(fit <- glm(y ~ day, data = julian, family = poisson(), method = method,
+                                     implementation = implementation, tolerance = tolerance))
+            expect_true(fit$outcome, info = info)
+            expect_equal(unname(coef(fit)), c(Inf, -Inf), info = info)
+        }
         ## Centered covariate
         expect_silent(fit <- glm(y ~ cday, data = julian, family = poisson(), method = method,
                                  implementation = implementation))
@@ -61,11 +63,12 @@ for (method in detectors) {
     }
     ## glm() calls its method again for the null model if there is an offset
     fit <- with_warnings(glm(y ~ day, data = julian, family = poisson(), method = method,
-                             offset = rep(0.1, 5)))
+                             offset = rep(0.1, 5), tolerance = 1e-4))
     expect_equal(length(fit$messages), 1L, info = method)
     ## The order of the columns does not matter
     detector <- get(method, asNamespace("detectseparation"))
-    fit <- with_warnings(detector(cbind(day = julian$day, one = 1), julian$y, family = poisson()))
+    fit <- with_warnings(detector(cbind(day = julian$day, one = 1), julian$y, family = poisson(),
+                                  tolerance = 1e-4))
     expect_equal(length(fit$messages), 1L, info = method)
     expect_true(grepl("try `tolerance = 1e-08`", fit$messages, fixed = TRUE), info = method)
 }
@@ -87,25 +90,26 @@ expect_true(fit$complete)
 
 ## Log-binomial models: detect_separation() has two sets of linear programs, and
 ## gives one warning. The unbounded linear program of detect_infinite_estimates()
-## gives the right results at the default tolerance.
+## gives the right results also with a large tolerance.
 log_binomial <- function(method, ...) {
     with_warnings(glm(c(1, 0, 0, 0, 0) ~ day, data = julian, family = binomial("log"),
                       method = method, ...))
 }
-fit <- log_binomial("detect_separation")
+fit <- log_binomial("detect_separation", tolerance = 1e-4)
 expect_equal(length(fit$messages), 1L)
 expect_true(grepl("nearly collinear", fit$messages))
 expect_equal(unname(coef(fit$value)), c(Inf, -Inf))
-fit <- log_binomial("detect_separation", tolerance = 1e-8)
+fit <- log_binomial("detect_separation")
 expect_equal(length(fit$messages), 0L)
 expect_true(fit$value$outcome)
-fit <- log_binomial("detect_infinite_estimates")
+fit <- log_binomial("detect_infinite_estimates", tolerance = 1e-4)
 expect_equal(length(fit$messages), 0L)
 expect_equal(unname(coef(fit$value)), c(Inf, -Inf))
 
 ## Linear combinations are checked separately from the coefficients
 dates <- data.frame(y = c(50, 0, 0, 0, 0), day = 24600:24604)
-expect_silent(fit <- glm(y ~ day, data = dates, family = poisson(), method = "detect_separation"))
+expect_silent(fit <- glm(y ~ day, data = dates, family = poisson(), method = "detect_separation",
+                         tolerance = 1e-4))
 expect_equal(unname(coef(fit)), c(Inf, -Inf))
 expect_silent(classify_linear_combination(fit, c(day = 1)))
 expect_warning(lc <- classify_linear_combination(fit, c(1, 24602)), "nearly collinear")
@@ -158,9 +162,9 @@ if (requireNamespace("nnet", quietly = TRUE)) {
     d <- data.frame(y = gl(3, 3, labels = c("a", "b", "c")), day = 2460000 + 0:8)
     d$cday <- d$day - 2460000
     fit <- nnet::multinom(y ~ day, data = d, trace = FALSE)
-    expect_warning(sep <- detect_separation(fit), "`b:day`")
+    expect_warning(sep <- detect_separation(fit, tolerance = 1e-4), "`b:day`")
     expect_false(sep$outcome)
-    expect_silent(sep <- detect_separation(fit, control = list(tolerance = 1e-8)))
+    expect_silent(sep <- detect_separation(fit))
     fit <- nnet::multinom(y ~ cday, data = d, trace = FALSE)
     expect_silent(centered <- detect_separation(fit))
     expect_true(sep$outcome)

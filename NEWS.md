@@ -65,6 +65,9 @@
   columns that are only nearly collinear with the others are dropped
   as aliased.
 
++ The default `tolerance` in `detect_separation_control()` is now
+  `1e-07` instead of `1e-04`.
+
 + Detecting separation and classifying estimates with the default solver
   are now much faster for data with many observations. The linear programs
   are solved by calling lpSolve directly, instead of through **ROI**,
