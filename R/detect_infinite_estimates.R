@@ -30,9 +30,8 @@
 #'
 #' @aliases detectInfiniteEstimates
 #'
-#' @param x a design matrix of dimension `n * p`, or an object of class
-#'     `"glm"`, `"multinom"`, `"brmultinom"`, `"bracl"`, `"vglm"`,
-#'     `"mlogit"`, or `"PlackettLuce"`.
+#' @param x a design matrix of dimension `n * p`, or an object of one
+#'     of the classes that [detect_separation()] supports.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
 #' @param weights an optional numeric vector of prior observation weights.
@@ -112,14 +111,10 @@
 #' of the same model. Objects of classes that inherit from `"glm"` and are
 #' not mentioned in [detect_separation()] are an error.
 #'
-#' The methods for multinomial logit models (baseline-category logit
-#' models) and adjacent-category logit models fitted with
-#' [nnet::multinom()], [brglm2::brmultinom()], [brglm2::bracl()] or
-#' [VGAM::vglm()], for discrete choice models fitted with
-#' [mlogit::mlogit()], for sequential models for ordinal responses fitted with
-#' [VGAM::vglm()], and for Plackett-Luce models fitted with
-#' [PlackettLuce::PlackettLuce()] are described in [detect_separation()]. For these models, separation
-#' is equivalent to the absence of a finite maximizing parameter vector.
+#' The methods for objects of the other supported classes are
+#' described in [detect_separation()]. For the corresponding models,
+#' separation is equivalent to the absence of a finite maximizing
+#' parameter vector.
 #'
 #' [detectInfiniteEstimates()] is an alias for
 #' [detect_infinite_estimates()].

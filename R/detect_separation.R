@@ -487,8 +487,9 @@
 #'
 #' @author Ioannis Kosmidis \[aut, cre\] \email{ioannis.kosmidis@warwick.ac.uk}, Dirk Schumacher \[aut\] \email{mail@dirk-schumacher.net}, Florian Schwendinger \[aut\] \email{FlorianSchwendinger@gmx.at}, Kjell Konis \[ctb\] \email{kjell.konis@me.com}
 #'
-#' @seealso [glm()], [nnet::multinom()], [brglm2::brmultinom()], [brglm2::bracl()],
-#'     [VGAM::vglm()], [mlogit::mlogit()],
+#' @seealso [glm()], [BradleyTerry2::BTm()], [nnet::multinom()],
+#'     [brglm2::brmultinom()], [brglm2::bracl()], [VGAM::vglm()],
+#'     [mlogit::mlogit()], [PlackettLuce::PlackettLuce()],
 #'     [detect_infinite_estimates()], [classify_linear_combination()],
 #'     [check_infinite_estimates()], [brglm2::brglm_fit()]
 #'

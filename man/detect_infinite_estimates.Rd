@@ -45,9 +45,8 @@ detect_infinite_estimates(x, ...)
 detectInfiniteEstimates(x, ...)
 }
 \arguments{
-\item{x}{a design matrix of dimension \code{n * p}, or an object of class
-\code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, \code{"vglm"},
-\code{"mlogit"}, or \code{"PlackettLuce"}.}
+\item{x}{a design matrix of dimension \code{n * p}, or an object of one
+of the classes that \code{\link[=detect_separation]{detect_separation()}} supports.}
 
 \item{...}{arguments used to form the default \code{control} argument, if
 it is not supplied. They are ignored otherwise.}
@@ -172,14 +171,10 @@ supported, and the results refer to the maximum likelihood estimates
 of the same model. Objects of classes that inherit from \code{"glm"} and are
 not mentioned in \code{\link[=detect_separation]{detect_separation()}} are an error.
 
-The methods for multinomial logit models (baseline-category logit
-models) and adjacent-category logit models fitted with
-\code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}} or
-\code{\link[VGAM:vglm]{VGAM::vglm()}}, for discrete choice models fitted with
-\code{\link[mlogit:mlogit]{mlogit::mlogit()}}, for sequential models for ordinal responses fitted with
-\code{\link[VGAM:vglm]{VGAM::vglm()}}, and for Plackett-Luce models fitted with
-\code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}} are described in \code{\link[=detect_separation]{detect_separation()}}. For these models, separation
-is equivalent to the absence of a finite maximizing parameter vector.
+The methods for objects of the other supported classes are
+described in \code{\link[=detect_separation]{detect_separation()}}. For the corresponding models,
+separation is equivalent to the absence of a finite maximizing
+parameter vector.
 
 \code{\link[=detectInfiniteEstimates]{detectInfiniteEstimates()}} is an alias for
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}.

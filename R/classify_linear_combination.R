@@ -1,12 +1,10 @@
 #' Classify maximum likelihood estimates of linear combinations
 #'
 #' Classify the maximum likelihood estimate of a linear combination of
-#' regression parameters in binomial- or Poisson-response
-#' generalized linear models, multinomial logit models (baseline-category
-#' logit models), discrete choice models, sequential models for ordinal
-#' responses, models for paired comparisons, or Plackett-Luce models, as
-#' finite, diverging to positive or negative infinity, or indeterminate
-#' along likelihood-maximizing sequences.
+#' regression parameters in any of the models that
+#' [detect_separation()] supports, as finite, diverging to positive or
+#' negative infinity, or indeterminate along likelihood-maximizing
+#' sequences.
 #'
 #' @param object an object returned by [detect_separation()] or
 #'     [detect_infinite_estimates()], directly or as a [glm()] method.

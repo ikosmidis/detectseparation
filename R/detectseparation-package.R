@@ -30,15 +30,9 @@
 #'   separation.
 #'
 #' The two detection methods can be supplied as the `method` argument
-#' to [glm()], or applied to the fitted model object. They can also be
-#' applied to multinomial logit models (baseline-category logit models)
-#' and adjacent-category logit models fitted with [nnet::multinom()],
-#' [brglm2::brmultinom()], [brglm2::bracl()] or [VGAM::vglm()], to
-#' discrete choice models fitted with [mlogit::mlogit()], to
-#' sequential models for ordinal responses, such as continuation-ratio
-#' models, fitted with [VGAM::vglm()], to models for paired
-#' comparisons fitted with [BradleyTerry2::BTm()], and to Plackett-Luce
-#' models fitted with [PlackettLuce::PlackettLuce()].
+#' to [glm()], or applied to a fitted model object. See
+#' [detect_separation()] for the supported models and the functions
+#' that fit them.
 #'
 #' Along every likelihood-maximizing sequence, an estimate classified
 #' as finite stays bounded, and one classified as diverging tends to

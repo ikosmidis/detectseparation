@@ -67,8 +67,9 @@ through \code{solver_control}.}
 \code{solver}. This is solver specific, so consult the corresponding
 documentation. With \code{implementation = "lpSolveAPI"}, the parameters
 are those of \code{\link[lpSolveAPI:lp.control]{lpSolveAPI::lp.control()}}, and are not used in the
-check for separation. Default is \code{list()} unless
-\code{solver} is \code{"alabama"} when the default is \code{list(start = rep(0, p))}, where \code{p} is the number of parameters.}
+check for separation. Default is \code{list()}. The solver
+\code{"alabama"} needs starting values, and zeros are used if
+\code{start} is not specified.}
 
 \item{separation_type}{logical. Should \code{\link[=detect_separation]{detect_separation()}}
 attempt to distinguish complete from quasi-complete separation

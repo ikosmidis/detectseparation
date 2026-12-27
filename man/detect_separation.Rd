@@ -772,8 +772,9 @@ analysis. \emph{Journal of Statistical Software}, \strong{32}(10),
 1–34. \doi{10.18637/jss.v032.i10}
 }
 \seealso{
-\code{\link[=glm]{glm()}}, \code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}},
-\code{\link[VGAM:vglm]{VGAM::vglm()}}, \code{\link[mlogit:mlogit]{mlogit::mlogit()}},
+\code{\link[=glm]{glm()}}, \code{\link[BradleyTerry2:BTm]{BradleyTerry2::BTm()}}, \code{\link[nnet:multinom]{nnet::multinom()}},
+\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}},
+\code{\link[mlogit:mlogit]{mlogit::mlogit()}}, \code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}},
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, \code{\link[=classify_linear_combination]{classify_linear_combination()}},
 \code{\link[=check_infinite_estimates]{check_infinite_estimates()}}, \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}}
 }
