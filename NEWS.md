@@ -45,11 +45,9 @@
 
 + `detect_separation()` and `detect_infinite_estimates()` now give an
   error for families other than `binomial()`, `quasibinomial()`,
-  `poisson()`, and `quasipoisson()`, for the links `"inverse"` and
-  `"1/mu^2"`, and, in binomial models, for the links `"identity"` and
-  `"sqrt"`. The results in those cases could be wrong. As a result,
-  `family` needs to be specified when the methods are called directly with
-  a design matrix.
+  `poisson()`, and `quasipoisson()`, and for links other than
+  `"logit"`, `"probit"`, `"cauchit"`, `"cloglog"`, and `"log"` in
+  binomial models, and `"log"` in Poisson models. 
 
 + `classify_linear_combination()` now accepts control settings directly,
   for example `classify_linear_combination(object, a, tolerance = 1e-06)`.

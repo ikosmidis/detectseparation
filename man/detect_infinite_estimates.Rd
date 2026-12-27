@@ -143,9 +143,16 @@ For Poisson-response models, each positive response is represented
 internally by one success and one failure, and each zero response
 by one failure. The resulting binomial cone is used for global
 detection and coefficient classification, retaining the original
-Poisson family. The built-in links \code{"identity"}, \code{"sqrt"},
-\code{"inverse"}, and \code{"1/mu^2"} produce an error for both binomial and
-Poisson models.
+Poisson family.
+
+The links that can be specified in \code{family} are \code{"logit"},
+\code{"probit"}, \code{"cauchit"}, \code{"cloglog"}, and \code{"log"} for binomial
+models, and \code{"log"} for Poisson models. Apart from \code{"log"} link for
+binomial families, the classification is the same for all links
+that satisfy the inverse-link assumptions in
+\code{\link[=detect_separation]{detect_separation()}}. Hence, for other such links, the
+classification can be obtained using \code{family = binomial()} or
+\code{family = poisson()}.
 
 The \code{\link[=quasibinomial]{quasibinomial()}} and \code{\link[=quasipoisson]{quasipoisson()}} families are handled as
 the corresponding binomial and Poisson models.

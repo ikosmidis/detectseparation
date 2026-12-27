@@ -108,17 +108,18 @@
 #' no finite parameter vector attains the log-likelihood supremum, and at
 #' least one parameter estimate is classified as diverging or
 #' indeterminate. The inverse-link assumptions cover logit, probit,
-#' log-log, complementary log-log, and cauchit links.
+#' log-log, complementary log-log, and cauchit links. The classification
+#' is the same for all links that satisfy them.
 #'
 #' Kosmidis (2026, Section 4) describes the linear programs for
 #' detecting separation, distinguishing complete from quasi-complete
 #' separation, and classifying coefficient estimates.
 #'
-#' The implementation issues a warning for binomial links with names
-#' other than `"logit"`, `"log"`, `"probit"`, `"cauchit"`, or
-#' `"cloglog"`. Custom links are assumed to satisfy the inverse-link
-#' conditions. The built-in links `"identity"`, `"sqrt"`, `"inverse"`, and
-#' `"1/mu^2"` do not satisfy them, and produce an error.
+#' The links that can be specified in `family` for binomial models are
+#' `"logit"`, `"probit"`, `"cauchit"`, `"cloglog"`, and `"log"`. Any other
+#' link produces an error. For other links that satisfy the inverse-link
+#' assumptions, such as the log-log link, the classification is obtained
+#' using `family = binomial()`.
 #'
 #' Models for paired comparisons are binomial models, where the linear
 #' predictor is the difference in ability between the two players in each
@@ -152,13 +153,14 @@
 #'
 #' ## Poisson models
 #'
-#' For Poisson-response models, the inverse link \eqn{h(t)} must be
+#' For Poisson regression, the inverse link function must be
 #' continuous and strictly increasing, with limits zero and infinity
-#' as \eqn{t} tends to negative and positive infinity,
-#' respectively. The Poisson log link satisfies these conditions. For
-#' custom links, the methods assume that the inverse link satisfies
-#' these conditions. The built-in links `"identity"`, `"sqrt"`,
-#' `"inverse"`, and `"1/mu^2"` produce an error.
+#' as the predictor tends to negative and positive infinity,
+#' respectively. The log link satisfies these conditions, hence
+#' Poisson log-linear models are fully supported. The classification
+#' is the same for all other links that satisfy those conditions, and
+#' can be obtained using `family = poisson()`. Specifying any link
+#' other than `"log"` produces an error.
 #'
 #' Let \eqn{X_+} and \eqn{X_0} contain the model-matrix rows for
 #' positive and zero Poisson responses. The Poisson separation cone is
@@ -743,15 +745,8 @@ detect_separation.default <- function(x, y, weights = NULL,
     if (poisson_family) {
         y <- .poisson_pseudo_response(y)
     }
-    else {
-        reliable_links <- c("logit", "log", "probit", "cauchit", "cloglog")
-        if (!isTRUE(family$link %in% reliable_links)) {
-            warning("`detect_separation()` results may be unreliable for binomial-response GLMs",
-                    " with links other than ", paste(shQuote(reliable_links), collapse = ", "))
-        }
-        if (log_link) {
-            message("Data separation in log-binomial models does not necessarily result in infinite estimates")
-        }
+    if (log_link) {
+        message("Data separation in log-binomial models does not necessarily result in infinite estimates")
     }
     out <- .detect_infinite_estimates(x = x, y = y, weights = weights, start = start,
                                       etastart = etastart,  mustart = mustart,

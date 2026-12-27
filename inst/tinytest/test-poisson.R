@@ -113,21 +113,8 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     }
 }
 
-## The same link assumptions support noncanonical links such as soft-plus.
-softplus <- make.link("log")
-softplus$name <- "softplus"
-softplus$linkfun <- function(mu) log(expm1(mu))
-softplus$linkinv <- function(eta) pmax(eta, 0) + log1p(exp(-abs(eta)))
-softplus$mu.eta <- function(eta) plogis(eta)
-softplus$valideta <- function(eta) TRUE
 for (method in c("detect_separation", "detect_infinite_estimates")) {
     log_fit <- glm(y ~ group, data = counts, family = poisson(), method = method)
-    expect_silent(soft_fit <- update(log_fit, family = poisson(link = softplus)))
-    expect_equal(soft_fit$classification, log_fit$classification)
-    expect_equal(soft_fit$family$link, "softplus")
-    expect_equal(classify(soft_fit, c(group = 1))$coefficients, -Inf)
-    expect_equal(classify(soft_fit, c(group = 1))$model$link, "softplus")
-
     ## Validate original responses before recoding would erase invalid values.
     detector <- get(method, asNamespace("detectseparation"))
     X <- model.matrix(~ group, counts)

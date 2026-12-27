@@ -65,13 +65,14 @@ check_ROI_solver <- function(solver) {
 }
 
 ## The response model, if the detection methods apply to it. Other response
-## models have different cones. The links that are rejected are the ones
-## from make.link() whose inverse is not a strictly increasing map from the
-## whole real line to valid means.
+## models have different cones. The inverses of the accepted links are strictly
+## increasing maps from the whole real line onto the valid means, apart from
+## the one of the binomial log link, which is handled separately.
 .supported_response_family <- function(family) {
     response_family <- .response_family(family)
-    if (!isTRUE(response_family %in% c("binomial", "poisson")) ||
-        isTRUE(family$link %in% c("identity", "sqrt", "inverse", "1/mu^2"))) {
+    links <- list(binomial = c("logit", "probit", "cauchit", "cloglog", "log"),
+                  poisson = "log")
+    if (!isTRUE(family$link %in% links[[response_family]])) {
         stop("family ", sQuote(family$family, FALSE), " with link ",
              sQuote(family$link, FALSE), " is not supported", call. = FALSE)
     }

@@ -22,18 +22,18 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
                                             family = binomial("log"), intercept = FALSE)))
 }
 
-## Links that may not satisfy the conditions
-other_link <- binomial()
-other_link$link <- "other"
-expect_warning(glm(HG ~ I(-NV) + PI + EH, data = endometrial, family = other_link,
-                   method = "detect_separation"), pattern = "reliable")
-
-## Families and links that are not supported
+## Families and links that are not supported, including custom links
 X <- model.matrix(~ NV + PI + EH, data = endometrial)
-unsupported <- list(gaussian(), Gamma("log"), quasi(link = "logit", variance = "mu(1-mu)"))
+custom <- make.link("logit")
+custom$name <- "custom"
+unsupported <- list(gaussian(), Gamma("log"), quasi(link = "logit", variance = "mu(1-mu)"),
+                    binomial(custom), quasibinomial(custom), poisson(custom), quasipoisson(custom))
 for (link in c("identity", "sqrt", "inverse", "1/mu^2")) {
     unsupported <- c(unsupported, list(binomial(link), quasibinomial(link),
                                        poisson(link), quasipoisson(link)))
+}
+for (link in c("logit", "probit", "cauchit", "cloglog")) {
+    unsupported <- c(unsupported, list(poisson(link), quasipoisson(link)))
 }
 for (method in c("detect_separation", "detect_infinite_estimates")) {
     detector <- get(method, asNamespace("detectseparation"))

@@ -180,11 +180,12 @@ results and `?classify_linear_combination` for the interface.
 
 # Poisson regression
 
-The pre-fit methods support Poisson models with a continuous, strictly
-increasing inverse link from the real line onto $(0,\infty)$. This
-includes Poisson log-linear models. Here `detect_infinite_estimates()`
-checks whether a finite likelihood maximizer exists and classifies the
-coefficient estimates.
+The pre-fit methods support Poisson regression with a continuous,
+strictly increasing inverse link from the real line onto $(0,\infty)$,
+such as the log link. The classification of the estimates is the same for
+all those links, and is obtained using `family = poisson()`. Here
+`detect_infinite_estimates()` checks whether a finite likelihood
+maximizer exists and classifies the coefficient estimates.
 
 ```{r poisson_counts}
 counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))

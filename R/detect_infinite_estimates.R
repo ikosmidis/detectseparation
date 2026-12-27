@@ -82,9 +82,16 @@
 #' internally by one success and one failure, and each zero response
 #' by one failure. The resulting binomial cone is used for global
 #' detection and coefficient classification, retaining the original
-#' Poisson family. The built-in links `"identity"`, `"sqrt"`,
-#' `"inverse"`, and `"1/mu^2"` produce an error for both binomial and
-#' Poisson models.
+#' Poisson family.
+#'
+#' The links that can be specified in `family` are `"logit"`,
+#' `"probit"`, `"cauchit"`, `"cloglog"`, and `"log"` for binomial
+#' models, and `"log"` for Poisson models. Apart from `"log"` link for
+#' binomial families, the classification is the same for all links
+#' that satisfy the inverse-link assumptions in
+#' [detect_separation()]. Hence, for other such links, the
+#' classification can be obtained using `family = binomial()` or
+#' `family = poisson()`.
 #'
 #' The [quasibinomial()] and [quasipoisson()] families are handled as
 #' the corresponding binomial and Poisson models.
