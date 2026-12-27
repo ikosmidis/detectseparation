@@ -225,17 +225,10 @@ detect_infinite_estimates.default <- function(x, y, weights = NULL,
     if (poisson_family) {
         y <- .poisson_pseudo_response(y)
     }
-    nobs <- NROW(y)
-    if (is.null(weights)) {
-        weights <- rep.int(1, nobs)
-    }
-    if (is.null(offset)) {
-        offset <- rep.int(0, nobs)
-    }
-    out <- .detect_infinite_estimates(x = x, y = y, weights = weights, start = start,
-                                      etastart = etastart,  mustart = mustart,
-                                      offset = offset, family = family, control = control,
-                                      intercept = intercept, singular.ok = singular.ok,
+    ## glm() also passes `start`, `etastart`, `mustart`, `offset` and
+    ## `intercept` to its fitting method. They are not used.
+    out <- .detect_infinite_estimates(x = x, y = y, weights = weights, family = family,
+                                      control = control, singular.ok = singular.ok,
                                       log_link = !poisson_family && isTRUE(family$link == "log"))
     .warn_collinearity(out$parameterization, out$checks, out$control$tolerance)
     out$checks <- NULL
@@ -249,8 +242,7 @@ detect_infinite_estimates.default <- function(x, y, weights = NULL,
 detect_infinite_estimates.glm <- function(x, control = list(...), ...) {
     inputs <- .glm_inputs(x)
     detect_infinite_estimates.default(x = inputs$x, y = inputs$y, weights = inputs$weights,
-                                      offset = inputs$offset, family = inputs$family,
-                                      control = control, intercept = inputs$intercept)
+                                      family = inputs$family, control = control)
 }
 
 #' @rdname detect_infinite_estimates
@@ -330,11 +322,8 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
 }
 
 ## Workhorse function
-.detect_infinite_estimates <- function(x, y, weights = NULL,
-                                       start = NULL, etastart = NULL,  mustart = NULL,
-                                       offset = NULL, family = gaussian(),
-                                       control = list(), intercept = TRUE, singular.ok = TRUE,
-                                       log_link = FALSE, coefficient_lps = TRUE) {
+.detect_infinite_estimates <- function(x, y, weights, family, control, singular.ok,
+                                       log_link, coefficient_lps = TRUE) {
     control <- do.call("detect_separation_control", control)
     if (log_link) {
         control$implementation <- "ROI"
@@ -357,9 +346,6 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     if (nrow(x) != nobs || length(weights) != nobs) {
         stop("`y` and `weights` must have one response and one weight per row of `x`",
              call. = FALSE)
-    }
-    if (missingOffset <- is.null(offset)) {
-        offset <- rep.int(0, nobs)
     }
     # Initialize as prescribed in family
     eval(family$initialize)

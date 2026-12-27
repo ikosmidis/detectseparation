@@ -1,10 +1,13 @@
-roi <- detectseparation:::linear_combination_ranges_ROI
-separator <- detectseparation:::separator_ROI
-separation_type <- detectseparation:::separation_type_ROI
-api <- detectseparation:::linear_combination_ranges_lpSolveAPI
+## The internal functions have no default tolerance, which comes from the
+## control settings. These are the tolerances for the tests in this file.
+with_tolerance <- function(f, default) function(..., tolerance = default) f(..., tolerance = tolerance)
+roi <- with_tolerance(detectseparation:::linear_combination_ranges_ROI, 1e-04)
+separator <- with_tolerance(detectseparation:::separator_ROI, 1e-03)
+separation_type <- with_tolerance(detectseparation:::separation_type_ROI, 1e-03)
+api <- with_tolerance(detectseparation:::linear_combination_ranges_lpSolveAPI, 1e-04)
 engine <- detectseparation:::.linear_combination_ranges
-coefficient_ranges <- detectseparation:::.coefficient_ranges
-classify <- detectseparation:::.classify_lp_ranges
+coefficient_ranges <- with_tolerance(detectseparation:::.coefficient_ranges, 1e-04)
+classify <- with_tolerance(detectseparation:::.classify_lp_ranges, 1e-04)
 
 capture_warnings <- function(code) {
     captured <- new.env(parent = emptyenv())

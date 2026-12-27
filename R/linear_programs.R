@@ -38,7 +38,7 @@
 
 separator_ROI <- function(x, y,
                           solver = "lpsolve",
-                          tolerance = 1e-03,
+                          tolerance,
                           solver_control = list(),
                           ...) {
     ## The model here is based on Konis (2007), chapter 4. In particular
@@ -62,7 +62,7 @@ separator_ROI <- function(x, y,
 ## detect infinite estimates log binomial (dielb)
 dielb_ROI <- function(x, y,
                       solver = "lpsolve",
-                      tolerance = 1e-03,
+                      tolerance,
                       solver_control = list(),
                       ...) {
     ## Use linear program from
@@ -105,9 +105,9 @@ dielb_ROI <- function(x, y,
 ##  Port of the separator function from the safeBinaryRegression
 ##  (version 0.1-3) R package (see safeBinaryRegression/R/separator.R)
 separator_lpSolveAPI <- function(x, y,
-                                 linear_program = c("primal", "dual"),
-                                 purpose = c("test", "find"),
-                                 tolerance = 1e-03,
+                                 linear_program,
+                                 purpose,
+                                 tolerance,
                                  ...) {
     n <- dim(x)[1L]
     p <- dim(x)[2L]
@@ -117,8 +117,6 @@ separator_lpSolveAPI <- function(x, y,
     y.bar <- -sign(y - 0.5)
     x.bar <- y.bar * x
     ans <- list()
-    linear_program <- match.arg(linear_program)
-    purpose <- match.arg(purpose)
     if (linear_program == "primal" && purpose == "test") {
         lp <- lpSolveAPI::make.lp(n, p)
         for(j in p_seq) {
@@ -425,20 +423,20 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     }
 }
 
-linear_combination_ranges_ROI <- function(A, a, solver = "lpsolve", tolerance = 1e-04,
+linear_combination_ranges_ROI <- function(A, a, solver = "lpsolve", tolerance,
                                          solver_control = list()) {
     .linear_combination_ranges(A, a = a, tolerance = tolerance,
                                make_solver = function(A) .ROI_solver(A, solver, solver_control))
 }
 
-linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
+linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance,
                                                 solver_control = list()) {
     .linear_combination_ranges(A, a = a, tolerance = tolerance,
                                make_solver = function(A) .lpSolve_solver(A, solver_control))
 }
 
 .coefficient_ranges <- function(A, implementation = c("ROI", "lpSolveAPI"),
-                                solver = "lpsolve", tolerance = 1e-04,
+                                solver = "lpsolve", tolerance,
                                 solver_control = list()) {
     implementation <- match.arg(implementation)
     if (implementation == "ROI") {
@@ -456,7 +454,7 @@ linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
 # Convert successful normalized directional bounds to flags and classifications.
 # Aliasing is handled before this calculation; numerical failures remain
 # unresolved, rather than being interpreted as indeterminate limits.
-.classify_lp_ranges <- function(lp, tolerance = 1e-04) {
+.classify_lp_ranges <- function(lp, tolerance) {
     ranges <- lp$normalized_ranges
     status <- lp$status
     n <- nrow(ranges)
@@ -487,7 +485,7 @@ linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,
 
 separation_type_ROI <- function(x, y,
                          solver = "lpsolve",
-                         tolerance = 1e-03,
+                         tolerance,
                          solver_control = list(),
                          ...) {
     ## Maximize the minimum t of the signed margins, over directions with

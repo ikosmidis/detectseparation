@@ -28,8 +28,8 @@ check_ROI_solver <- function(solver) {
     }
 }
 
-## Inputs for the default detection methods from a glm object, as glm()
-## passes them to its fitting method. The estimates are not used.
+## Inputs that the default detection methods use, from a glm object. The
+## estimates and any offset are not used.
 .glm_inputs <- function(object) {
     is_BTm <- inherits(object, "BTm")
     if (is_BTm && !is.null(object$random)) {
@@ -46,9 +46,7 @@ check_ROI_solver <- function(solver) {
     list(x = if (is_BTm) mf$X else model.matrix(object),
          y = model.response(mf, "any"),
          weights = as.vector(model.weights(mf)),
-         offset = as.vector(model.offset(mf)),
-         family = object$family,
-         intercept = attr(object$terms, "intercept") > 0L)
+         family = object$family)
 }
 
 ## Name of the response model that determines the

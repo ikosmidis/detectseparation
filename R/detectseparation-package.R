@@ -71,7 +71,7 @@
 #' @name detectseparation
 #' @import ROI.plugin.lpsolve
 #' @importFrom stats coef coefficients gaussian update vcov sd binomial nobs
-#' @importFrom stats model.frame model.matrix model.offset model.response model.weights
+#' @importFrom stats model.frame model.matrix model.response model.weights
 #' @importFrom graphics matplot
 #'
 "_PACKAGE"

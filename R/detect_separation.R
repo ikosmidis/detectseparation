@@ -749,10 +749,10 @@ detect_separation.default <- function(x, y, weights = NULL,
     if (log_link) {
         message("Data separation in log-binomial models does not necessarily result in infinite estimates")
     }
-    out <- .detect_infinite_estimates(x = x, y = y, weights = weights, start = start,
-                                      etastart = etastart,  mustart = mustart,
-                                      offset = offset, family = family, control = control,
-                                      intercept = intercept, singular.ok = singular.ok,
+    ## glm() also passes `start`, `etastart`, `mustart`, `offset` and
+    ## `intercept` to its fitting method. They are not used.
+    out <- .detect_infinite_estimates(x = x, y = y, weights = weights, family = family,
+                                      control = control, singular.ok = singular.ok,
                                       log_link = FALSE, coefficient_lps = !log_link)
     out$complete <- NULL
     if (!poisson_family && isTRUE(out$control$separation_type) && isTRUE(out$outcome)) {
@@ -769,11 +769,9 @@ detect_separation.default <- function(x, y, weights = NULL,
     }
     if (log_link && out$control$classify) {
         # test for existence using the linear program in Schwendinger et al (2021)
-        limits <- .detect_infinite_estimates(x = x, y = y, weights = weights, start = start,
-                                                       etastart = etastart,  mustart = mustart,
-                                                       offset = offset, family = family, control = control,
-                                                       intercept = intercept, singular.ok = singular.ok,
-                                                       log_link = TRUE)
+        limits <- .detect_infinite_estimates(x = x, y = y, weights = weights, family = family,
+                                             control = control, singular.ok = singular.ok,
+                                             log_link = TRUE)
         out$coefficients <- limits$coefficients
         out$classification <- limits$classification
         out$coordinate_lp <- limits$coordinate_lp
@@ -791,8 +789,7 @@ detect_separation.default <- function(x, y, weights = NULL,
 detect_separation.glm <- function(x, control = list(...), ...) {
     inputs <- .glm_inputs(x)
     detect_separation.default(x = inputs$x, y = inputs$y, weights = inputs$weights,
-                              offset = inputs$offset, family = inputs$family,
-                              control = control, intercept = inputs$intercept)
+                              family = inputs$family, control = control)
 }
 
 #' @rdname detect_separation

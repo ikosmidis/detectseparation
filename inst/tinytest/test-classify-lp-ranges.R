@@ -1,4 +1,7 @@
-classify <- detectseparation:::.classify_lp_ranges
+## The internal functions have no default tolerance, which comes from the
+## control settings. This is the tolerance for the tests in this file.
+with_tolerance <- function(f, default) function(..., tolerance = default) f(..., tolerance = tolerance)
+classify <- with_tolerance(detectseparation:::.classify_lp_ranges, 1e-04)
 
 ## Exact ranges distinguish all four classifications. Both bounds must be
 ## usable: a failed solve is unresolved even if it returned a finite value.

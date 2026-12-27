@@ -325,6 +325,7 @@ op <- ROI::OP(objective = c(0, 1), constraints = ROI::L_constraint(diag(2), c(">
 timeout_result <- ROI::ROI_solve(op, solver = "lpsolve")
 timeout_result$status$msg$symbol <- "LPS_TIMEOUT"
 with_mock_lp("ROI_solve", function(...) timeout_result, {
-    raw_log <- detectseparation:::dielb_ROI(model.matrix(y ~ x, log_data), log_data$y)
+    raw_log <- detectseparation:::dielb_ROI(model.matrix(y ~ x, log_data), log_data$y,
+                                            tolerance = 1e-07)
     expect_true(is.na(raw_log$outcome))
 }, package = "ROI")
