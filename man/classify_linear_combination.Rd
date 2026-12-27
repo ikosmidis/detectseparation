@@ -32,7 +32,9 @@ method.}
 
 \item{control}{a named list overriding selected controls among those
 stored in \code{object}. With \code{NULL} or an empty list, the stored controls
-are used. See \code{\link[=detect_separation_control]{detect_separation_control()}}. \code{purpose}, \code{linear_program},
+are used. The stored \code{solver_control} is not used if
+\code{implementation} or \code{solver} is specified.
+See \code{\link[=detect_separation_control]{detect_separation_control()}}. \code{purpose}, \code{linear_program},
 \code{separation_type}, and \code{classify} do not affect these
 calculations. Log-binomial calculations use ROI.}
 
