@@ -497,6 +497,11 @@ separation_type_ROI <- function(x, y,
     y[y == 0] <- -1
     X_bar <- x * y
     m <- ncol(X_bar)
+    ## Starting values, which the solver "alabama" needs, are for the
+    ## direction only, so add one for t / m
+    if (length(solver_control$start) == m) {
+        solver_control$start <- c(solver_control$start, 0)
+    }
     solve_lp <- .ROI_solver(cbind(X_bar, -m), solver, solver_control)
     result <- solve_lp(c(numeric(m), 1), maximum = TRUE)
     ## an optimal solution should always exist
