@@ -192,10 +192,6 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
     if (is.null(object$lp_x) || is.null(object$lp_y)) {
         stop("`object` does not have the components `lp_x` and `lp_y`. If it is from an earlier version of detectseparation, recreate it")
     }
-    response_family <- .response_family(object$family)
-    if (!isTRUE(response_family %in% c("binomial", "poisson", "multinomial", "Plackett-Luce"))) {
-        stop("Classification requires a binomial- or Poisson-response model, a multinomial logit model, or a Plackett-Luce model")
-    }
     if (!is.numeric(a) || is.complex(a) || !is.null(dim(a)) || any(!is.finite(a))) {
         stop("`a` must be a finite real numeric vector")
     }
@@ -223,6 +219,7 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
     # The stored settings are used for those that are not in `control`
     stored <- object$control[setdiff(names(object$control), names(control))]
     control <- do.call("detect_separation_control", c(control, stored))
+    response_family <- .response_family(object$family)
     log_link <- isTRUE(response_family == "binomial") && isTRUE(object$family$link == "log")
     if (log_link) {
         control$implementation <- "ROI"
