@@ -936,8 +936,10 @@ detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
         !is.finite(tolerance) || tolerance < 0) {
         stop("tolerance must be a finite nonnegative number")
     }
-    if (!is.logical(classify) || length(classify) != 1L ||
-        is.na(classify) || !is.null(dim(classify))) {
+    if (!isTRUE(separation_type) && !isFALSE(separation_type)) {
+        stop("separation_type must be TRUE or FALSE")
+    }
+    if (!isTRUE(classify) && !isFALSE(classify)) {
         stop("classify must be TRUE or FALSE")
     }
     check_ROI_solver(solver)
