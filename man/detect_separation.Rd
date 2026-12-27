@@ -25,23 +25,23 @@ detect_separation(x, ...)
   mustart = NULL,
   offset = NULL,
   family = gaussian(),
-  control = list(),
+  control = list(...),
   intercept = TRUE,
   singular.ok = TRUE,
   ...
 )
 
-\method{detect_separation}{glm}(x, control = list(), ...)
+\method{detect_separation}{glm}(x, control = list(...), ...)
 
-\method{detect_separation}{multinom}(x, control = list(), ...)
+\method{detect_separation}{multinom}(x, control = list(...), ...)
 
-\method{detect_separation}{brmultinom}(x, control = list(), ...)
+\method{detect_separation}{brmultinom}(x, control = list(...), ...)
 
-\method{detect_separation}{PlackettLuce}(x, control = list(), ...)
+\method{detect_separation}{PlackettLuce}(x, control = list(...), ...)
 
-\method{detect_separation}{vglm}(x, control = list(), ...)
+\method{detect_separation}{vglm}(x, control = list(...), ...)
 
-\method{detect_separation}{mlogit}(x, control = list(), ...)
+\method{detect_separation}{mlogit}(x, control = list(...), ...)
 
 detectSeparation(x, ...)
 }
@@ -50,8 +50,8 @@ detectSeparation(x, ...)
 \code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, \code{"vglm"},
 \code{"mlogit"}, or \code{"PlackettLuce"}.}
 
-\item{...}{further arguments passed to methods. The methods here
-raise an error for arguments they do not recognize.}
+\item{...}{arguments used to form the default \code{control} argument, if
+it is not supplied. They are ignored otherwise.}
 
 \item{y}{a response vector of length \code{n}, or for binomial models a
 two-column matrix of success and failure counts.}

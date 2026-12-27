@@ -9,9 +9,9 @@
 \usage{
 classify_linear_combination(object, a, ...)
 
-\method{classify_linear_combination}{detect_infinite_estimates}(object, a, control = NULL, ...)
+\method{classify_linear_combination}{detect_infinite_estimates}(object, a, control = list(...), ...)
 
-\method{classify_linear_combination}{detect_separation}(object, a, control = NULL, ...)
+\method{classify_linear_combination}{detect_separation}(object, a, control = list(...), ...)
 
 \method{print}{linear_combination}(x, digits = max(5L, getOption("digits") - 3L), ...)
 }
@@ -26,11 +26,13 @@ recorded in \code{object$parameterization$names}. A named vector may
 specify weights for a subset of those parameters in any
 order. Omitted weights are zero.}
 
-\item{...}{currently not used.}
+\item{...}{arguments used to form the default \code{control} argument, if
+it is not supplied. They are ignored otherwise, and by the print
+method.}
 
-\item{control}{\code{NULL} to use the controls stored in \code{object}, or a
-named list overriding selected entries. See
-\code{\link[=detect_separation_control]{detect_separation_control()}}. \code{purpose}, \code{linear_program},
+\item{control}{a named list overriding selected controls among those
+stored in \code{object}. With \code{NULL} or an empty list, the stored controls
+are used. See \code{\link[=detect_separation_control]{detect_separation_control()}}. \code{purpose}, \code{linear_program},
 \code{separation_type}, and \code{classify} do not affect these
 calculations. Log-binomial calculations use ROI.}
 

@@ -229,7 +229,7 @@ for (seed in 1:4) {
 }
 expect_true(result$outcome)
 
-## Errors
+## Control settings, and errors
 three <- subset(simulate_choices(5, vary = FALSE, n = 60), alt != "walk")
 three$alt <- factor(three$alt)
 three$ch <- three$price == ave(three$price, three$id, FUN = min)
@@ -237,7 +237,7 @@ three <- three[ave(three$ch + 0, three$id, FUN = sum) == 1, ]
 several <- three
 several$ch[several$id == several$id[1]] <- TRUE
 for (detect in functions) {
-    expect_error(detect(fit, tolerance = 1), "unused arguments: tolerance")
+    expect_equal(detect(fit, tolerance = 1e-06)$control$tolerance, 1e-06)
     expect_error(detect(structure(fit, class = c("other", class(fit)))),
                  "'other' are not supported")
     expect_error(detect(setup(ch ~ price | 0, three, probit = TRUE, R = 5)),

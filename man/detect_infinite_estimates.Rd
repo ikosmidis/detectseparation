@@ -24,23 +24,23 @@ detect_infinite_estimates(x, ...)
   mustart = NULL,
   offset = NULL,
   family = gaussian(),
-  control = list(),
+  control = list(...),
   intercept = TRUE,
   singular.ok = TRUE,
   ...
 )
 
-\method{detect_infinite_estimates}{glm}(x, control = list(), ...)
+\method{detect_infinite_estimates}{glm}(x, control = list(...), ...)
 
-\method{detect_infinite_estimates}{multinom}(x, control = list(), ...)
+\method{detect_infinite_estimates}{multinom}(x, control = list(...), ...)
 
-\method{detect_infinite_estimates}{brmultinom}(x, control = list(), ...)
+\method{detect_infinite_estimates}{brmultinom}(x, control = list(...), ...)
 
-\method{detect_infinite_estimates}{PlackettLuce}(x, control = list(), ...)
+\method{detect_infinite_estimates}{PlackettLuce}(x, control = list(...), ...)
 
-\method{detect_infinite_estimates}{vglm}(x, control = list(), ...)
+\method{detect_infinite_estimates}{vglm}(x, control = list(...), ...)
 
-\method{detect_infinite_estimates}{mlogit}(x, control = list(), ...)
+\method{detect_infinite_estimates}{mlogit}(x, control = list(...), ...)
 
 detectInfiniteEstimates(x, ...)
 }
@@ -49,8 +49,8 @@ detectInfiniteEstimates(x, ...)
 \code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, \code{"vglm"},
 \code{"mlogit"}, or \code{"PlackettLuce"}.}
 
-\item{...}{further arguments passed to methods. The methods here
-raise an error for arguments they do not recognize.}
+\item{...}{arguments used to form the default \code{control} argument, if
+it is not supplied. They are ignored otherwise.}
 
 \item{y}{a response vector of length \code{n}, or for binomial models a
 two-column matrix of success and failure counts.}

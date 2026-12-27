@@ -15,12 +15,14 @@
 #'     recorded in `object$parameterization$names`. A named vector may
 #'     specify weights for a subset of those parameters in any
 #'     order. Omitted weights are zero.
-#' @param control `NULL` to use the controls stored in `object`, or a
-#'     named list overriding selected entries. See
-#'     [detect_separation_control()]. `purpose`, `linear_program`,
+#' @param control a named list overriding selected controls among those
+#'     stored in `object`. With `NULL` or an empty list, the stored controls
+#'     are used. See [detect_separation_control()]. `purpose`, `linear_program`,
 #'     `separation_type`, and `classify` do not affect these
 #'     calculations. Log-binomial calculations use ROI.
-#' @param ... currently not used.
+#' @param ... arguments used to form the default `control` argument, if
+#'     it is not supplied. They are ignored otherwise, and by the print
+#'     method.
 #'
 #' @details
 #'
@@ -181,7 +183,7 @@ classify_linear_combination <- function(object, a, ...) {
 
 #' @rdname classify_linear_combination
 #' @export
-classify_linear_combination.detect_infinite_estimates <- function(object, a, control = NULL, ...) {
+classify_linear_combination.detect_infinite_estimates <- function(object, a, control = list(...), ...) {
     p <- object$parameterization
     if (is.null(p) || is.null(object$family)) {
         stop("Parameterization or family information is required")

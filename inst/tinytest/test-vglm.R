@@ -214,10 +214,10 @@ expect_equal(coef(two), coef(binary))
 expect_stdout(print(two), "Family: multinomial \\| Link: continuation-ratio logit")
 expect_stdout(print(classify(two, c(NV = 1))), "multinomial \\| Link: continuation-ratio logit")
 
-## Errors
+## Control settings, and errors
 fit <- vglm(y ~ x, sratio(), overlap, weights = w)
 for (detect in functions) {
-    expect_error(detect(fit, tolerance = 1), "unused arguments: tolerance")
+    expect_equal(detect(fit, tolerance = 1e-06)$control$tolerance, 1e-06)
     expect_error(detect(vglm(y ~ x, VGAM::cumulative(parallel = TRUE), overlap, weights = w)),
                  "family 'cumulative' are not supported")
     expect_error(detect(vglm(w ~ x, VGAM::poissonff(), overlap)),

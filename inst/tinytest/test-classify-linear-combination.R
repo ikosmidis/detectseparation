@@ -158,6 +158,16 @@ for (control in list(1, list(1), list(tolerance = 1, tolerance = 2),
 expect_error(classify(fit, c(PI = 1), control = list(tolerance = -1)),
              "tolerance must be a finite nonnegative number")
 expect_error(classify(fit, c(PI = 1), control = list(unknown = TRUE)), "unused argument")
+## Control settings can be specified directly. The others are the stored ones
+for (method in c("detect_separation", "detect_infinite_estimates")) {
+    result <- update(fit, method = method, tolerance = 1e-05)
+    direct <- classify(result, c(PI = 1), implementation = "lpSolveAPI")
+    expect_equal(direct, classify(result, c(PI = 1), control = list(implementation = "lpSolveAPI")),
+                 info = method)
+    expect_identical(direct$control$tolerance, 1e-05, info = method)
+    expect_equal(classify(result, c(PI = 1), NULL), classify(result, c(PI = 1)), info = method)
+    expect_error(classify(result, c(PI = 1), unknown = 1), "unused argument", info = method)
+}
 
 ## Unsupported objects and pre-metadata fits receive clear errors.
 expect_error(classify(structure(list(), class = "glm"), 1), "no applicable method")

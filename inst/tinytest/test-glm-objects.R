@@ -92,7 +92,8 @@ for (detect in functions) {
 for (detect in functions) {
     expect_equal(detect(fits$not_converged)$control,
                  detectseparation::detect_separation_control())
-    expect_error(detect(fits$logit, tolerance = 1), "unused arguments: tolerance")
+    expect_equal(detect(fits$logit, tolerance = 1e-06)$control$tolerance, 1e-06)
+    expect_error(detect(fits$logit, unknown = 1), "unused argument")
     ## Other classes that inherit from "glm" are not supported
     for (class in c("gam", "negbin")) {
         object <- structure(fits$logit, class = c(class, "glm", "lm"))

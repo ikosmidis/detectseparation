@@ -10,16 +10,6 @@ check_ROI_solver <- function(solver) {
     }
 }
 
-## For detection methods that have `...` only for consistency with their
-## generics. Unknown arguments are errors, rather than being ignored.
-.stop_unused_arguments <- function(...) {
-    dots <- list(...)
-    if (length(dots) > 0L) {
-        stop("unused arguments: ", paste(names(dots), collapse = ", "),
-             call. = FALSE)
-    }
-}
-
 ## Other classes that inherit from the supported ones can have different
 ## likelihoods or parameters.
 .stop_unsupported_class <- function(object, supported) {

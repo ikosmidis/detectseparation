@@ -203,10 +203,10 @@ redundant <- grepl("I(2", names(coef(aliased_sep)), fixed = TRUE)
 expect_true(all(aliased_sep$classification[redundant] == "aliased"))
 expect_equal(coef(aliased_sep)[!redundant], expected)
 
-## Errors
+## Control settings, and errors
 for (detect in functions) {
-    expect_error(detect(food_mult, tolerance = 1), "unused arguments: tolerance")
-    expect_error(detect(food_br, tolerance = 1), "unused arguments: tolerance")
+    expect_equal(detect(food_mult, tolerance = 1e-06)$control$tolerance, 1e-06)
+    expect_equal(detect(food_br, tolerance = 1e-06)$control$tolerance, 1e-06)
     expect_error(detect(structure(food_mult, class = c("other", "multinom", "nnet"))),
                  "'other' are not supported")
     expect_error(detect(structure(food_br, class = c("other", class(food_br)))),

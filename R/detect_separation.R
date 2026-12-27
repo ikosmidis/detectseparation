@@ -47,8 +47,8 @@
 #' @param etastart currently not used.
 #' @param singular.ok logical. If `FALSE`, a singular model is an
 #'     error.
-#' @param ... further arguments passed to methods. The methods here
-#'     raise an error for arguments they do not recognize.
+#' @param ... arguments used to form the default `control` argument, if
+#'     it is not supplied. They are ignored otherwise.
 #'
 #' @details
 #'
@@ -735,10 +735,9 @@ detect_separation <- function(x, ...) {
 detect_separation.default <- function(x, y, weights = NULL,
                                       start = NULL, etastart = NULL,  mustart = NULL,
                                       offset = NULL, family = gaussian(),
-                                      control = list(), intercept = TRUE, singular.ok = TRUE,
+                                      control = list(...), intercept = TRUE, singular.ok = TRUE,
                                       ...) {
     .stop_no_method(x)
-    .stop_unused_arguments(...)
     poisson_family <- .supported_response_family(family) == "poisson"
     log_link <- !poisson_family && isTRUE(family$link == "log")
     if (poisson_family) {
@@ -793,8 +792,7 @@ detect_separation.default <- function(x, y, weights = NULL,
 
 #' @rdname detect_separation
 #' @export
-detect_separation.glm <- function(x, control = list(), ...) {
-    .stop_unused_arguments(...)
+detect_separation.glm <- function(x, control = list(...), ...) {
     inputs <- .glm_inputs(x)
     detect_separation.default(x = inputs$x, y = inputs$y, weights = inputs$weights,
                               offset = inputs$offset, family = inputs$family,
@@ -803,8 +801,7 @@ detect_separation.glm <- function(x, control = list(), ...) {
 
 #' @rdname detect_separation
 #' @export
-detect_separation.multinom <- function(x, control = list(), ...) {
-    .stop_unused_arguments(...)
+detect_separation.multinom <- function(x, control = list(...), ...) {
     inputs <- .multinomial_inputs(x)
     out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
                                      control = control)
@@ -818,8 +815,7 @@ detect_separation.brmultinom <- detect_separation.multinom
 
 #' @rdname detect_separation
 #' @export
-detect_separation.PlackettLuce <- function(x, control = list(), ...) {
-    .stop_unused_arguments(...)
+detect_separation.PlackettLuce <- function(x, control = list(...), ...) {
     inputs <- .plackett_luce_inputs(x)
     out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
                                      control = control)
@@ -829,8 +825,7 @@ detect_separation.PlackettLuce <- function(x, control = list(), ...) {
 
 #' @rdname detect_separation
 #' @export
-detect_separation.vglm <- function(x, control = list(), ...) {
-    .stop_unused_arguments(...)
+detect_separation.vglm <- function(x, control = list(...), ...) {
     inputs <- .vglm_inputs(x)
     out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
                                      control = control)
@@ -840,8 +835,7 @@ detect_separation.vglm <- function(x, control = list(), ...) {
 
 #' @rdname detect_separation
 #' @export
-detect_separation.mlogit <- function(x, control = list(), ...) {
-    .stop_unused_arguments(...)
+detect_separation.mlogit <- function(x, control = list(...), ...) {
     inputs <- .mlogit_inputs(x)
     out <- detect_separation.default(x = inputs$x, y = inputs$y, family = binomial(),
                                      control = control)

@@ -48,8 +48,8 @@
 #' @param etastart currently not used.
 #' @param singular.ok logical. If `FALSE`, a singular model is an
 #'     error.
-#' @param ... further arguments passed to methods. The methods here
-#'     raise an error for arguments they do not recognize.
+#' @param ... arguments used to form the default `control` argument, if
+#'     it is not supplied. They are ignored otherwise.
 #'
 #'
 #' @details
@@ -209,10 +209,9 @@ detect_infinite_estimates <- function(x, ...) {
 detect_infinite_estimates.default <- function(x, y, weights = NULL,
                                               start = NULL, etastart = NULL,  mustart = NULL,
                                               offset = NULL, family = gaussian(),
-                                              control = list(), intercept = TRUE, singular.ok = TRUE,
+                                              control = list(...), intercept = TRUE, singular.ok = TRUE,
                                               ...) {
     .stop_no_method(x)
-    .stop_unused_arguments(...)
     poisson_family <- .supported_response_family(family) == "poisson"
     if (poisson_family) {
         y <- .poisson_pseudo_response(y)
@@ -238,8 +237,7 @@ detect_infinite_estimates.default <- function(x, y, weights = NULL,
 
 #' @rdname detect_infinite_estimates
 #' @export
-detect_infinite_estimates.glm <- function(x, control = list(), ...) {
-    .stop_unused_arguments(...)
+detect_infinite_estimates.glm <- function(x, control = list(...), ...) {
     inputs <- .glm_inputs(x)
     detect_infinite_estimates.default(x = inputs$x, y = inputs$y, weights = inputs$weights,
                                       offset = inputs$offset, family = inputs$family,
@@ -248,8 +246,7 @@ detect_infinite_estimates.glm <- function(x, control = list(), ...) {
 
 #' @rdname detect_infinite_estimates
 #' @export
-detect_infinite_estimates.multinom <- function(x, control = list(), ...) {
-    .stop_unused_arguments(...)
+detect_infinite_estimates.multinom <- function(x, control = list(...), ...) {
     inputs <- .multinomial_inputs(x)
     out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
                                              control = control)
@@ -263,8 +260,7 @@ detect_infinite_estimates.brmultinom <- detect_infinite_estimates.multinom
 
 #' @rdname detect_infinite_estimates
 #' @export
-detect_infinite_estimates.PlackettLuce <- function(x, control = list(), ...) {
-    .stop_unused_arguments(...)
+detect_infinite_estimates.PlackettLuce <- function(x, control = list(...), ...) {
     inputs <- .plackett_luce_inputs(x)
     out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
                                              control = control)
@@ -274,8 +270,7 @@ detect_infinite_estimates.PlackettLuce <- function(x, control = list(), ...) {
 
 #' @rdname detect_infinite_estimates
 #' @export
-detect_infinite_estimates.vglm <- function(x, control = list(), ...) {
-    .stop_unused_arguments(...)
+detect_infinite_estimates.vglm <- function(x, control = list(...), ...) {
     inputs <- .vglm_inputs(x)
     out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
                                              control = control)
@@ -285,8 +280,7 @@ detect_infinite_estimates.vglm <- function(x, control = list(), ...) {
 
 #' @rdname detect_infinite_estimates
 #' @export
-detect_infinite_estimates.mlogit <- function(x, control = list(), ...) {
-    .stop_unused_arguments(...)
+detect_infinite_estimates.mlogit <- function(x, control = list(...), ...) {
     inputs <- .mlogit_inputs(x)
     out <- detect_infinite_estimates.default(x = inputs$x, y = inputs$y, family = binomial(),
                                              control = control)

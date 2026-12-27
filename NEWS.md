@@ -51,6 +51,9 @@
   `family` needs to be specified when the methods are called directly with
   a design matrix.
 
++ `classify_linear_combination()` now accepts control settings directly,
+  for example `classify_linear_combination(object, a, tolerance = 1e-06)`.
+
 + The print methods for the output of `detect_separation()` and
   `detect_infinite_estimates()` now show the family and link.
 

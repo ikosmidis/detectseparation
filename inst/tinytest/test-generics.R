@@ -30,13 +30,20 @@ for (name in names(functions)) {
     }
     expect_equal(coef(update(fit, method = name)), coef(fit), info = name)
 
-    ## Unknown arguments remain errors
-    expect_error(detect(X, y, family = binomial(), tolerance = 1), "unused arguments: tolerance",
+    ## Control settings can be specified directly, as for glm()
+    settings <- list(implementation = "lpSolveAPI", tolerance = 1e-06)
+    with_list <- detect(X, y, family = binomial(), control = settings)
+    expect_identical(with_list$control[names(settings)], settings, info = name)
+    expect_equal(detect(X, y, family = binomial(), implementation = "lpSolveAPI", tolerance = 1e-06),
+                 with_list, info = name)
+    expect_equal(glm(HG ~ NV + PI + EH, data = endometrial, family = binomial(), method = detect,
+                     implementation = "lpSolveAPI", tolerance = 1e-06)$control,
+                 with_list$control, info = name)
+    ## They are ignored if `control` is supplied
+    expect_equal(detect(X, y, family = binomial(), control = settings, tolerance = 1), with_list,
                  info = name)
-    expect_error(detect(X, y, NULL, NULL, NULL, NULL, NULL, binomial(), list(), TRUE, TRUE, 1),
-                 "unused arguments", info = name)
-    expect_error(detect(X, y, family = binomial(), singular.ok = FALSE, a = 1, b = 2),
-                 "unused arguments: a, b", info = name)
+    ## Unknown arguments are errors
+    expect_error(detect(X, y, family = binomial(), unknown = 1), "unused argument", info = name)
 
     ## Methods for other classes are dispatched on the first argument
     registerS3method(name, "some_model", function(x, ...) list("some_model", ...),
