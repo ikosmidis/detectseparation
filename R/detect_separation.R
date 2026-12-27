@@ -733,6 +733,7 @@ detect_separation.default <- function(x, y, weights = NULL,
                                       offset = NULL, family = gaussian(),
                                       control = list(), intercept = TRUE, singular.ok = TRUE,
                                       ...) {
+    .stop_no_method(x)
     .stop_unused_arguments(...)
     response_family <- .response_family(family)
     poisson_family <- isTRUE(response_family == "poisson")

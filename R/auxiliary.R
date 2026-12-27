@@ -30,6 +30,14 @@ check_ROI_solver <- function(solver) {
     }
 }
 
+## The default detection methods take a model matrix, so they are also
+## called for objects, such as fitted models, that have no method.
+.stop_no_method <- function(x) {
+    if (is.object(x) && !is.atomic(x) && length(dim(x)) != 2L) {
+        .stop_unsupported_class(x, character())
+    }
+}
+
 ## Inputs for the default detection methods from a glm object, as glm()
 ## passes them to its fitting method. The estimates are not used.
 .glm_inputs <- function(object) {

@@ -43,4 +43,19 @@ for (name in names(functions)) {
                      envir = asNamespace("detectseparation"))
     expect_equal(detect(structure(list(), class = "some_model"), 1), list("some_model", 1),
                  info = name)
+
+    ## Objects without a method, whatever the other arguments are
+    linear <- lm(HG ~ NV, data = endometrial)
+    expect_error(detect(linear), "objects of class 'lm' are not supported", info = name)
+    expect_error(detect(linear, list(tolerance = 1e-06)), "'lm' are not supported", info = name)
+    expect_error(detect(linear, tolerance = 1e-06), "'lm' are not supported", info = name)
+    expect_error(detect(structure(list(), class = c("one", "two"))),
+                 "'one', 'two' are not supported", info = name)
+    expect_error(detect(HG ~ NV, data = endometrial), "'formula' are not supported", info = name)
+
+    ## Other ways of giving the design matrix
+    expect_equal(detect(as.data.frame(X), y, family = binomial()), direct, info = name)
+    single <- detect(X[, "NV"], y, family = binomial())
+    expect_equal(detect(I(X[, "NV"]), y, family = binomial())$outcome, single$outcome, info = name)
+    expect_error(detect(X, family = binomial()), "\"y\" is missing", info = name)
 }
