@@ -72,12 +72,9 @@ With \code{NULL}, every observation has prior weight one.}
     included in the formula instead or as well, and if more than one is
     specified their sum is used.  See \code{\link[stats]{model.offset}}.}
 
-\item{family}{a description of the error distribution and link
-    function to be used in the model.  For \code{glm} this can be a
-    character string naming a family function, a family function or the
-    result of a call to a family function.  For \code{glm.fit} only the
-    third option is supported.  (See \code{\link[stats]{family}} for details of
-    family functions.)}
+\item{family}{a \code{\link[=binomial]{binomial()}}, \code{\link[=quasibinomial]{quasibinomial()}}, \code{\link[=poisson]{poisson()}}, or
+\code{\link[=quasipoisson]{quasipoisson()}} family object. Other families, including the
+default, are an error.}
 
 \item{control}{a list of parameters controlling separation
 detection. See \code{detect_separation_control()} for details.}
@@ -234,7 +231,8 @@ separation, and classifying coefficient estimates.
 The implementation issues a warning for binomial links with names
 other than \code{"logit"}, \code{"log"}, \code{"probit"}, \code{"cauchit"}, or
 \code{"cloglog"}. Custom links are assumed to satisfy the inverse-link
-conditions.
+conditions. The built-in links \code{"identity"}, \code{"sqrt"}, \code{"inverse"}, and
+\code{"1/mu^2"} do not satisfy them, and produce an error.
 
 Models for paired comparisons are binomial models, where the linear
 predictor is the difference in ability between the two players in each
@@ -275,8 +273,8 @@ continuous and strictly increasing, with limits zero and infinity
 as \eqn{t} tends to negative and positive infinity,
 respectively. The Poisson log link satisfies these conditions. For
 custom links, the methods assume that the inverse link satisfies
-these conditions. The built-in identity and square-root links
-produce an error.
+these conditions. The built-in links \code{"identity"}, \code{"sqrt"},
+\code{"inverse"}, and \code{"1/mu^2"} produce an error.
 
 Let \eqn{X_+} and \eqn{X_0} contain the model-matrix rows for
 positive and zero Poisson responses. The Poisson separation cone is

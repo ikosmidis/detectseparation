@@ -40,6 +40,9 @@
 #'     detection and estimate classification. See
 #'     [detect_separation_control()] for the numerical tolerance and
 #'     solver settings.
+#' @param family a [binomial()], [quasibinomial()], [poisson()], or
+#'     [quasipoisson()] family object. Other families, including the
+#'     default, are an error.
 #' @param start currently not used.
 #' @param mustart currently not used.
 #' @param etastart currently not used.
@@ -79,8 +82,9 @@
 #' internally by one success and one failure, and each zero response
 #' by one failure. The resulting binomial cone is used for global
 #' detection and coefficient classification, retaining the original
-#' Poisson family. The built-in identity and square-root links produce
-#' an error.
+#' Poisson family. The built-in links `"identity"`, `"sqrt"`,
+#' `"inverse"`, and `"1/mu^2"` produce an error for both binomial and
+#' Poisson models.
 #'
 #' The [quasibinomial()] and [quasipoisson()] families are handled as
 #' the corresponding binomial and Poisson models.
@@ -209,11 +213,9 @@ detect_infinite_estimates.default <- function(x, y, weights = NULL,
                                               ...) {
     .stop_no_method(x)
     .stop_unused_arguments(...)
-    response_family <- .response_family(family)
-    if (isTRUE(response_family == "poisson")) {
-        y <- .poisson_pseudo_response(y, family)
-    } else if (isTRUE(response_family != "binomial")) {
-        warning("`detect_infinite_estimates()` has been developed for use with binomial- or Poisson-response GLMs")
+    poisson_family <- .supported_response_family(family) == "poisson"
+    if (poisson_family) {
+        y <- .poisson_pseudo_response(y)
     }
     nobs <- NROW(y)
     if (is.null(weights)) {
@@ -226,8 +228,7 @@ detect_infinite_estimates.default <- function(x, y, weights = NULL,
                                       etastart = etastart,  mustart = mustart,
                                       offset = offset, family = family, control = control,
                                       intercept = intercept, singular.ok = singular.ok,
-                                      log_link = isTRUE(response_family == "binomial") &&
-                                          isTRUE(family$link == "log"))
+                                      log_link = !poisson_family && isTRUE(family$link == "log"))
     .warn_collinearity(out$parameterization, out$checks, out$control$tolerance)
     out$checks <- NULL
     out$converged <- !is.na(out$outcome)

@@ -71,12 +71,9 @@ With \code{NULL}, every observation has prior weight one.}
     included in the formula instead or as well, and if more than one is
     specified their sum is used.  See \code{\link[stats]{model.offset}}.}
 
-\item{family}{a description of the error distribution and link
-    function to be used in the model.  For \code{glm} this can be a
-    character string naming a family function, a family function or the
-    result of a call to a family function.  For \code{glm.fit} only the
-    third option is supported.  (See \code{\link[stats]{family}} for details of
-    family functions.)}
+\item{family}{a \code{\link[=binomial]{binomial()}}, \code{\link[=quasibinomial]{quasibinomial()}}, \code{\link[=poisson]{poisson()}}, or
+\code{\link[=quasipoisson]{quasipoisson()}} family object. Other families, including the
+default, are an error.}
 
 \item{control}{a list of parameters controlling separation
 detection and estimate classification. See
@@ -146,8 +143,9 @@ For Poisson-response models, each positive response is represented
 internally by one success and one failure, and each zero response
 by one failure. The resulting binomial cone is used for global
 detection and coefficient classification, retaining the original
-Poisson family. The built-in identity and square-root links produce
-an error.
+Poisson family. The built-in links \code{"identity"}, \code{"sqrt"},
+\code{"inverse"}, and \code{"1/mu^2"} produce an error for both binomial and
+Poisson models.
 
 The \code{\link[=quasibinomial]{quasibinomial()}} and \code{\link[=quasipoisson]{quasipoisson()}} families are handled as
 the corresponding binomial and Poisson models.

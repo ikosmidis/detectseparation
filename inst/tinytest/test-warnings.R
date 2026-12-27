@@ -22,11 +22,35 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
                                             family = binomial("log"), intercept = FALSE)))
 }
 
-expect_warning(endometrial_separation <- glm(HG ~ I(-NV) + PI + EH, data = endometrial,
-                                             family = binomial("identity"),
-                                             method = "detect_separation"), pattern = "reliable")
+## Links that may not satisfy the conditions
+other_link <- binomial()
+other_link$link <- "other"
+expect_warning(glm(HG ~ I(-NV) + PI + EH, data = endometrial, family = other_link,
+                   method = "detect_separation"), pattern = "reliable")
 
-
-expect_warning(endometrial_separation <- glm(HG ~ I(-NV) + PI + EH, data = endometrial,
-                                             family = gaussian(),
-                                             method = "detect_separation"), pattern = "for use with binomial- or Poisson-response")
+## Families and links that are not supported
+X <- model.matrix(~ NV + PI + EH, data = endometrial)
+unsupported <- list(gaussian(), Gamma("log"), quasi(link = "logit", variance = "mu(1-mu)"))
+for (link in c("identity", "sqrt", "inverse", "1/mu^2")) {
+    unsupported <- c(unsupported, list(binomial(link), quasibinomial(link),
+                                       poisson(link), quasipoisson(link)))
+}
+for (method in c("detect_separation", "detect_infinite_estimates")) {
+    detector <- get(method, asNamespace("detectseparation"))
+    for (family in unsupported) {
+        text <- paste0("family '", family$family, "' with link '", family$link, "' is not supported")
+        expect_error(glm(HG ~ NV + PI + EH, data = endometrial, family = family, method = method),
+                     text, fixed = TRUE, info = paste(method, text))
+        expect_error(detector(X, endometrial$HG, family = family),
+                     text, fixed = TRUE, info = paste(method, text))
+    }
+    ## The default family, and fitted objects
+    expect_error(detector(X, endometrial$HG), "family 'gaussian'", info = method)
+    expect_error(detector(glm(HG ~ NV + PI + EH, data = endometrial)), "family 'gaussian'",
+                 info = method)
+    ## The other links from make.link() that satisfy the conditions
+    for (link in c("logit", "probit", "cauchit", "cloglog")) {
+        expect_silent(detector(X, endometrial$HG, family = binomial(link)))
+    }
+    expect_silent(detector(X, endometrial$HG, family = poisson("log")))
+}

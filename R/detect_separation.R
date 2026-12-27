@@ -39,6 +39,9 @@
 #'     With `NULL`, every observation has prior weight one.
 #' @param control a list of parameters controlling separation
 #'     detection. See `detect_separation_control()` for details.
+#' @param family a [binomial()], [quasibinomial()], [poisson()], or
+#'     [quasipoisson()] family object. Other families, including the
+#'     default, are an error.
 #' @param start currently not used.
 #' @param mustart currently not used.
 #' @param etastart currently not used.
@@ -114,7 +117,8 @@
 #' The implementation issues a warning for binomial links with names
 #' other than `"logit"`, `"log"`, `"probit"`, `"cauchit"`, or
 #' `"cloglog"`. Custom links are assumed to satisfy the inverse-link
-#' conditions.
+#' conditions. The built-in links `"identity"`, `"sqrt"`, `"inverse"`, and
+#' `"1/mu^2"` do not satisfy them, and produce an error.
 #'
 #' Models for paired comparisons are binomial models, where the linear
 #' predictor is the difference in ability between the two players in each
@@ -153,8 +157,8 @@
 #' as \eqn{t} tends to negative and positive infinity,
 #' respectively. The Poisson log link satisfies these conditions. For
 #' custom links, the methods assume that the inverse link satisfies
-#' these conditions. The built-in identity and square-root links
-#' produce an error.
+#' these conditions. The built-in links `"identity"`, `"sqrt"`,
+#' `"inverse"`, and `"1/mu^2"` produce an error.
 #'
 #' Let \eqn{X_+} and \eqn{X_0} contain the model-matrix rows for
 #' positive and zero Poisson responses. The Poisson separation cone is
@@ -735,10 +739,12 @@ detect_separation.default <- function(x, y, weights = NULL,
                                       ...) {
     .stop_no_method(x)
     .stop_unused_arguments(...)
-    response_family <- .response_family(family)
-    poisson_family <- isTRUE(response_family == "poisson")
-    log_link <- isTRUE(response_family == "binomial") && isTRUE(family$link == "log")
-    if (isTRUE(response_family == "binomial")) {
+    poisson_family <- .supported_response_family(family) == "poisson"
+    log_link <- !poisson_family && isTRUE(family$link == "log")
+    if (poisson_family) {
+        y <- .poisson_pseudo_response(y)
+    }
+    else {
         reliable_links <- c("logit", "log", "probit", "cauchit", "cloglog")
         if (!isTRUE(family$link %in% reliable_links)) {
             warning("`detect_separation()` results may be unreliable for binomial-response GLMs",
@@ -747,12 +753,6 @@ detect_separation.default <- function(x, y, weights = NULL,
         if (log_link) {
             message("Data separation in log-binomial models does not necessarily result in infinite estimates")
         }
-    }
-    else if (poisson_family) {
-        y <- .poisson_pseudo_response(y, family)
-    }
-    else {
-        warning("`detect_separation()` has been developed for use with binomial- or Poisson-response GLMs")
     }
     out <- .detect_infinite_estimates(x = x, y = y, weights = weights, start = start,
                                       etastart = etastart,  mustart = mustart,

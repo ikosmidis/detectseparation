@@ -69,10 +69,10 @@ expect_quasi(HG ~ NV + PI + EH, endometrial, binomial(), quasibinomial(), c(NV =
 ## Poisson links with a restricted range are still errors
 for (method in methods) {
     expect_error(glm(y ~ group, data = counts, family = quasipoisson("sqrt"), method = method),
-                 "continuous, strictly increasing inverse link")
+                 "family 'quasipoisson' with link 'sqrt' is not supported")
 }
 
 ## quasi() does not identify a response model
-expect_warning(glm(y ~ group, data = data.frame(y = c(0, 1, 0, 1), group = c(0, 0, 1, 1)),
-                   family = quasi(), method = "detect_separation"),
-               "for use with binomial- or Poisson-response")
+expect_error(glm(y ~ group, data = data.frame(y = c(0, 1, 0, 1), group = c(0, 0, 1, 1)),
+                 family = quasi(), method = "detect_separation"),
+             "family 'quasi' with link 'identity' is not supported")

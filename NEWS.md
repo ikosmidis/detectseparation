@@ -1,4 +1,4 @@
-# detectseparation (development version)
+# detectseparation v0.6
 
 ## New functionality
 
@@ -41,7 +41,15 @@
   `detect_infinite_estimates()` are now called `lp_x` and `lp_y`. As a
   result, `model.matrix()` returns the model matrix in the original
   order of the observations for results from the `method` argument of
-  `glm()`. 
+  `glm()`.
+
++ `detect_separation()` and `detect_infinite_estimates()` now give an
+  error for families other than `binomial()`, `quasibinomial()`,
+  `poisson()`, and `quasipoisson()`, for the links `"inverse"` and
+  `"1/mu^2"`, and, in binomial models, for the links `"identity"` and
+  `"sqrt"`. The results in those cases could be wrong. As a result,
+  `family` needs to be specified when the methods are called directly with
+  a design matrix.
 
 + The print methods for the output of `detect_separation()` and
   `detect_infinite_estimates()` now show the family and link.

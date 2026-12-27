@@ -74,6 +74,20 @@ check_ROI_solver <- function(solver) {
     }
 }
 
+## The response model, if the detection methods apply to it. Other response
+## models have different cones. The links that are rejected are the ones
+## from make.link() whose inverse is not a strictly increasing map from the
+## whole real line to valid means.
+.supported_response_family <- function(family) {
+    response_family <- .response_family(family)
+    if (!isTRUE(response_family %in% c("binomial", "poisson")) ||
+        isTRUE(family$link %in% c("identity", "sqrt", "inverse", "1/mu^2"))) {
+        stop("family ", sQuote(family$family, FALSE), " with link ",
+             sQuote(family$link, FALSE), " is not supported", call. = FALSE)
+    }
+    response_family
+}
+
 ## Line with the family and link for the print methods. Objects from
 ## earlier versions may not have a family.
 .print_family <- function(family) {
@@ -83,10 +97,7 @@ check_ROI_solver <- function(solver) {
 }
 
 ## Preserve the original Poisson family while preparing binomial cone inputs.
-.poisson_pseudo_response <- function(y, family) {
-    if (isTRUE(family$link %in% c("identity", "sqrt"))) {
-        stop("Poisson detection requires a continuous, strictly increasing inverse link from the real line onto (0, Inf)")
-    }
+.poisson_pseudo_response <- function(y) {
     if (!is.numeric(y) || is.complex(y) || NCOL(y) != 1L || length(y) != NROW(y) ||
         any(!is.finite(y)) || any(y < 0)) {
         stop("Poisson responses must be finite nonnegative numeric values, with one response per observation")

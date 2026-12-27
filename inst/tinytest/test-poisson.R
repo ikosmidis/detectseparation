@@ -136,7 +136,7 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
         expect_error(detector(X, y, family = poisson()), "finite nonnegative numeric values")
     }
     for (link in c("identity", "sqrt")) {
-        expect_error(detector(X, counts$y, family = poisson(link)), "strictly increasing inverse link")
+        expect_error(detector(X, counts$y, family = poisson(link)), "is not supported")
     }
     direct <- detector(X, counts$y, family = poisson())
     expect_equal(class(direct), method)
