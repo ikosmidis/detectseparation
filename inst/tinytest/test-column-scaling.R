@@ -1,13 +1,17 @@
 ## Decisions must not depend on the units of the covariates: the LPs are
 ## solved after dividing each column by its largest absolute entry.
 ## The internal functions have no default tolerance, which comes from the
-## control settings. This is the tolerance for the tests in this file.
-with_tolerance <- function(f, default) function(..., tolerance = default) f(..., tolerance = tolerance)
-engine_roi <- with_tolerance(detectseparation:::linear_combination_ranges_ROI, 1e-04)
-engine_api <- with_tolerance(detectseparation:::linear_combination_ranges_lpSolveAPI, 1e-04)
-coefficient_ranges <- with_tolerance(detectseparation:::.coefficient_ranges, 1e-04)
+## control settings, as do the implementation and the solver for the ranges.
+## This is the tolerance for the tests in this file.
+lp_ranges <- function(A, a, ...) {
+    control <- detectseparation::detect_separation_control(tolerance = 1e-04, ...)
+    detectseparation:::.lp_ranges(A, a = a, control = control)
+}
+engine_roi <- function(A, a) lp_ranges(A, a, implementation = "ROI")
+engine_api <- function(A, a) lp_ranges(A, a, implementation = "lpSolveAPI")
+coefficient_ranges <- function(A, ...) lp_ranges(A, NULL, ...)
 column_scales <- detectseparation:::.column_scales
-classify <- with_tolerance(detectseparation:::.classify_lp_ranges, 1e-04)
+classify <- function(lp) detectseparation:::.classify_lp_ranges(lp, tolerance = 1e-04)
 
 ## Zero columns and empty matrices get unit scales.
 expect_equal(column_scales(cbind(a = c(-4, 2), b = 0, c = c(0.5, 0.1))), c(4, 1, 0.5))

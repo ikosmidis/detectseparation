@@ -295,10 +295,8 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
                                        log_link, coefficient_lps = TRUE) {
     control <- do.call("detect_separation_control", control)
     if (log_link) {
+        # The linear programs for the log link are always solved through ROI
         control$implementation <- "ROI"
-        lp <- dielb_ROI
-    } else {
-        lp <- getNamespace("detectseparation")[[paste("separator", control$implementation, sep = "_")]]
     }
     # ensure x is a matrix
     x <- as.matrix(x)
@@ -404,21 +402,24 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     # Decision values and constraint violations, for checking whether the
     # results depend on the tolerance
     checks <- list(values = numeric(), violations = numeric())
-    # Run linear program
+    # Run the linear program for the global decision
     if (rank == 0) {
         # No nonzero fitted direction remains after removing aliased columns.
-        out <- list(outcome = FALSE, beta = numeric(0), status = 0L)
+        out <- list(outcome = FALSE, status = 0L)
+    } else if (log_link) {
+        out <- dielb_ROI(x_scaled, y, solver = control$solver, tolerance = control$tolerance,
+                         solver_control = control$solver_control)
+    } else if (control$implementation == "ROI") {
+        out <- separator_ROI(x_scaled, y, solver = control$solver,
+                             solver_control = control$solver_control)
     } else {
-        out <- lp(x = x_scaled, y = y,
-                  linear_program = control$linear_program,
-                  purpose = control$purpose,
-                  tolerance = control$tolerance,
-                  solver = control$solver,
-                  solver_control = control$solver_control)
+        out <- separator_lpSolveAPI(x_scaled, y, linear_program = control$linear_program,
+                                    purpose = control$purpose)
     }
-    if (!log_link && !is.null(out$beta) && rank > 0L && !is.na(out$outcome)) {
-        # Use the strict-margin objective for the global decision, and reject
-        # an infeasible returned direction rather than interpreting its signs.
+    if (!is.null(out$beta)) {
+        # The linear program returned a direction, and left the decision for
+        # here. Use the strict-margin objective for the global decision, and
+        # reject an infeasible direction rather than interpreting its signs.
         A_scaled <- binomial_cone_constraints(x_scaled, y)
         d <- out$beta
         if (length(d) != rank || any(!is.finite(d))) {
@@ -441,10 +442,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         classification[estimable] <- "finite"
     } else {
         A <- binomial_cone_constraints(x, y, log_link = log_link)
-        coefficient_lp <- .coefficient_ranges(A,
-                                              implementation = control$implementation,
-                                              solver = control$solver, tolerance = control$tolerance,
-                                              solver_control = control$solver_control)
+        coefficient_lp <- .lp_ranges(A, a = NULL, control = control)
         checks$values <- c(checks$values, coefficient_lp$normalized_ranges)
         checks$violations <- c(checks$violations, coefficient_lp$violations)
         classified <- .classify_lp_ranges(coefficient_lp, tolerance = control$tolerance)

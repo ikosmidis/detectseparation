@@ -1,12 +1,17 @@
 ## The internal functions have no default tolerance, which comes from the
-## control settings. These are the tolerances for the tests in this file.
+## control settings, as do the implementation and the solver for the ranges.
+## These are the tolerances for the tests in this file.
 with_tolerance <- function(f, default) function(..., tolerance = default) f(..., tolerance = tolerance)
-roi <- with_tolerance(detectseparation:::linear_combination_ranges_ROI, 1e-04)
-separator <- with_tolerance(detectseparation:::separator_ROI, 1e-03)
+lp_ranges <- function(A, a, ...) {
+    control <- detectseparation::detect_separation_control(tolerance = 1e-04, ...)
+    detectseparation:::.lp_ranges(A, a = a, control = control)
+}
+roi <- function(A, a, ...) lp_ranges(A, a, implementation = "ROI", ...)
+api <- function(A, a, ...) lp_ranges(A, a, implementation = "lpSolveAPI", ...)
+coefficient_ranges <- function(A, ...) lp_ranges(A, NULL, ...)
+separator <- detectseparation:::separator_ROI
 separation_type <- with_tolerance(detectseparation:::separation_type_ROI, 1e-03)
-api <- with_tolerance(detectseparation:::linear_combination_ranges_lpSolveAPI, 1e-04)
 engine <- detectseparation:::.linear_combination_ranges
-coefficient_ranges <- with_tolerance(detectseparation:::.coefficient_ranges, 1e-04)
 classify <- with_tolerance(detectseparation:::.classify_lp_ranges, 1e-04)
 
 capture_warnings <- function(code) {
@@ -309,16 +314,16 @@ for (i in 1:10) {
         }
         expect_true(all(direct$status == 0) && all(through_roi$status == 0))
     }
-    ## The check for separation. All margins are nonnegative if y is one
+    ## The direction for the check for separation, from which the decision is
+    ## made elsewhere. All margins are nonnegative if y is one
     for (y in list(rep(1, 20), rbinom(20, 1, 0.5))) {
         direct <- separator(A, y)
         through_roi <- separator(A, y, solver_control = list(verbose = 0))
-        for (component in c("outcome", "status")) {
-            expect_equal(direct[[component]], through_roi[[component]], info = component)
-        }
+        expect_equal(direct$status, through_roi$status)
+        expect_true(is.na(direct$outcome) && is.na(through_roi$outcome))
         expect_equal(sum((2 * y - 1) * A %*% direct$beta), sum((2 * y - 1) * A %*% through_roi$beta))
         expect_identical(names(direct$beta), colnames(A))
-        if (all(y == 1)) expect_true(direct$outcome)
+        if (all(y == 1)) expect_true(sum(A %*% direct$beta) > 1e-03)
     }
     ## The type of separation, with columns scaled by their largest absolute entry
     X <- sweep(A, 2, apply(abs(A), 2, max), "/")

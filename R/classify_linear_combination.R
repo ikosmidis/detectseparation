@@ -252,14 +252,7 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
         }
     }
     A <- binomial_cone_constraints(object$lp_x, object$lp_y, log_link = log_link)
-    if (control$implementation == "ROI") {
-        out$lp <- linear_combination_ranges_ROI(A, a[p$retained], solver = control$solver,
-                                                tolerance = control$tolerance,
-                                                solver_control = control$solver_control)
-    } else {
-        out$lp <- linear_combination_ranges_lpSolveAPI(A, a[p$retained], tolerance = control$tolerance,
-                                                       solver_control = control$solver_control)
-    }
+    out$lp <- .lp_ranges(A, a = a[p$retained], control = control)
     classified <- .classify_lp_ranges(out$lp, tolerance = control$tolerance)
     out$coefficients <- unname(classified$flags)
     out$classification <- unname(classified$classification)

@@ -155,13 +155,13 @@ with_mock_lp <- function(name, value, code, package = "detectseparation") {
 
 ## No coefficient-wise LP solves after overlap, or in the lpSolveAPI test-only mode.
 unexpected <- function(...) stop("unexpected coefficient-wise LP")
-with_mock_lp(".coefficient_ranges", unexpected, {
+with_mock_lp(".lp_ranges", unexpected, {
     fit_shortcut <- glm(y ~ x, data = overlap, family = binomial(),
                         method = "detect_infinite_estimates")
     expect_false(fit_shortcut$outcome)
     expect_equal(unname(coef(fit_shortcut)), c(0, 0))
 })
-with_mock_lp(".coefficient_ranges", unexpected, {
+with_mock_lp(".lp_ranges", unexpected, {
     for (linear_program in c("primal", "dual")) {
         fit_test <- glm(y ~ x, data = two, family = binomial(),
                        method = "detect_infinite_estimates", implementation = "lpSolveAPI",
@@ -178,7 +178,7 @@ for (method in c("detect_infinite_estimates", "detect_separation")) {
     for (control in controls) {
         fit_default <- glm(y ~ x, data = two, family = binomial(), method = method,
                            control = control)
-        with_mock_lp(".coefficient_ranges", unexpected, {
+        with_mock_lp(".lp_ranges", unexpected, {
             detection <- update(fit_default, control = c(control, list(classify = FALSE)))
         })
         expect_true(detection$outcome)
@@ -205,7 +205,7 @@ with_mock_lp("dielb_ROI", function(...) stop("unexpected log-binomial finiteness
     expect_false(geometric$complete)
     expect_null(coef(geometric))
 })
-with_mock_lp(".coefficient_ranges", unexpected, {
+with_mock_lp(".lp_ranges", unexpected, {
     expect_false(update(m_inf_log, classify = FALSE)$outcome)
     likelihood <- update(log_inf, classify = FALSE)
     expect_true(likelihood$outcome)
@@ -215,8 +215,15 @@ with_mock_lp(".coefficient_ranges", unexpected, {
 })
 
 ## Log-binomial classification uses ROI even when lpSolveAPI is selected.
-with_mock_lp("linear_combination_ranges_lpSolveAPI", unexpected, {
+roi_solver <- detectseparation:::.ROI_solver
+roi <- new.env(parent = emptyenv())
+roi$calls <- 0L
+with_mock_lp(".ROI_solver", function(...) {
+    roi$calls <- roi$calls + 1L
+    roi_solver(...)
+}, {
     log_api <- update(log_inf, implementation = "lpSolveAPI")
+    expect_equal(roi$calls, 1L)
     expect_equal(coef(log_api), coef(log_inf))
     expect_equal(log_api$coordinate_lp, log_inf$coordinate_lp)
 })
@@ -231,7 +238,7 @@ partial_lp <- function(A, ...) {
         list(status = 0L, solution = d, objective = sum(objective * d))
     }, tolerance = 1e-04)
 }
-with_mock_lp("linear_combination_ranges_ROI", partial_lp, {
+with_mock_lp(".lp_ranges", partial_lp, {
     for (method in c("detect_infinite_estimates", "detect_separation")) {
         expect_warning(partial_fit <- glm(y ~ x, data = two, family = binomial(),
                                          method = method),
@@ -246,7 +253,7 @@ with_mock_lp("linear_combination_ranges_ROI", partial_lp, {
 ## A failed global LP can be resolved by coefficient-wise LP evidence, not by its status.
 failed_global <- function(...) list(outcome = NA, beta = NULL, status = 1L)
 with_mock_lp("separator_ROI", failed_global, {
-    with_mock_lp(".coefficient_ranges", unexpected, {
+    with_mock_lp(".lp_ranges", unexpected, {
         for (method in c("detect_infinite_estimates", "detect_separation")) {
             detection <- glm(y ~ x, data = two, family = binomial(), method = method,
                              classify = FALSE)
@@ -281,7 +288,7 @@ with_mock_lp("separator_ROI", failed_global, {
     expect_equal(coef(recovered_tiny), c(x = Inf))
     ## One usable nonzero bound can establish separation even when neither
     ## coefficient has two usable bounds for a coefficient classification.
-    with_mock_lp("linear_combination_ranges_ROI", upper_bounds_only, {
+    with_mock_lp(".lp_ranges", upper_bounds_only, {
         expect_warning(partial_recovery <- glm(y ~ x, data = two, family = binomial(),
                                               method = "detect_infinite_estimates"),
                        pattern = "minimum: solver status 2")
@@ -295,7 +302,7 @@ failed_coefficient_lps <- function(A, ...) {
         make_solver = function(A) function(...) list(status = 2L), tolerance = 1e-04)
 }
 with_mock_lp("separator_ROI", failed_global, {
-    with_mock_lp("linear_combination_ranges_ROI", failed_coefficient_lps, {
+    with_mock_lp(".lp_ranges", failed_coefficient_lps, {
         expect_warning(failed_fit <- glm(y ~ x, data = two, family = binomial(),
                                         method = "detect_infinite_estimates"),
                        pattern = "affected coefficient classifications are unresolved")
@@ -310,7 +317,7 @@ unusable_coefficient_lps <- function(A, ...) {
         list(status = 0L, solution = rep(NA_real_, ncol(A)), objective = NA_real_)
     }, tolerance = 1e-04)
 }
-with_mock_lp("linear_combination_ranges_ROI", unusable_coefficient_lps, {
+with_mock_lp(".lp_ranges", unusable_coefficient_lps, {
     expect_warning(unusable_fit <- glm(y ~ x, data = two, family = binomial(),
                                       method = "detect_infinite_estimates"),
                    pattern = "solution failed numerical checks")

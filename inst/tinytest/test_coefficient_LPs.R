@@ -1,8 +1,11 @@
 cone <- detectseparation:::binomial_cone_constraints
-## The internal functions have no default tolerance, which comes from the
-## control settings. This is the tolerance for the tests in this file.
-with_tolerance <- function(f, default) function(..., tolerance = default) f(..., tolerance = tolerance)
-coefficient_ranges <- with_tolerance(detectseparation:::.coefficient_ranges, 1e-04)
+## The ranges are computed with the implementation, the solver and the
+## tolerance in the control settings. This is the tolerance for the tests in
+## this file.
+coefficient_ranges <- function(A, ...) {
+    control <- detectseparation::detect_separation_control(tolerance = 1e-04, ...)
+    detectseparation:::.lp_ranges(A, a = NULL, control = control)
+}
 
 expected_ranges <- function(lower, upper, coefficient_names) {
     matrix(c(lower, upper), ncol = 2L,

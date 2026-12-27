@@ -157,7 +157,7 @@ with_mock_lp("dielb_ROI", unexpected, {
 })
 
 ## Contrast overrides retain the requested backend for the Poisson log link.
-with_mock_lp("linear_combination_ranges_ROI", unexpected, {
+with_mock_lp(".ROI_solver", unexpected, {
     fit <- glm(y ~ group, data = counts, family = poisson(),
                method = "detect_separation", implementation = "lpSolveAPI")
     expect_equal(classify(fit, c(group = 1))$coefficients, -Inf)

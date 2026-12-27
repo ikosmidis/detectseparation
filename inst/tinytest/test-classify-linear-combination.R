@@ -200,7 +200,7 @@ with_mock_lp <- function(name, value, code, package = "detectseparation") {
 unexpected <- function(...) stop("unexpected solver call")
 
 ## Nonestimable combinations stop before the range calculation.
-with_mock_lp("linear_combination_ranges_ROI", unexpected, {
+with_mock_lp(".lp_ranges", unexpected, {
     out <- classify(redundant, c(x = 1))
     expect_equal(out$classification, "aliased")
     expect_null(out$lp)
@@ -221,31 +221,39 @@ with_mock_lp("separator_ROI", unexpected, {
 
 ## Explicit overrides select a new backend; log-binomial classification
 ## still uses ROI when the inherited or supplied implementation is lpSolveAPI.
-with_mock_lp("linear_combination_ranges_ROI", unexpected, {
+with_mock_lp(".ROI_solver", unexpected, {
     expect_equal(classify(fit, c("(Intercept)" = 1),
                           control = list(implementation = "lpSolveAPI"))$coefficients, Inf)
 })
-with_mock_lp("linear_combination_ranges_lpSolveAPI", unexpected, {
+roi_solver <- detectseparation:::.ROI_solver
+roi <- new.env(parent = emptyenv())
+roi$calls <- 0L
+with_mock_lp(".ROI_solver", function(...) {
+    roi$calls <- roi$calls + 1L
+    roi_solver(...)
+}, {
     expect_equal(classify(test_only, c("(Intercept)" = 1),
                           control = list(implementation = "ROI"))$coefficients, Inf)
+    expect_equal(roi$calls, 1L)
     expect_equal(classify(log_fit, c(x = 1),
                           control = list(implementation = "lpSolveAPI"))$coefficients, -Inf)
+    expect_equal(roi$calls, 2L)
 })
 
 ## Partial controls retain inherited solver options, and the classifier uses
 ## the overridden tolerance. These bounds isolate that interface behavior.
 captured <- new.env(parent = emptyenv())
-small_bounds <- function(A, a, solver, tolerance, solver_control) {
-    captured$solver <- solver
-    captured$tolerance <- tolerance
-    captured$solver_control <- solver_control
+small_bounds <- function(A, a, control) {
+    captured$solver <- control$solver
+    captured$tolerance <- control$tolerance
+    captured$solver_control <- control$solver_control
     bounds <- matrix(c(0, 5e-8), 1L, 2L, dimnames = list(NULL, c("lower", "upper")))
     list(ranges = bounds, status = matrix(0L, 1L, 2L), scale = 1,
          normalized_ranges = bounds)
 }
 controlled <- fit
 controlled$control$solver_control <- list(inherited = 1, replaced = 2)
-with_mock_lp("linear_combination_ranges_ROI", small_bounds, {
+with_mock_lp(".lp_ranges", small_bounds, {
     expect_equal(classify(controlled, c(PI = 1))$classification, "finite")
     expect_equal(classify(controlled, c(PI = 1),
                           control = list(tolerance = 1e-8,
@@ -259,15 +267,15 @@ with_mock_lp("linear_combination_ranges_ROI", small_bounds, {
 ## the successful bound and its backend status remain available for inspection.
 two <- glm(y ~ x, data = data.frame(y = c(0, 1), x = c(-1, 1)),
            family = binomial(), method = "detect_separation")
-partial_lp <- function(A, a, tolerance, ...) {
-    detectseparation:::.linear_combination_ranges(A, a, tolerance = tolerance,
+partial_lp <- function(A, a, control) {
+    detectseparation:::.linear_combination_ranges(A, a, tolerance = control$tolerance,
         make_solver = function(A) function(objective, maximum) {
             if (!maximum) return(list(status = 2L))
             d <- c(0, 1)
             list(status = 0L, solution = d, objective = sum(objective * d))
         })
 }
-with_mock_lp("linear_combination_ranges_ROI", partial_lp, {
+with_mock_lp(".lp_ranges", partial_lp, {
     expect_warning(out <- classify(two, c(x = 1)), "minimum: solver status 2")
     expect_true(is.na(out$coefficients))
     expect_equal(out$classification, "unresolved")

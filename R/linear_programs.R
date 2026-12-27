@@ -36,11 +36,14 @@
 #  A copy of the GNU General Public License is available at
 #  http://www.r-project.org/Licenses/
 
+## Linear programs for the global decision. The ones that only test return
+## the decision as `outcome`. The ones that find a direction return it as
+## `beta`, with `outcome = NA`, and .detect_infinite_estimates() makes the
+## decision from the direction. `outcome` is also NA if the solver fails.
+
 separator_ROI <- function(x, y,
                           solver = "lpsolve",
-                          tolerance,
-                          solver_control = list(),
-                          ...) {
+                          solver_control = list()) {
     ## The model here is based on Konis (2007), chapter 4. In particular
     ## sections 4.2, 4.4.3 and 4.4.4
     ##
@@ -56,15 +59,14 @@ separator_ROI <- function(x, y,
     }
     beta <- result$solution
     names(beta) <- colnames(x)
-    list(outcome = any(abs(beta) > tolerance), beta = beta, status = result$status)
+    list(outcome = NA, beta = beta, status = result$status)
 }
 
 ## detect infinite estimates log binomial (dielb)
 dielb_ROI <- function(x, y,
                       solver = "lpsolve",
                       tolerance,
-                      solver_control = list(),
-                      ...) {
+                      solver_control = list()) {
     ## Use linear program from
     ##
     ## Schwendinger, F., Grün, B. & Hornik, K. A comparison of
@@ -84,7 +86,6 @@ dielb_ROI <- function(x, y,
 
     result <- ROI::ROI_solve(op, solver, control = solver_control)
     sol <- ROI::solution(result)
-    names(sol) <- colnames(x)
     status <- ROI::solution(result, "status_code")
     ## A nonoptimal status need not mean unboundedness. Other statuses leave
     ## the global decision unresolved; coefficient-wise LPs can still supply
@@ -97,18 +98,14 @@ dielb_ROI <- function(x, y,
         (length(sol) != ncol(x) || any(!is.finite(sol)) || any(abs(sol) > tolerance))) {
         has_infinite_estimates <- NA
     }
-    list(outcome = has_infinite_estimates,
-         beta = sol,
-         status = status)
+    list(outcome = has_infinite_estimates, status = status)
 }
 
 ##  Port of the separator function from the safeBinaryRegression
 ##  (version 0.1-3) R package (see safeBinaryRegression/R/separator.R)
 separator_lpSolveAPI <- function(x, y,
                                  linear_program,
-                                 purpose,
-                                 tolerance,
-                                 ...) {
+                                 purpose) {
     n <- dim(x)[1L]
     p <- dim(x)[2L]
     p_seq <- seq.int(p)
@@ -153,17 +150,9 @@ separator_lpSolveAPI <- function(x, y,
         control <- lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "max",
                               simplextype = c("primal", "primal"))
         status <- lpSolveAPI::solve.lpExtPtr(lp)
-        beta <- if (status == 0) lpSolveAPI::get.variables(lp) else NULL
-        if (status != 0) {
-            ans$outcome <- NA
-        }
-        else if (any(abs(beta) > tolerance)) {
-            ans$outcome <- TRUE
-        }
-        else {
-            ans$outcome <- FALSE
-        }
-        ans$beta <- beta
+        ## The decision is made from the direction
+        ans$outcome <- NA
+        ans$beta <- if (status == 0) lpSolveAPI::get.variables(lp) else NULL
     }
     if (linear_program == "dual" && purpose == "test") {
         lp <- lpSolveAPI::make.lp(p, n)
@@ -213,17 +202,9 @@ separator_lpSolveAPI <- function(x, y,
         basis[b >= 0.0] <- basis[b >= 0.0] + p
         status <- lpSolveAPI::set.basis(lp, -(n + p + basis))
         status <- lpSolveAPI::solve.lpExtPtr(lp)
-        beta <- if (status == 0) lpSolveAPI::get.dual.solution(lp)[2:(p+1)] else NULL
-        if (status != 0) {
-            ans$outcome <- NA
-        }
-        else if (any(abs(beta) > tolerance)) {
-            ans$outcome <- TRUE
-        }
-        else {
-            ans$outcome <- FALSE
-        }
-        ans$beta <- beta
+        ## The decision is made from the direction
+        ans$outcome <- NA
+        ans$beta <- if (status == 0) lpSolveAPI::get.dual.solution(lp)[2:(p+1)] else NULL
     }
     ans$status <- status
     ans
@@ -423,32 +404,17 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     }
 }
 
-linear_combination_ranges_ROI <- function(A, a, solver = "lpsolve", tolerance,
-                                         solver_control = list()) {
-    .linear_combination_ranges(A, a = a, tolerance = tolerance,
-                               make_solver = function(A) .ROI_solver(A, solver, solver_control))
-}
-
-linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance,
-                                                solver_control = list()) {
-    .linear_combination_ranges(A, a = a, tolerance = tolerance,
-                               make_solver = function(A) .lpSolve_solver(A, solver_control))
-}
-
-.coefficient_ranges <- function(A, implementation = c("ROI", "lpSolveAPI"),
-                                solver = "lpsolve", tolerance,
-                                solver_control = list()) {
-    implementation <- match.arg(implementation)
-    if (implementation == "ROI") {
-        out <- linear_combination_ranges_ROI(A, a = NULL, solver = solver,
-                                             tolerance = tolerance,
-                                             solver_control = solver_control)
+## Ranges for the coefficients (`a = NULL`) or for a linear combination, from
+## .linear_combination_ranges(), with the implementation, the solver and the
+## tolerance in the control settings
+.lp_ranges <- function(A, a, control) {
+    if (control$implementation == "ROI") {
+        make_solver <- function(A) .ROI_solver(A, control$solver, control$solver_control)
     } else {
-        out <- linear_combination_ranges_lpSolveAPI(A, a = NULL,
-                                                    tolerance = tolerance,
-                                                    solver_control = solver_control)
+        make_solver <- function(A) .lpSolve_solver(A, control$solver_control)
     }
-    out
+    .linear_combination_ranges(A, a = a, tolerance = control$tolerance,
+                               make_solver = make_solver)
 }
 
 # Convert successful normalized directional bounds to flags and classifications.
@@ -486,8 +452,7 @@ linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance,
 separation_type_ROI <- function(x, y,
                          solver = "lpsolve",
                          tolerance,
-                         solver_control = list(),
-                         ...) {
+                         solver_control = list()) {
     ## Maximize the minimum t of the signed margins, over directions with
     ## elements between -1 and 1. A strictly positive maximum implies complete
     ## separation. The absolute values in x are at most one, so t is at most
