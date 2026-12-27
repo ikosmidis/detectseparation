@@ -267,7 +267,20 @@ with_mock_lp(".lp_ranges", small_bounds, {
     expect_equal(captured$solver_control, list(replaced = 3))
     classify(controlled, c(PI = 1), solver_control = list())
     expect_equal(captured$solver_control, list())
+    ## The stored `solver_control` is for the stored implementation and solver
+    classify(controlled, c(PI = 1), implementation = "lpSolveAPI")
+    expect_equal(captured$solver_control, list())
+    classify(controlled, c(PI = 1), solver = "lpsolve")
+    expect_equal(captured$solver_control, list())
+    classify(controlled, c(PI = 1), implementation = "lpSolveAPI",
+             solver_control = list(replaced = 3))
+    expect_equal(captured$solver_control, list(replaced = 3))
 })
+
+## Settings for an ROI solver are not passed on to lpSolveAPI
+verbose <- update(fit, solver_control = list(verbose = 0))
+expect_equal(classify(verbose, c(PI = 1), implementation = "lpSolveAPI")$coefficients,
+             classify(verbose, c(PI = 1))$coefficients)
 
 ## The solver "alabama" needs starting values. Zeros are used if none are
 ## specified. They are not stored, so the solver can change in either direction

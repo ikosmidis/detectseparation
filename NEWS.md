@@ -64,7 +64,10 @@
 
 + In `classify_linear_combination()`, a `solver_control` that is
   specified replaces the one stored in the object, instead of being
-  merged with it. So, `solver_control = list()` resets it.
+  merged with it. So, `solver_control = list()` resets it. The stored
+  `solver_control` is not used if `implementation` or `solver` is
+  specified, because its settings are for the stored implementation
+  and solver.
 
 + The print methods for the output of `detect_separation()` and
   `detect_infinite_estimates()` show the family and link.

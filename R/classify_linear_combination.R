@@ -16,7 +16,9 @@
 #'     order. Omitted weights are zero.
 #' @param control a named list overriding selected controls among those
 #'     stored in `object`. With `NULL` or an empty list, the stored controls
-#'     are used. See [detect_separation_control()]. `purpose`, `linear_program`,
+#'     are used. The stored `solver_control` is not used if
+#'     `implementation` or `solver` is specified.
+#'     See [detect_separation_control()]. `purpose`, `linear_program`,
 #'     `separation_type`, and `classify` do not affect these
 #'     calculations. Log-binomial calculations use ROI.
 #' @param ... arguments used to form the default `control` argument, if
@@ -214,8 +216,12 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
         full_a[match(a_names, p$names)] <- a
         a <- full_a
     }
-    # The stored settings are used for those that are not in `control`
+    # The stored settings are used for those that are not in `control`. The
+    # stored `solver_control` is for the stored implementation and solver.
     stored <- object$control[setdiff(names(object$control), names(control))]
+    if (any(c("implementation", "solver") %in% names(control))) {
+        stored$solver_control <- NULL
+    }
     control <- do.call("detect_separation_control", c(control, stored))
     response_family <- .response_family(object$family)
     log_link <- isTRUE(response_family == "binomial") && isTRUE(object$family$link == "log")
