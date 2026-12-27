@@ -111,8 +111,8 @@ separator_lpSolveAPI <- function(x, y,
         status <- lpSolveAPI::set.constr.type(lp, rep.int(1L, n))
         status <- lpSolveAPI::set.objfn(lp, -colSums(x.bar))
         status <- lpSolveAPI::set.bounds(lp, lower = rep(-Inf, p), upper = rep(Inf, p))
-        control <- lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "max",
-                                          simplextype = c("primal", "primal"))
+        lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "max",
+                               simplextype = c("primal", "primal"))
         status <- lpSolveAPI::solve.lpExtPtr(lp)
         if (status == 0) {
             ans$outcome <- FALSE
@@ -135,8 +135,8 @@ separator_lpSolveAPI <- function(x, y,
         status <- lpSolveAPI::set.constr.type(lp, rep.int(1, n))
         status <- lpSolveAPI::set.objfn(lp, -colSums(x.bar))
         status <- lpSolveAPI::set.bounds(lp, lower = rep.int(-1, p), upper = rep.int(1, p))
-        control <- lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "max",
-                              simplextype = c("primal", "primal"))
+        lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "max",
+                               simplextype = c("primal", "primal"))
         status <- lpSolveAPI::solve.lpExtPtr(lp)
         ## The decision is made from the direction
         ans$outcome <- NA
@@ -151,8 +151,8 @@ separator_lpSolveAPI <- function(x, y,
         status <- lpSolveAPI::set.constr.type(lp, rep.int(3, p))
         status <- lpSolveAPI::set.objfn(lp, zeros)
         status <- lpSolveAPI::set.bounds(lp, lower = zeros, upper = rep(Inf, n))
-        control <- lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "min",
-                                          simplextype = c("primal", "primal"))
+        lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "min",
+                               simplextype = c("primal", "primal"))
         status <- lpSolveAPI::solve.lpExtPtr(lp)
         if (status == 0) {
             ans$outcome <- FALSE
@@ -184,8 +184,8 @@ separator_lpSolveAPI <- function(x, y,
         status <- lpSolveAPI::set.constr.type(lp, rep.int(3, p))
         status <- lpSolveAPI::set.objfn(lp, rep.int(c(0.0, 1.0), c(n, 2*p)))
         status <- lpSolveAPI::set.bounds(lp, lower = rep.int(0, n + 2*p), upper = rep(Inf, n + 2*p))
-        control <- lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "min",
-                                          simplextype = c("primal", "primal"))
+        lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "min",
+                               simplextype = c("primal", "primal"))
         basis <- p_seq
         basis[b >= 0.0] <- basis[b >= 0.0] + p
         status <- lpSolveAPI::set.basis(lp, -(n + p + basis))
