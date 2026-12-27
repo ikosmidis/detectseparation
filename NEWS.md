@@ -11,9 +11,9 @@
       including fits with `brglm2::brglm_fit()` and
       `brglm2::mdyplFit()`, and fits from the **brglm** R package. 
 
-    - multinomial logit models fitted with `nnet::multinom()` and
-      `brglm2::brmultinom()`, and adjacent-category logit models fitted
-      with `brglm2::bracl()`.
+    - multinomial logit models (baseline-category logit models) fitted
+      with `nnet::multinom()` and `brglm2::brmultinom()`, and
+      adjacent-category logit models fitted with `brglm2::bracl()`.
 
     - models for categorical responses fitted with `VGAM::vglm()` and
       the families `multinomial()`, including covariates that vary by

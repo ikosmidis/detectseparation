@@ -18,8 +18,9 @@
 #'
 #' Detect separation in binomial- and Poisson-response generalized linear
 #' models, and in models with related likelihoods, such as multinomial
-#' logit models, discrete choice models, sequential models for ordinal
-#' responses, models for paired comparisons, and Plackett-Luce models for
+#' logit models (baseline-category logit models), discrete choice models,
+#' sequential models for ordinal responses, models for paired
+#' comparisons, and Plackett-Luce models for
 #' rankings. [detect_separation()] can be used as a pre-fit method for
 #' [glm()] or applied to a fitted model object. Separation detection uses
 #' the linear programming methods developed in Konis (2007). Individual
@@ -194,9 +195,9 @@
 #' \eqn{k}. The linear programs above apply with these comparisons as
 #' the signed margins. See Kosmidis (2026, Sections 6.2 and 6.3).
 #'
-#' The parameters are those of the fitted model: logits relative to the
-#' reference category for `"multinom"` and `"brmultinom"` objects, and
-#' adjacent-category logits for `"bracl"` objects, including those with
+#' The parameters are those of the fitted model: baseline-category
+#' logits, which are relative to the reference category, for `"multinom"`
+#' and `"brmultinom"` objects, and adjacent-category logits for `"bracl"` objects, including those with
 #' `parallel = TRUE`. Their names are the ones in the
 #' variance-covariance matrix of the fit, for example
 #' `"category:variable"`. Aliased parameters are identified, even if

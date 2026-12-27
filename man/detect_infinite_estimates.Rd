@@ -106,9 +106,10 @@ to request only the global finiteness check.
 \description{
 Check whether a finite likelihood maximizer exists in binomial- and
 Poisson-response generalized linear models, and in models with related
-likelihoods, such as multinomial logit models, discrete choice models,
-sequential models for ordinal responses, models for paired comparisons, and Plackett-Luce
-models for rankings.
+likelihoods, such as multinomial logit models (baseline-category logit
+models), discrete choice models, sequential models for ordinal
+responses, models for paired comparisons, and Plackett-Luce models for
+rankings.
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} can be used as a pre-fit method for
 \code{\link[=glm]{glm()}} or applied to a fitted model object. Individual parameter
 estimates are classified as finite, diverging to positive or negative
@@ -171,7 +172,8 @@ supported, and the results refer to the maximum likelihood estimates
 of the same model. Objects of classes that inherit from \code{"glm"} and are
 not mentioned in \code{\link[=detect_separation]{detect_separation()}} are an error.
 
-The methods for multinomial logit models fitted with
+The methods for multinomial logit models (baseline-category logit
+models) and adjacent-category logit models fitted with
 \code{\link[nnet:multinom]{nnet::multinom()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}} or
 \code{\link[VGAM:vglm]{VGAM::vglm()}}, for discrete choice models fitted with
 \code{\link[mlogit:mlogit]{mlogit::mlogit()}}, for sequential models for ordinal responses fitted with

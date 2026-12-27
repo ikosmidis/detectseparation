@@ -17,9 +17,10 @@
 #'
 #' Check whether a finite likelihood maximizer exists in binomial- and
 #' Poisson-response generalized linear models, and in models with related
-#' likelihoods, such as multinomial logit models, discrete choice models,
-#' sequential models for ordinal responses, models for paired comparisons, and Plackett-Luce
-#' models for rankings.
+#' likelihoods, such as multinomial logit models (baseline-category logit
+#' models), discrete choice models, sequential models for ordinal
+#' responses, models for paired comparisons, and Plackett-Luce models for
+#' rankings.
 #' [detect_infinite_estimates()] can be used as a pre-fit method for
 #' [glm()] or applied to a fitted model object. Individual parameter
 #' estimates are classified as finite, diverging to positive or negative
@@ -111,7 +112,8 @@
 #' of the same model. Objects of classes that inherit from `"glm"` and are
 #' not mentioned in [detect_separation()] are an error.
 #'
-#' The methods for multinomial logit models fitted with
+#' The methods for multinomial logit models (baseline-category logit
+#' models) and adjacent-category logit models fitted with
 #' [nnet::multinom()], [brglm2::brmultinom()], [brglm2::bracl()] or
 #' [VGAM::vglm()], for discrete choice models fitted with
 #' [mlogit::mlogit()], for sequential models for ordinal responses fitted with
