@@ -4,6 +4,7 @@ bibliography: vignettes/detectseparation.bib
 ---
 
 
+
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,

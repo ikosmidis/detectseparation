@@ -63,12 +63,7 @@ With \code{NULL}, every observation has prior weight one.}
 
 \item{mustart}{currently not used.}
 
-\item{offset}{this can be used to specify an \emph{a priori} known
-    component to be included in the linear predictor during fitting.
-    This should be \code{NULL} or a numeric vector of length equal to
-    the number of cases.  One or more \code{\link[stats]{offset}} terms can be
-    included in the formula instead or as well, and if more than one is
-    specified their sum is used.  See \code{\link[stats]{model.offset}}.}
+\item{offset}{currently not used.}
 
 \item{family}{a \code{\link[=binomial]{binomial()}}, \code{\link[=quasibinomial]{quasibinomial()}}, \code{\link[=poisson]{poisson()}}, or
 \code{\link[=quasipoisson]{quasipoisson()}} family object. Other families, including the
@@ -79,8 +74,7 @@ detection and estimate classification. See
 \code{\link[=detect_separation_control]{detect_separation_control()}} for the numerical tolerance and
 solver settings.}
 
-\item{intercept}{logical. Should an intercept be included in the
-    \emph{null} model?}
+\item{intercept}{currently not used.}
 
 \item{singular.ok}{logical. If \code{FALSE}, a singular model is an
 error.}
@@ -163,7 +157,7 @@ whose default method takes a design matrix and a response vector, and
 is the one used by \code{\link[=glm]{glm()}}.
 
 The method for objects of class \code{"glm"} takes the model matrix,
-response, prior weights, offset, and family from a fitted model, and
+response, prior weights, and family from a fitted model, and
 gives the same results as refitting it with \code{method = "detect_infinite_estimates"}. The estimates in the object are not used, so
 the fit need not have converged. Fits from \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}},
 \code{\link[brglm2:mdyplFit]{brglm2::mdyplFit()}}, and the \pkg{brglm} R package are also

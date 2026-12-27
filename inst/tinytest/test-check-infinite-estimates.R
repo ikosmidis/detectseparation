@@ -79,6 +79,9 @@ other <- glm(y ~ group, data = data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 
 expect_warning(check_infinite_estimates(other, nsteps = 2),
                "binomial-, Poisson-, or multinomial-response models")
 
+## At least one refit is needed
+expect_error(check_infinite_estimates(finite_ml, nsteps = 0), "nsteps >= 1")
+
 ## Fits from the brglm package cannot be refitted by setting `control`
 if (requireNamespace("brglm", quietly = TRUE)) {
     reduced_bias_fit <- suppressWarnings(brglm::brglm(HG ~ NV + PI + EH, data = endometrial,

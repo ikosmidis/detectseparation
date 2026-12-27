@@ -56,6 +56,9 @@
 + `check_infinite_estimates()` gives an informative error for fits
   from the **brglm** R package, which it cannot refit.
 
++ `check_infinite_estimates()` gives an error that names `nsteps` if
+  `nsteps` is less than 1.
+
 + `classify_linear_combination()` accepts control settings directly,
   for example `classify_linear_combination(object, a, tolerance = 1e-06)`.
 

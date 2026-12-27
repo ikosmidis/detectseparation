@@ -111,6 +111,7 @@
 #' }
 #' @export
 check_infinite_estimates.glm <- function(object, nsteps = 20, ...) {
+    stopifnot(nsteps >= 1)
     is_brmultinom <- inherits(object, "brmultinom")
     if (inherits(object, "brglm")) {
         ## The refits set `control`, which matches two arguments of brglm()

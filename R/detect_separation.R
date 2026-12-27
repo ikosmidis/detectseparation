@@ -27,8 +27,6 @@
 #' parameter estimates are classified as finite, diverging to positive or
 #' negative infinity, or indeterminate.
 #'
-#' @inheritParams stats::glm.fit
-#'
 #' @aliases detectSeparation print.detect_separation
 #'
 #' @param x a design matrix of dimension `n * p`, or an object of class
@@ -46,6 +44,8 @@
 #' @param start currently not used.
 #' @param mustart currently not used.
 #' @param etastart currently not used.
+#' @param offset currently not used.
+#' @param intercept currently not used.
 #' @param singular.ok logical. If `FALSE`, a singular model is an
 #'     error.
 #' @param ... arguments used to form the default `control` argument, if
@@ -70,7 +70,7 @@
 #' response vector, and is the one used by [glm()].
 #'
 #' The method for objects of class `"glm"` takes the model matrix,
-#' response, prior weights, offset, and family from a fitted model, and
+#' response, prior weights, and family from a fitted model, and
 #' gives the same results as refitting it with `method =
 #' "detect_separation"`. The estimates in the object are not used, so
 #' the fit need not have converged. Fits from [brglm2::brglm_fit()],
