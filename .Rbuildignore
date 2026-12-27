@@ -7,7 +7,7 @@ inst/scratch
 ^CRAN-RELEASE$
 ^\.github$
 vignettes/Makefile
-work
+^work$
 ^.*\.tar\.gz
 Manual.pdf
 Makefile

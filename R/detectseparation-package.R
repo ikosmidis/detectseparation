@@ -3,9 +3,9 @@
 #' \pkg{detectseparation} provides methods for detecting separation and
 #' classifying maximum likelihood estimates in binomial- and
 #' Poisson-response generalized linear models, and in models with related
-#' likelihoods, such as multinomial logit models, sequential models for
-#' ordinal responses, models for paired comparisons, and Plackett-Luce
-#' models for rankings. It also provides
+#' likelihoods, such as multinomial logit models, discrete choice models,
+#' sequential models for ordinal responses, models for paired
+#' comparisons, and Plackett-Luce models for rankings. It also provides
 #' post-fit diagnostics for separation.
 #'
 #' * [detect_separation()] detects separation and classifies maximum

@@ -40,9 +40,9 @@
 #' Hence, fits with the [quasibinomial()] and [quasipoisson()] families
 #' give the same ratios as the corresponding binomial and Poisson fits.
 #'
-#' For definitive coefficient classifications in binomial- and
-#' Poisson-response GLMs, see [detect_separation()] and
-#' [detect_infinite_estimates()].
+#' For definitive coefficient classifications, see [detect_separation()]
+#' and [detect_infinite_estimates()], which can also be applied to fits
+#' from [brglm2::brmultinom()] and [brglm2::bracl()].
 #'
 #' @return
 #'

@@ -192,8 +192,8 @@ for (implementation in c("ROI", "lpSolveAPI")) {
 
 ## Rankings of the alternatives are sequences of choices
 data("Game", package = "mlogit")
-games <- dfidx::dfidx(Game[1:15, ], varying = 1:12, choice = "ch", ranked = TRUE,
-                      idnames = c("chid", "alt"))
+games <- mlogit::dfidx(Game[1:15, ], varying = 1:12, choice = "ch", ranked = TRUE,
+                       idnames = c("chid", "alt"))
 ranked <- mlogit::mlogit(ch ~ own | 0, data = games, iterlim = 0)
 wide <- Game[1:15, ]
 platforms <- sub("^ch\\.", "", grep("^ch\\.", names(wide), value = TRUE))
