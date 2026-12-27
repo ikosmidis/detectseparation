@@ -10,7 +10,7 @@ detect_separation_control(
   solver = "lpsolve",
   linear_program = c("primal", "dual"),
   purpose = c("find", "test"),
-  tolerance = 1e-04,
+  tolerance = 1e-07,
   solver_control = list(),
   separation_type = FALSE,
   classify = TRUE
@@ -21,7 +21,7 @@ detectSeparationControl(
   solver = "lpsolve",
   linear_program = c("primal", "dual"),
   purpose = c("find", "test"),
-  tolerance = 1e-04,
+  tolerance = 1e-07,
   solver_control = list(),
   separation_type = FALSE,
   classify = TRUE
@@ -60,7 +60,7 @@ These comparisons are made after dividing each column of the model
 matrix by its largest absolute entry.
 A smaller value may be necessary if there are nearly collinear
 columns; see \code{\link[=detect_separation]{detect_separation()}}.
-Default is \code{1e-04}. Solver-specific accuracy settings can be supplied
+Default is \code{1e-07}. Solver-specific accuracy settings can be supplied
 through \code{solver_control}.}
 
 \item{solver_control}{a list with additional control parameters for
