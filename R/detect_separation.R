@@ -882,6 +882,7 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
             "NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved\n",
             sep = "")
     }
+    invisible(x)
 }
 
 #' Controls for separation detection and parameter estimate classification

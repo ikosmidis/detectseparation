@@ -317,6 +317,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
             "NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved\n",
             sep = "")
     }
+    invisible(x)
 }
 
 ## Workhorse function

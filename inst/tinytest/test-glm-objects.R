@@ -69,7 +69,8 @@ expect_stdout(print(sep), "Separation: TRUE")
 for (detect in functions) {
     result <- detect(fits$logit)
     expect_stdout(print(result), "\\nFamily: binomial \\| Link: logit \\n")
-    text <- capture.output(print(result))
+    text <- capture.output(printed <- withVisible(print(result)))
+    expect_identical(printed, list(value = result, visible = FALSE))
     result$family <- NULL
     expect_identical(capture.output(print(result)), text[-2L])
 }

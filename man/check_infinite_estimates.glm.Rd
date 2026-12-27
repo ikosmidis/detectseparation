@@ -39,6 +39,10 @@ divided by the corresponding ones from the first fit. Following the
 diagnostic approach of Lesaffre & Albert (1989), growth in these
 ratios can indicate separation.
 
+The dispersion is fixed at one when computing the standard errors.
+Hence, fits with the \code{\link[=quasibinomial]{quasibinomial()}} and \code{\link[=quasipoisson]{quasipoisson()}} families
+give the same ratios as the corresponding binomial and Poisson fits.
+
 For definitive coefficient classifications in binomial- and
 Poisson-response GLMs, see \code{\link[=detect_separation]{detect_separation()}} and
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}.
