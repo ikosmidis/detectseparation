@@ -10,13 +10,17 @@ expect_true(out0$classify)
 expect_false(detect_separation_control(classify = FALSE)$classify)
 
 ## test arguments
-out1 <- detect_separation_control(implementation = "lpSolveAPI", solver = "alabama", linear_program = "dual", solver_control = list(abs = 2), tolerance = 1e-07)
+out1 <- detect_separation_control(implementation = "lpSolveAPI", linear_program = "dual", solver_control = list(abs = 2), tolerance = 1e-07)
 
 expect_equal(out1$linear_program, "dual")
-expect_equal(out1$solver, "alabama")
 expect_equal(out1$purpose, "find")
 expect_equal(out1$tolerance, 1e-07)
 expect_equal(out1$implementation, "lpSolveAPI")
+
+## A solver other than the default needs its ROI plugin
+if (requireNamespace("ROI.plugin.alabama", quietly = TRUE)) {
+    expect_equal(detect_separation_control(solver = "alabama")$solver, "alabama")
+}
 
 ## A missing ROI plugin is an error naming the package to install.
 expect_error(detect_separation_control(solver = "notasolver"),

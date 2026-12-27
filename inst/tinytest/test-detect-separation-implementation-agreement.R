@@ -7,31 +7,26 @@ if (requireNamespace("AER", quietly = TRUE)) {
                               implementation = "ROI",
                               solver = "lpsolve")
 
-    murder_sep_glpk <- update(murder_sep_lpsolve,
-                              implementation = "ROI",
-                              solver = "glpk")
+    ## The other solvers need their ROI plugins
+    for (solver in c("glpk", "alabama", "ecos")) {
+        if (requireNamespace(paste0("ROI.plugin.", solver), quietly = TRUE)) {
+            murder_sep_solver <- update(murder_sep_lpsolve,
+                                        implementation = "ROI",
+                                        solver = solver)
+            expect_equal(coef(murder_sep_lpsolve), coef(murder_sep_solver), info = solver)
+        }
+    }
 
-    murder_sep_alabama <- update(murder_sep_lpsolve,
-                                 implementation = "ROI",
-                                 solver = "alabama")
-
-    murder_sep_ecos <- update(murder_sep_lpsolve,
-                                 implementation = "ROI",
-                                 solver = "ecos")
-    
-    murder_sep_alabama1 <- update(murder_sep_lpsolve,
-                                  implementation = "ROI",
-                                  solver = "alabama",
-                                  solver_control = list(start = rep(1, 6)))
+    if (requireNamespace("ROI.plugin.alabama", quietly = TRUE)) {
+        murder_sep_alabama1 <- update(murder_sep_lpsolve,
+                                      implementation = "ROI",
+                                      solver = "alabama",
+                                      solver_control = list(start = rep(1, 6)))
+        expect_equal(coef(murder_sep_lpsolve), coef(murder_sep_alabama1))
+    }
 
     murder_sep_lpSolveAPI <- update(murder_sep_lpsolve,
                                     implementation = "lpSolveAPI")
-
-
-    expect_equal(coef(murder_sep_lpsolve), coef(murder_sep_glpk))
-    expect_equal(coef(murder_sep_lpsolve), coef(murder_sep_alabama))
-    expect_equal(coef(murder_sep_lpsolve), coef(murder_sep_ecos))
-    expect_equal(coef(murder_sep_lpsolve), coef(murder_sep_alabama1))
     expect_equal(coef(murder_sep_lpsolve), coef(murder_sep_lpSolveAPI))
 
 }
@@ -46,5 +41,5 @@ endo_sep_konis <- glm(HG ~ I(-NV) + PI + EH, data = endometrial,
 endo_sep_new <- update(endo_sep_konis, implementation = "ROI")
 
 
-expect_identical(endo_sep_konis$separation, endo_sep_new$separation)
-expect_equal(coef(endo_sep_konis), coef(endo_sep_new))    
+expect_identical(endo_sep_konis$outcome, endo_sep_new$outcome)
+expect_equal(coef(endo_sep_konis), coef(endo_sep_new))
