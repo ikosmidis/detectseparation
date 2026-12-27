@@ -350,9 +350,6 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     betas_all <- structure(rep(NA_real_, length(betas_names_all)), names = betas_names_all)
     classification <- structure(rep("aliased", nvars), names = betas_names_all)
     classification[estimable] <- "unresolved"
-    if (control$solver == "alabama" & is.null(control$solver_control$start)) {
-        control$solver_control$start <- rep(0, rank)
-    }
     # Reshape data set: keep 0 and 1, and replace anything in (0,
     # 1) with one zero and one 1
     ones <- y == 1

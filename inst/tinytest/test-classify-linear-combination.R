@@ -272,6 +272,23 @@ with_mock_lp(".lp_ranges", small_bounds, {
     expect_equal(captured$solver_control, list())
 })
 
+## The solver "alabama" needs starting values. Zeros are used if none are
+## specified. They are not stored, so the solver can change in either direction
+if (requireNamespace("ROI.plugin.alabama", quietly = TRUE)) {
+    lpsolve <- glm(HG ~ NV + PI + EH, data = endometrial, family = binomial(),
+                   method = "detect_separation")
+    alabama <- update(lpsolve, solver = "alabama")
+    expect_identical(alabama$control$solver_control, list())
+    expect_equal(coef(alabama), coef(lpsolve))
+    expect_equal(classify(alabama, c(NV = 1))$coefficients, Inf)
+    expect_equal(classify(lpsolve, c(NV = 1), solver = "alabama")$coefficients, Inf)
+    expect_silent(to_lpsolve <- classify(alabama, c(NV = 1), solver = "lpsolve"))
+    expect_equal(to_lpsolve$coefficients, Inf)
+    ## Starting values that are specified are stored
+    start <- list(start = rep(1, 4))
+    expect_identical(update(alabama, solver_control = start)$control$solver_control, start)
+}
+
 ## A failed bound issues the workhorse warning and remains unresolved, while
 ## the successful bound and its backend status remain available for inspection.
 two <- glm(y ~ x, data = data.frame(y = c(0, 1), x = c(-1, 1)),

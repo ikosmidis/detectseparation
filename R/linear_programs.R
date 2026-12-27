@@ -84,6 +84,7 @@ dielb_ROI <- function(x, y,
         solver_control <- utils::modifyList(control, solver_control)
     }
 
+    solver_control <- .add_default_start(solver_control, solver, ncol(x))
     result <- ROI::ROI_solve(op, solver, control = solver_control)
     sol <- ROI::solution(result)
     status <- ROI::solution(result, "status_code")
@@ -377,6 +378,15 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     }
 }
 
+## The solver "alabama" needs starting values. Zeros are used if none are
+## specified.
+.add_default_start <- function(solver_control, solver, nvars) {
+    if (identical(solver, "alabama") && is.null(solver_control$start)) {
+        solver_control$start <- numeric(nvars)
+    }
+    solver_control
+}
+
 ## As .lpSolve_solver(), but through ROI. ROI.plugin.lpsolve sets up the
 ## constraints row by row for every objective, which is slow if there are many.
 ## Without `solver_control`, calling lpSolve directly solves the same LPs with
@@ -387,6 +397,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
         return(.lpSolve_solver(A))
     }
     q <- ncol(A)
+    solver_control <- .add_default_start(solver_control, solver, q)
     constraints <- ROI::L_constraint(A, rep.int(">=", nrow(A)),
                                       numeric(nrow(A)))
     bounds <- ROI::V_bound(li = seq_len(q), lb = rep.int(-1, q),

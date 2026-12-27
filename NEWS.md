@@ -104,6 +104,13 @@
 + `detect_separation()` with `separation_type = TRUE` no longer fails
   with the `"alabama"` solver.
 
++ `classify_linear_combination()` no longer fails with `solver =
+  "alabama"` for results computed using another solver, and no longer
+  warns about starting values when another solver is used for results
+  computed using `"alabama"`. The default starting values for
+  `"alabama"` are no longer stored in the control settings of the
+  results.
+
 + `check_infinite_estimates()` returns the correct column names for
   fits with `brglm2::brmultinom()`, always refits the model using
   maximum likelihood, and gives the same ratios for the

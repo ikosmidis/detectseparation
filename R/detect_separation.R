@@ -877,9 +877,9 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     `solver`. This is solver specific, so consult the corresponding
 #'     documentation. With `implementation = "lpSolveAPI"`, the parameters
 #'     are those of [lpSolveAPI::lp.control()], and are not used in the
-#'     check for separation. Default is `list()` unless
-#'     `solver` is `"alabama"` when the default is `list(start =
-#'     rep(0, p))`, where `p` is the number of parameters.
+#'     check for separation. Default is `list()`. The solver
+#'     `"alabama"` needs starting values, and zeros are used if
+#'     `start` is not specified.
 #' @param separation_type logical. Should [detect_separation()]
 #'     attempt to distinguish complete from quasi-complete separation
 #'     after separation has been detected? If `TRUE` and separation is
