@@ -39,6 +39,10 @@ divided by the corresponding ones from the first fit. Following the
 diagnostic approach of Lesaffre & Albert (1989), growth in these
 ratios can indicate separation.
 
+The refits always use maximum likelihood, whatever the estimation
+method of \code{object}. Hence, a bias-reduced fit gives the same ratios as
+the corresponding maximum likelihood fit.
+
 The dispersion is fixed at one when computing the standard errors.
 Hence, fits with the \code{\link[=quasibinomial]{quasibinomial()}} and \code{\link[=quasipoisson]{quasipoisson()}} families
 give the same ratios as the corresponding binomial and Poisson fits.
@@ -81,10 +85,6 @@ if (requireNamespace("brglm2", quietly = TRUE)) {
     # Clearly some estimated standard errors diverge as the number of
     # Fisher scoring iterations increases
     plot(check_infinite_estimates(all_ml))
-    # Bias reduction the brglm2 R packages can be used to get finite estimates
-    all_br <- brglm2::brmultinom(foodchoice ~ size + lake , weights = round(freq/3),
-                         data = alligators, ref = 1)
-    plot(check_infinite_estimates(all_br))
 }
 }
 }

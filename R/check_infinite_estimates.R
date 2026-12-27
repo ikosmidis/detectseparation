@@ -36,6 +36,10 @@
 #' diagnostic approach of Lesaffre & Albert (1989), growth in these
 #' ratios can indicate separation.
 #'
+#' The refits always use maximum likelihood, whatever the estimation
+#' method of `object`. Hence, a bias-reduced fit gives the same ratios as
+#' the corresponding maximum likelihood fit.
+#'
 #' The dispersion is fixed at one when computing the standard errors.
 #' Hence, fits with the [quasibinomial()] and [quasipoisson()] families
 #' give the same ratios as the corresponding binomial and Poisson fits.
@@ -102,10 +106,6 @@
 #'     # Clearly some estimated standard errors diverge as the number of
 #'     # Fisher scoring iterations increases
 #'     plot(check_infinite_estimates(all_ml))
-#'     # Bias reduction the brglm2 R packages can be used to get finite estimates
-#'     all_br <- brglm2::brmultinom(foodchoice ~ size + lake , weights = round(freq/3),
-#'                          data = alligators, ref = 1)
-#'     plot(check_infinite_estimates(all_br))
 #' }
 #' }
 #' @export
@@ -131,13 +131,15 @@ check_infinite_estimates.glm <- function(object, nsteps = 20, ...) {
     eps <- .Machine$double.eps
     stdErrors <- matrix(0, nsteps, length(betasNames))
     start <- NULL
+    ## Separation is about the maximum likelihood estimates, so the refits use
+    ## maximum likelihood, however the original model was fitted
     for (i in 1:nsteps) {
         if (is_brmultinom) {
-            suppressWarnings(temp.object <- update(object, control = list(maxit = i, epsilon = eps, type = object$type), start = start))
+            suppressWarnings(temp.object <- update(object, control = list(maxit = i, epsilon = eps, type = "ML"), start = start))
             stdErrors[i, ] <- sqrt(diag(vcov(temp.object)))
         }
         else {
-            suppressWarnings(temp.object <- update(object, control = list(maxit = i, epsilon = eps), start = start))
+            suppressWarnings(temp.object <- update(object, method = "glm.fit", control = list(maxit = i, epsilon = eps), start = start))
             ## The estimated dispersion of quasi-likelihood fits can tend to zero
             ## under separation, at a rate that hides the growth in the standard errors
             stdErrors[i, noNA] <- summary(temp.object, dispersion = 1)$coef[betasNames[noNA], "Std. Error"]

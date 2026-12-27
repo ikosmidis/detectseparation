@@ -70,6 +70,24 @@ other <- glm(y ~ group, data = data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 
 expect_warning(check_infinite_estimates(other, nsteps = 2),
                "binomial-, Poisson-, or multinomial-response models")
 
+## Separation is about the maximum likelihood estimates, so the ratios do not
+## depend on how the original model was fitted
+if (requireNamespace("brglm2", quietly = TRUE)) {
+    ## do.call() stores the settings in the call, which is evaluated again in the refits
+    refit_check <- function(method, ...) {
+        fit <- suppressWarnings(do.call("glm", list(HG ~ NV + PI + EH, data = endometrial,
+                                                    family = binomial(),
+                                                    method = getExportedValue("brglm2", method), ...)))
+        check_infinite_estimates(fit)
+    }
+    settings <- list(list("brglmFit"), list("brglmFit", type = "ML"),
+                     list("brglmFit", control = list(type = "AS_median")),
+                     list("mdyplFit"))
+    for (i in seq_along(settings)) {
+        expect_equal(do.call("refit_check", settings[[i]]), inf_check, info = i)
+    }
+}
+
 ## The ratios for multinomial fits have the names of the parameters they
 ## refer to. Category "c" is never observed when g = 1, so only c:g has an
 ## infinite estimate. The numbers of variables and of nonreference
@@ -97,6 +115,12 @@ if (requireNamespace("brglm2", quietly = TRUE)) {
         expect_true(separation$outcome, info = i)
         expect_identical(multinomial_check[15, ] > 100,
                          separation$classification != "finite", info = i)
+    }
+    ## Bias-reduced fits give the same ratios
+    for (i in c(1, 5)) {
+        reduced_bias <- suppressWarnings(update(fits[[i]], type = "AS_mean"))
+        expect_equal(check_infinite_estimates(reduced_bias, nsteps = 15),
+                     check_infinite_estimates(fits[[i]], nsteps = 15), info = i)
     }
     reference_a <- check_infinite_estimates(fits[[2]], nsteps = 15)
     expect_identical(colnames(reference_a)[reference_a[15, ] > 100], "c:g")
