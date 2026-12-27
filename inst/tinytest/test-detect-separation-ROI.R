@@ -79,6 +79,20 @@ for (implementation in c("ROI", "lpSolveAPI")) {
                  info = implementation)
 }
 
+## The separation type is also determined with a solver that needs starting
+## values, which are for the direction only
+if (requireNamespace("ROI.plugin.alabama", quietly = TRUE)) {
+    for (solver_control in list(list(), list(start = rep(1, 3)))) {
+        result <- detect_separation(x = counterexample_x, y = counterexample_y,
+                                    family = binomial(),
+                                    control = list(solver = "alabama", separation_type = TRUE,
+                                                   solver_control = solver_control))
+        expect_true(result$complete)
+    }
+    expect_false(update(endometrial_separation, solver = "alabama",
+                        separation_type = TRUE)$complete)
+}
+
 ## Test aliasing
 endometrial_separation_a <- glm(HG ~ NV + I(2 * NV) + PI + EH, data = endometrial,
                                 family = binomial("cloglog"),
