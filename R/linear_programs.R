@@ -44,41 +44,19 @@ separator_ROI <- function(x, y,
     ## The model here is based on Konis (2007), chapter 4. In particular
     ## sections 4.2, 4.4.3 and 4.4.4
     ##
-    ## build the ROI model
-    ## transform the model matrix so that all constraints are >=
-    ## that should also work with doubles
+    ## Maximize the sum of the signed margins over the directions for which
+    ## all margins are nonnegative, with elements between -1 and 1. Without
+    ## separation, zero is the only such direction.
     y[y == 0] <- -1
     X_bar <- x * y
-    m <- ncol(X_bar)
-    n <- nrow(X_bar)
-    constraints <- ROI::L_constraint(X_bar, rep.int(">=", n), rep.int(0, n))
-    bounds <- ROI::V_bound(li = seq_len(m),
-                           lb = rep.int(-1, m),
-                           ui = seq_len(m),
-                           ub = rep.int(1, m))
-    ## max t(rep.int(1, n)) %*% X_bar %*% beta = colSums(X_bar) %*% beta
-    ## subject to X_bar >= 0
-    ## beta between -1 and 1
-    opt_model <- ROI::OP(objective = colSums(X_bar),
-                         constraints = constraints,
-                         types = rep.int("C", m),
-                         bounds = bounds,
-                         maximum = TRUE)
-
-    ## if the LP is unbounded, seperation exists. Otherwise an optiomal solution
-    ## with obj. value 0 exists.
-    result <- ROI::ROI_solve(opt_model, solver = solver, control = solver_control)
-    ## compare to 0 zero with tolerance
-    sol <- ROI::solution(result, "primal")
-    names(sol) <- colnames(x)
-    has_separation <- any(abs(sol) > tolerance, na.rm = TRUE)
+    result <- .ROI_solver(X_bar, solver, solver_control)(colSums(X_bar), maximum = TRUE)
     ## an optimal solution should always exist
-    if (!isTRUE(ROI::solution(result, "status_code") == 0L)) {
-        has_separation <- NA
+    if (!isTRUE(result$status == 0L)) {
+        return(list(outcome = NA, status = result$status))
     }
-    list(outcome = has_separation,
-         beta = sol,
-         status = ROI::solution(result, "status_code"))
+    beta <- result$solution
+    names(beta) <- colnames(x)
+    list(outcome = any(abs(beta) > tolerance), beta = beta, status = result$status)
 }
 
 ## detect infinite estimates log binomial (dielb)
@@ -420,8 +398,15 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     }
 }
 
-## As .lpSolve_solver(), but through ROI
+## As .lpSolve_solver(), but through ROI. ROI.plugin.lpsolve sets up the
+## constraints row by row for every objective, which is slow if there are many.
+## Without `solver_control`, calling lpSolve directly solves the same LPs with
+## the same settings. Otherwise, the plugin interprets some of the settings
+## before passing them to lpSolve.
 .ROI_solver <- function(A, solver, solver_control = list()) {
+    if (identical(solver, "lpsolve") && length(solver_control) == 0L) {
+        return(.lpSolve_solver(A))
+    }
     q <- ncol(A)
     constraints <- ROI::L_constraint(A, rep.int(">=", nrow(A)),
                                       numeric(nrow(A)))
@@ -442,16 +427,8 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
 
 linear_combination_ranges_ROI <- function(A, a, solver = "lpsolve", tolerance = 1e-04,
                                          solver_control = list()) {
-    # ROI.plugin.lpsolve sets up the constraints again for every objective, which
-    # is slow if there are many. Without `solver_control`, calling lpSolve directly
-    # solves the same LPs with the same settings. Otherwise, ROI is used, because
-    # its plugin interprets some of the settings before passing them to lpSolve.
-    direct <- identical(solver, "lpsolve") && length(solver_control) == 0L
-    make_solver <- function(A) {
-        if (direct) .lpSolve_solver(A) else .ROI_solver(A, solver, solver_control)
-    }
     .linear_combination_ranges(A, a = a, tolerance = tolerance,
-                               make_solver = make_solver)
+                               make_solver = function(A) .ROI_solver(A, solver, solver_control))
 }
 
 linear_combination_ranges_lpSolveAPI <- function(A, a, tolerance = 1e-04,

@@ -1,4 +1,5 @@
 roi <- detectseparation:::linear_combination_ranges_ROI
+separator <- detectseparation:::separator_ROI
 api <- detectseparation:::linear_combination_ranges_lpSolveAPI
 engine <- detectseparation:::.linear_combination_ranges
 coefficient_ranges <- detectseparation:::.coefficient_ranges
@@ -303,5 +304,16 @@ for (i in 1:10) {
             expect_equal(direct[[component]], through_roi[[component]], info = component)
         }
         expect_true(all(direct$status == 0) && all(through_roi$status == 0))
+    }
+    ## The check for separation. All margins are nonnegative if y is one
+    for (y in list(rep(1, 20), rbinom(20, 1, 0.5))) {
+        direct <- separator(A, y)
+        through_roi <- separator(A, y, solver_control = list(verbose = 0))
+        for (component in c("outcome", "status")) {
+            expect_equal(direct[[component]], through_roi[[component]], info = component)
+        }
+        expect_equal(sum((2 * y - 1) * A %*% direct$beta), sum((2 * y - 1) * A %*% through_roi$beta))
+        expect_identical(names(direct$beta), colnames(A))
+        if (all(y == 1)) expect_true(direct$outcome)
     }
 }
