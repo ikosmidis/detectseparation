@@ -4,9 +4,6 @@
 #  separator_ROI:
 #  Copyright (C) 2021- Dirk Schumacher, Ioannis Kosmidis
 #
-#  separator_lpSolveAPI: Port of the separator function from the safeBinaryRegression (version 0.1-3) R package (see safeBinaryRegression/R/separator.R)
-#  Copyright (C) 2009-2013 Kjell Konis; Copyright (C) 2017- Ioannis Kosmidis
-#
 #  dielb_ROI:
 #  Copyright (C) 2022- Florian Schwendinger, Ioannis Kosmidis
 #
@@ -23,8 +20,8 @@
 #  A copy of the GNU General Public License is available at
 #  http://www.r-project.org/Licenses/
 
-## Linear programs for the global decision. The ones for separation return
-## a direction as `beta`, with `outcome = NA`, and
+## Linear programs for the global decision. separator_ROI() returns a
+## direction as `beta`, with `outcome = NA`, and
 ## .detect_infinite_estimates() makes the decision from the direction. If
 ## the solver fails, there is no direction and the decision stays NA.
 ## dielb_ROI() returns the decision as `outcome`.
@@ -88,59 +85,6 @@ dielb_ROI <- function(x, y,
         has_infinite_estimates <- NA
     }
     list(outcome = has_infinite_estimates, status = status)
-}
-
-##  Port of the separator function from the safeBinaryRegression
-##  (version 0.1-3) R package (see safeBinaryRegression/R/separator.R)
-separator_lpSolveAPI <- function(x, y, linear_program) {
-    n <- dim(x)[1L]
-    p <- dim(x)[2L]
-    p_seq <- seq.int(p)
-    zeros <- rep.int(0, n)
-    dimnames(x) <- NULL
-    y.bar <- -sign(y - 0.5)
-    x.bar <- y.bar * x
-    if (linear_program == "primal") {
-        lp <- lpSolveAPI::make.lp(n, p)
-        for (j in p_seq) {
-            status <- lpSolveAPI::set.column(lp, j, x.bar[, j])
-        }
-        status <- lpSolveAPI::set.rhs(lp, zeros)
-        status <- lpSolveAPI::set.constr.type(lp, rep.int(1, n))
-        status <- lpSolveAPI::set.objfn(lp, -colSums(x.bar))
-        status <- lpSolveAPI::set.bounds(lp, lower = rep.int(-1, p), upper = rep.int(1, p))
-        lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "max",
-                               simplextype = c("primal", "primal"))
-        status <- lpSolveAPI::solve.lpExtPtr(lp)
-        beta <- if (status == 0) lpSolveAPI::get.variables(lp) else NULL
-    } else {
-        lp <- lpSolveAPI::make.lp(p, n + 2*p)
-        for (j in 1:n) {
-            status <- lpSolveAPI::set.column(lp, j, x.bar[j, ])
-        }
-        for (j in p_seq) {
-            status <- lpSolveAPI::set.column(lp, n+j, -1.0, j)
-        }
-        ## IK, 12 April 2017: p_seq instead 1:n below;
-        ## safeBinaryRegression:::separator (version 0.1-3) has 1:n
-        for (j in p_seq) {
-            status <- lpSolveAPI::set.column(lp, n+p+j, 1.0, j)
-        }
-        b <- -colSums(x.bar)
-        status <- lpSolveAPI::set.rhs(lp, b)
-        status <- lpSolveAPI::set.constr.type(lp, rep.int(3, p))
-        status <- lpSolveAPI::set.objfn(lp, rep.int(c(0.0, 1.0), c(n, 2*p)))
-        status <- lpSolveAPI::set.bounds(lp, lower = rep.int(0, n + 2*p), upper = rep(Inf, n + 2*p))
-        lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "min",
-                               simplextype = c("primal", "primal"))
-        basis <- p_seq
-        basis[b >= 0.0] <- basis[b >= 0.0] + p
-        status <- lpSolveAPI::set.basis(lp, -(n + p + basis))
-        status <- lpSolveAPI::solve.lpExtPtr(lp)
-        beta <- if (status == 0) lpSolveAPI::get.dual.solution(lp)[2:(p+1)] else NULL
-    }
-    ## The decision is made from the direction
-    list(outcome = NA, beta = beta, status = status)
 }
 
 ## Cone constraints for initialized responses, after removing zero weights.
@@ -281,7 +225,7 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
 
 ## Solver for .linear_combination_ranges() that calls lpSolve through
 ## lpSolveAPI. The constraints are set up once, for all objectives.
-.lpSolve_solver <- function(A, solver_control = list()) {
+.lpSolve_solver <- function(A) {
     q <- ncol(A)
     lp <- lpSolveAPI::make.lp(nrow(A), q)
     for (j in seq_len(q)) {
@@ -292,13 +236,11 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
     lpSolveAPI::set.bounds(lp, lower = rep.int(-1, q),
                            upper = rep.int(1, q))
     # The defaults of lpSolve are used. With pivoting = "firstindex" and
-    # simplextype = c("primal", "primal"), as in separator_lpSolveAPI(), these
-    # bounded LPs can be reported as unbounded if there are many constraints.
-    control <- solver_control
+    # simplextype = c("primal", "primal"), these bounded LPs can be reported
+    # as unbounded if there are many constraints.
     function(objective, maximum) {
         lpSolveAPI::set.objfn(lp, objective)
-        control$sense <- if (maximum) "max" else "min"
-        do.call(lpSolveAPI::lp.control, c(list(lprec = lp), control))
+        lpSolveAPI::lp.control(lp, sense = if (maximum) "max" else "min")
         # A basis from a different objective or sense need not be suitable.
         lpSolveAPI::set.basis(lp, default = TRUE)
         status <- lpSolveAPI::solve.lpExtPtr(lp)
@@ -348,14 +290,10 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
 }
 
 ## Ranges for the coefficients (`a = NULL`) or for a linear combination, from
-## .linear_combination_ranges(), with the implementation, the solver and the
-## tolerance in the control settings
+## .linear_combination_ranges(), with the solver and the tolerance in the
+## control settings
 .lp_ranges <- function(A, a, control) {
-    if (control$implementation == "ROI") {
-        make_solver <- function(A) .ROI_solver(A, control$solver, control$solver_control)
-    } else {
-        make_solver <- function(A) .lpSolve_solver(A, control$solver_control)
-    }
+    make_solver <- function(A) .ROI_solver(A, control$solver, control$solver_control)
     .linear_combination_ranges(A, a = a, tolerance = control$tolerance,
                                make_solver = make_solver)
 }

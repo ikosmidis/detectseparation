@@ -81,8 +81,7 @@ for (counting in c(FALSE, TRUE)) {
                     expect_identical(names(coef(result)), names(coef(fit)), info = info)
                     expect_identical(result$outcome, expected$outcome, info = info)
                 }
-                result <- detect_separation(fit, control = list(implementation = "lpSolveAPI",
-                                                                separation_type = TRUE))
+                result <- detect_separation(fit, control = list(separation_type = TRUE))
                 expected <- by_hand(d, ties == "exact", strata, control = list(separation_type = TRUE))
                 expect_identical(flags(result), flags(expected), info = info)
                 expect_identical(result$complete, expected$complete, info = info)

@@ -73,10 +73,9 @@
 #' For log-binomial models, geometric separation can coexist with a
 #' finite likelihood maximizer. The global finiteness check uses the
 #' linear program of Schwendinger et al. (2021), and coefficient
-#' classifications use the same likelihood recession cone, through
-#' ROI. For the other supported links, the global check uses the
-#' linear programming methods of Konis (2007) with the selected
-#' implementation.
+#' classifications use the same likelihood recession cone. For the
+#' other supported links, the global check uses the linear programming
+#' methods of Konis (2007).
 #'
 #' For Poisson-response models, each positive response is represented
 #' internally by one success and one failure, and each zero response
@@ -296,20 +295,19 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
 .detect_infinite_estimates <- function(x, y, weights, family, control, singular.ok,
                                        log_link, coefficient_lps = TRUE) {
     control <- do.call("detect_separation_control", control)
-    if (log_link) {
-        # The linear programs for the log link are always solved through ROI
-        control$implementation <- "ROI"
-    }
     # ensure x is a matrix
     x <- as.matrix(x)
     betas_names_all <- if (is.null(colnames(x))) make.names(seq_len(NCOL(x))) else colnames(x)
     #
     nobs <- NROW(y)
     nvars <- ncol(x)
-    # `purpose` is deprecated. As in version 0.5, "test" skips the
-    # classification with lpSolveAPI. It is not kept in the output, so that
-    # later calls with the stored settings do not warn.
-    test_only <- control$implementation == "lpSolveAPI" && identical(control$purpose, "test")
+    # `implementation = "lpSolveAPI"` and `purpose` are deprecated. As in
+    # version 0.5, `purpose = "test"` skips the classification with
+    # lpSolveAPI, except for the log link. They are not kept in the output,
+    # so that later calls with the stored settings do not warn.
+    test_only <- !log_link && control$implementation == "lpSolveAPI" &&
+        identical(control$purpose, "test")
+    control$implementation <- "ROI"
     control$purpose <- NULL
     find_coefficients <- nvars > 0L && coefficient_lps && control$classify && !test_only
     if (is.null(weights)) {
@@ -375,16 +373,18 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     } else if (log_link) {
         out <- dielb_ROI(x_scaled, y, solver = control$solver, tolerance = control$tolerance,
                          solver_control = control$solver_control)
-    } else if (control$implementation == "ROI") {
+    } else {
+        # The decision depends only on the column space, so the columns are
+        # replaced by an orthonormal basis of it
+        x_scaled <- .orthonormal_basis(x_scaled)
         out <- separator_ROI(x_scaled, y, solver = control$solver,
                              solver_control = control$solver_control)
-    } else {
-        out <- separator_lpSolveAPI(x_scaled, y, linear_program = control$linear_program)
     }
     if (!is.null(out$beta)) {
-        # The linear program returned a direction, and left the decision for
-        # here. Use the strict-margin objective for the global decision, and
-        # reject an infeasible direction rather than interpreting its signs.
+        # The linear program returned a direction, in the coordinates of
+        # x_scaled, and left the decision for here. Use the strict-margin
+        # objective for the global decision, and reject an infeasible
+        # direction rather than interpreting its signs.
         A_scaled <- binomial_cone_constraints(x_scaled, y)
         d <- out$beta
         if (length(d) != rank || any(!is.finite(d))) {

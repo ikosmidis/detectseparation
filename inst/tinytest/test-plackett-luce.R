@@ -118,14 +118,12 @@ fit <- PlackettLuce(first)
 normal <- PlackettLuce(first, normal = list(mu = rep(0, 4), Sigma = diag(4)))
 for (name in names(functions)) {
     detect <- functions[[name]]
-    for (control in list(list(), list(implementation = "lpSolveAPI"))) {
-        result <- detect(fit, control = control)
-        expect_identical(class(result), name)
-        expect_true(result$outcome)
-        expect_equal(coef(result), c(b = -Inf, c = -Inf, d = -Inf))
-        expect_equal(coef(classify(result, c(b = 1, d = -1))), 0)
-        expect_equal(coef(classify(result, c(d = -1))), Inf)
-    }
+    result <- detect(fit)
+    expect_identical(class(result), name)
+    expect_true(result$outcome)
+    expect_equal(coef(result), c(b = -Inf, c = -Inf, d = -Inf))
+    expect_equal(coef(classify(result, c(b = 1, d = -1))), 0)
+    expect_equal(coef(classify(result, c(d = -1))), Inf)
     expect_equal(coef(detect(normal)), coef(result))
     expect_identical(result$family$family, "Plackett-Luce")
     expect_identical(result$family$link, "log")

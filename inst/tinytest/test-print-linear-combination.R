@@ -76,31 +76,21 @@ unknown_decision$model$outcome <- NA
 unknown_decision$model$complete <- NULL
 expect_true("Separation: NA" %in% capture.output(print(unknown_decision)))
 
-## The effective implementation reflects overrides without changing the
-## original object's controls. The linear program of the detection is omitted.
-api <- classify(fit, a, control = list(implementation = "lpSolveAPI"))
-expect_identical(api$control$implementation, "lpSolveAPI")
-expect_identical(fit$control$implementation, "ROI")
-expect_identical(api$model, finite$model)
-text <- capture.output(print(api))
-expect_equal(text[1L], "Implementation: lpSolveAPI")
-expect_false(any(grepl("Linear program:|Solver:", text)))
+## The effective solver reflects overrides
 if (requireNamespace("ROI.plugin.glpk", quietly = TRUE)) {
     glpk <- classify(fit, a, control = list(solver = "glpk"))
     expect_identical(glpk$control$solver, "glpk")
     expect_equal(capture.output(print(glpk))[1L], "Implementation: ROI | Solver: glpk")
 }
 
-## The log-binomial finiteness check and contrast report ROI even when
-## lpSolveAPI was requested. The global decision is about infinite estimates.
+## For log-binomial models, the global decision of
+## detect_infinite_estimates() is about infinite estimates.
 log_fit <- glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"),
-               method = "detect_infinite_estimates", implementation = "lpSolveAPI")
-expect_identical(log_fit$control$implementation, "ROI")
+               method = "detect_infinite_estimates")
 text <- capture.output(print(log_fit))
 expect_equal(text[1L], "Implementation: ROI | Solver: lpsolve")
 expect_true("Infinite estimates: FALSE" %in% text)
 log_result <- classify(log_fit, c(ghqs = 1))
-expect_identical(log_result$control$implementation, "ROI")
 expect_identical(log_result$model,
                  list(family = "binomial", link = "log", method = "detect_infinite_estimates",
                       outcome = FALSE, complete = NULL))
@@ -128,7 +118,7 @@ expect_true(any(grepl("0.123", text, fixed = TRUE)))
 expect_false(any(grepl("0.1234567", text, fixed = TRUE)))
 
 ## Printing uses saved information, including when a bound is unresolved;
-## neither backend may be initialized or asked to solve another LP.
+## no solver may be initialized or asked to solve another LP.
 with_mock <- function(name, value, code, package) {
     original <- get(name, asNamespace(package))
     utils::assignInNamespace(name, value, ns = package)
@@ -138,7 +128,7 @@ with_mock <- function(name, value, code, package) {
 unexpected <- function(...) stop("printing must not call a solver")
 with_mock("ROI_solve", unexpected, {
     with_mock("make.lp", unexpected, {
-        for (object in c(cases, list(api, zero, empty))) {
+        for (object in c(cases, list(zero, empty))) {
             expect_silent(capture.output(print(object)))
         }
     }, package = "lpSolveAPI")

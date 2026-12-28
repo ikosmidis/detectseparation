@@ -64,6 +64,13 @@
 #' corresponding retained column. Equivalently, they use unit bounds
 #' in the scaled coordinates.
 #'
+#' Separation and its type depend only on the column space of the
+#' model matrix. The linear program that detects separation and the
+#' one for the type of separation use, in place of the retained
+#' columns, an orthonormal basis of their column space, with each
+#' vector of the basis divided by its largest absolute entry. Their
+#' bounds are unit bounds in the coordinates of that basis.
+#'
 #' [detect_separation()] can be supplied as the `method` argument to
 #' [glm()]. [detectSeparation()] is an alias. [detect_separation()] is
 #' a generic function. Its default method takes a design matrix and a
@@ -149,8 +156,7 @@
 #' model. [detect_infinite_estimates()] checks finiteness using the
 #' likelihood recession cone from Schwendinger et al. (2021), with
 #' \eqn{X_1 d = 0} and \eqn{X_0 d \le 0}. Both functions use this cone
-#' and ROI to classify coefficient estimates. The `control$implementation`
-#' field in a `detect_separation` result refers to the geometric check.
+#' to classify coefficient estimates.
 #'
 #' ## Poisson models
 #'
@@ -341,9 +347,8 @@
 #' ## Coefficient classification
 #'
 #' Coefficient classification first checks finiteness using
-#' `separator_ROI()`, `separator_lpSolveAPI()` (a modified version of
-#' `separator()` from \pkg{safeBinaryRegression}), or `dielb_ROI()`
-#' for the binomial `"log"` link.  If finiteness is established, no
+#' `separator_ROI()`, or `dielb_ROI()` for the binomial `"log"`
+#' link. If finiteness is established, no
 #' coefficient-wise linear programs are needed. Otherwise, two
 #' coefficient-wise linear programs per non-aliased coefficient
 #' minimize and maximize its directional component over the likelihood
@@ -378,6 +383,13 @@
 #' forming any interactions or powers, usually resolves this. The warning
 #' also suggests a smaller `tolerance`. Changing the units of the
 #' covariates has no effect.
+#'
+#' The linear programs that use an orthonormal basis of the columns are
+#' not sensitive to this. These are the one that detects separation,
+#' which [detect_infinite_estimates()] also uses for its check in
+#' models other than log-binomial ones, and the one for the type of
+#' separation. The classifications of the estimates use the columns of
+#' the model matrix.
 #'
 #' A separate warning is issued for columns that are dropped as aliased,
 #' but are only nearly collinear with the other columns.
@@ -436,15 +448,14 @@
 #' are infinite. The reduced-bias estimates can be computed using the
 #' \pkg{brglm2} R package.
 #'
-#' [detect_separation()] was designed in 2017 by Ioannis
-#' Kosmidis for the \pkg{brglm2} R package, after correspondence with
-#' Kjell Konis, and a port of the `separator()` function had been
-#' included in \pkg{brglm2} under the permission of Kjell Konis. In
-#' 2020, [detect_separation()] and
-#' [check_infinite_estimates()] were moved outside
-#' **brglm2** into the dedicated **detectseparation** package. Dirk
-#' Schumacher authored the `separator_ROI()` function, which
-#' depends on the \pkg{ROI} R package and is now the default
+#' [detect_separation()] was designed in 2017 by Ioannis Kosmidis for
+#' the \pkg{brglm2} R package, after correspondence with Kjell Konis,
+#' and a port of the `separator()` function had been included in
+#' \pkg{brglm2} under the permission of Kjell Konis. In 2020,
+#' [detect_separation()] and [check_infinite_estimates()] were moved
+#' outside **brglm2** into the dedicated **detectseparation**
+#' package. Dirk Schumacher authored the `separator_ROI()` function,
+#' which depends on the \pkg{ROI} R package and is now the
 #' implementation used for detecting separation. In 2022, Florian
 #' Schwendinger authored the `dielb_ROI()` function for detecting
 #' infinite estimates in log-binomial regression, and, with Ioannis
@@ -813,7 +824,9 @@ detect_separation.default <- function(x, y, weights = NULL,
                                       log_link = FALSE, coefficient_lps = !log_link)
     out$complete <- NULL
     if (!poisson_family && isTRUE(out$control$separation_type) && isTRUE(out$outcome)) {
-        complete <- separation_type_ROI(x = sweep(out$lp_x, 2L, .column_scales(out$lp_x), "/"),
+        ## The type of separation depends only on the column space
+        x_scaled <- sweep(out$lp_x, 2L, .column_scales(out$lp_x), "/")
+        complete <- separation_type_ROI(x = .orthonormal_basis(x_scaled),
                                         y = out$lp_y,
                                         solver = out$control$solver,
                                         tolerance = out$control$tolerance,
@@ -907,29 +920,28 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #' [detect_infinite_estimates()], and [classify_linear_combination()].
 #'
 #' @aliases detectSeparationControl
-#' @param implementation should the implementation using `ROI` or the
-#'     implementation using `lpSolveAPI` be used? Default is `ROI`. The
-#'     separation type, and the estimates in log-binomial models, are
-#'     always computed with the `ROI` implementation.
+#' @param implementation the implementation to use. The only one is
+#'     `"ROI"`. `"lpSolveAPI"` is deprecated; it gives a warning, and
+#'     `"ROI"` is used.
 #' @param tolerance finite nonnegative threshold for interpreting linear
 #'     program solutions. It is used in comparisons with zero when detecting
 #'     separation, determining its type, and classifying estimates, and in
 #'     checks on feasibility and objective values of returned solutions.
 #'     These comparisons are made after dividing each column of the model
-#'     matrix by its largest absolute entry.
+#'     matrix, or of the orthonormal basis that is used in its place (see
+#'     [detect_separation()]), by its largest absolute entry.
 #'     A smaller value may be necessary if there are nearly collinear
 #'     columns; see [detect_separation()].
 #'     Default is `1e-07`. Solver-specific accuracy settings can be supplied
 #'     through `solver_control`.
-#' @param linear_program should [detect_separation()] solve the
-#'     `"primal"` (default) or `"dual"` linear program for separation
-#'     detection? Only relevant if `implementation = "lpSolveAPI"`.
+#' @param linear_program deprecated, and gives a warning if it is
+#'     specified. It has no effect.
 #' @param purpose deprecated, and gives a warning if it is specified.
 #'     As in version 0.5, with `implementation = "lpSolveAPI"`,
 #'     `purpose = "test"` skips the classification of the estimates,
 #'     except for log-binomial models. Otherwise, `purpose` has no
 #'     effect. Use `classify = FALSE` to skip the classification.
-#' @param solver the solver for the `ROI` implementation. The default is
+#' @param solver the solver to use. The default is
 #'     `"lpsolve"`, which uses the `ROI.plugin.lpsolve` package, or calls
 #'     lpSolve directly when detecting separation or classifying estimates
 #'     without `solver_control`. Alternative solvers are `"glpk"`, `"cbc"`,
@@ -939,9 +951,7 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     package to install.
 #' @param solver_control a list with additional control parameters for
 #'     `solver`. This is solver specific, so consult the corresponding
-#'     documentation. With `implementation = "lpSolveAPI"`, the parameters
-#'     are those of [lpSolveAPI::lp.control()], and are not used in the
-#'     check for separation. Default is `list()`. The solver
+#'     documentation. Default is `list()`. The solver
 #'     `"alabama"` needs starting values, and zeros are used if
 #'     `start` is not specified.
 #' @param separation_type logical. Should [detect_separation()]
@@ -959,10 +969,9 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'
 #' @return
 #'
-#' A list with the supplied `linear_program`, `solver`,
-#' `solver_control`, `tolerance`, `separation_type`,
-#' `implementation`, and `classify`, and with `purpose` if it is
-#' specified. Pass this list to the `control`
+#' A list with the supplied `solver`, `solver_control`, `tolerance`,
+#' `separation_type`, `implementation`, and `classify`, and with
+#' `purpose` if it is specified. Pass this list to the `control`
 #' argument of [detect_separation()] and
 #' [detect_infinite_estimates()].
 #'
@@ -988,14 +997,13 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #' @export
 detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
                                       solver = "lpsolve",
-                                      linear_program = c("primal", "dual"),
+                                      linear_program = NULL,
                                       purpose = NULL,
                                       tolerance = 1e-07,
                                       solver_control = list(),
                                       separation_type = FALSE,
                                       classify = TRUE) {
     implementation <- match.arg(implementation)
-    linear_program <- match.arg(linear_program)
     if (!is.numeric(tolerance) || is.complex(tolerance) || length(tolerance) != 1L ||
         !is.finite(tolerance) || tolerance < 0) {
         stop("tolerance must be a finite nonnegative number")
@@ -1007,15 +1015,25 @@ detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
         stop("classify must be TRUE or FALSE")
     }
     check_ROI_solver(solver)
-    control <- list(linear_program = linear_program,
-                    solver = solver,
+    control <- list(solver = solver,
                     solver_control = solver_control,
                     tolerance = tolerance,
                     separation_type = separation_type,
                     implementation = implementation,
                     classify = classify)
+    ## `implementation = "lpSolveAPI"`, `linear_program` and `purpose` are
+    ## deprecated
+    if (implementation == "lpSolveAPI") {
+        warning("`implementation = \"lpSolveAPI\"` is deprecated and will be removed; ",
+                "the \"ROI\" implementation is used", call. = FALSE)
+    }
+    if (!is.null(linear_program)) {
+        match.arg(linear_program, c("primal", "dual"))
+        warning("`linear_program` is deprecated and will be removed; it has no effect",
+                call. = FALSE)
+    }
     if (!is.null(purpose)) {
-        ## Deprecated. .detect_infinite_estimates() uses it as in version 0.5.
+        ## .detect_infinite_estimates() uses it as in version 0.5.
         control$purpose <- match.arg(purpose, c("find", "test"))
         warning("`purpose` is deprecated and will be removed; to skip the classification ",
                 "use `classify = FALSE`", call. = FALSE)

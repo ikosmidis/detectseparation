@@ -14,26 +14,15 @@ lizards_separation <- glm(cbind(grahami, opalinus) ~ height + diameter +
 expect_equal(coef(endometrial_separation), c(0L, -Inf, 0L, 0L), check.attributes = FALSE)
 expect_equal(coef(lizards_separation), rep(0L, 6), check.attributes = FALSE)
 
-## endometrial using lpSolveAPI
-endometrial_separation_lpsolve <- glm(HG ~ I(-NV) + PI + EH, data = endometrial,
-                                      family = binomial("cloglog"),
-                                      method = "detect_separation",
-                                      implementation = "lpSolveAPI")
-
-## testing lpSolveAPI implementation options
-endometrial_separation_lpsolve2 <- update(endometrial_separation_lpsolve,
-                                          linear_program = "dual",
-                                          classify = FALSE)
-
 ## test output
 expect_stdout(print(endometrial_separation), "ROI \\| Solver: lpsolve")
 expect_stdout(print(endometrial_separation), "0: finite value, Inf: infinity, -Inf: -infinity")
 expect_stdout(print(endometrial_separation), "Separation: TRUE")
 expect_stdout(print(lizards_separation), "ROI \\| Solver: lpsolve")
 expect_stdout(print(lizards_separation), "0: finite value, Inf: infinity, -Inf: -infinity")
-expect_stdout(print(endometrial_separation_lpsolve), "Implementation: lpSolveAPI \\| Linear program: primal\\nFamily")
-expect_stdout(print(endometrial_separation_lpsolve), "Separation: TRUE")
-expect_stdout(print(endometrial_separation_lpsolve2), "Implementation: lpSolveAPI \\| Linear program: dual\\nFamily: binomial \\| Link: cloglog\\nSeparation: TRUE$")
+## Without the classification, the output ends with the decision
+expect_stdout(print(update(endometrial_separation, classify = FALSE)),
+              "Implementation: ROI \\| Solver: lpsolve\\nFamily: binomial \\| Link: cloglog\\nSeparation: TRUE$")
 
 ## Test separation type detection
 counterexample_x <- rbind(c(1, -1, 2),
@@ -50,15 +39,6 @@ expect_true(counterexample_separation$outcome)
 expect_true(counterexample_separation$complete)
 expect_stdout(print(counterexample_separation), "Separation: TRUE \\(complete\\)")
 
-counterexample_separation_lpsolve <- detect_separation(x = counterexample_x,
-                                                       y = counterexample_y,
-                                                       family = binomial(),
-                                                       control = list(implementation = "lpSolveAPI",
-                                                                      linear_program = "primal",
-                                                                      separation_type = TRUE))
-expect_true(counterexample_separation_lpsolve$outcome)
-expect_true(counterexample_separation_lpsolve$complete)
-
 overlap_x <- cbind(1, c(-1, 0, 1, 2))
 overlap_y <- c(0, 1, 0, 1)
 overlap_separation <- detect_separation(x = overlap_x,
@@ -70,13 +50,10 @@ expect_null(overlap_separation$complete)
 
 ## Complete separation by a small margin is not quasi-complete
 small_margin <- data.frame(y = c(0, 0, 1, 1), x = c(-1, -1e-05, 1e-05, 1))
-for (implementation in c("ROI", "lpSolveAPI")) {
-    result <- glm(y ~ x, data = small_margin, family = binomial(), method = "detect_separation",
-                  separation_type = TRUE, implementation = implementation)
-    expect_true(result$complete, info = implementation)
-    expect_equal(unname(result$classification), c("indeterminate", "positive infinity"),
-                 info = implementation)
-}
+result <- glm(y ~ x, data = small_margin, family = binomial(), method = "detect_separation",
+              separation_type = TRUE)
+expect_true(result$complete)
+expect_equal(unname(result$classification), c("indeterminate", "positive infinity"))
 
 ## The separation type is also determined with a solver that needs starting
 ## values, which are for the direction only

@@ -71,9 +71,8 @@
 + In `classify_linear_combination()`, a `solver_control` that is
   specified replaces the one stored in the object, instead of being
   merged with it. So, `solver_control = list()` resets it. The stored
-  `solver_control` is not used if `implementation` or `solver` is
-  specified, because its settings are for the stored implementation
-  and solver.
+  `solver_control` is not used if `solver` is specified, because its
+  settings are for the stored solver.
 
 + The print methods for the output of `detect_separation()` and
   `detect_infinite_estimates()` show the family and link.
@@ -92,17 +91,33 @@
   columns that are only nearly collinear with the others are dropped
   as aliased.
 
++ The linear program that detects separation uses an orthonormal
+  basis of the columns of the model matrix in place of the columns,
+  and so does the linear program for the type of separation. With
+  nearly collinear columns, for example with a covariate that varies
+  little relative to its distance from zero, the solvers could fail
+  or report separation where there is none, and complete separation
+  could be reported as quasi-complete.
+
 + The default `tolerance` in `detect_separation_control()` is `1e-07`
   instead of `1e-04`.
+
++ `implementation = "lpSolveAPI"` and the `linear_program` argument
+  of `detect_separation_control()` are deprecated, and give a warning
+  if they are specified. The port of `separator()` from the
+  **safeBinaryRegression** R package is removed. With `implementation
+  = "lpSolveAPI"`, the `"ROI"` implementation is used, so `solver` and
+  `solver_control` have the same effect as with `implementation =
+  "ROI"`, and `linear_program` has no effect. The results and the
+  print methods show `"ROI"` as the implementation, and the output of
+  `detect_separation_control()` does not have `linear_program`.
 
 + The `purpose` argument of `detect_separation_control()` is
   deprecated, and gives a warning if it is specified. As before, with
   `implementation = "lpSolveAPI"`, `purpose = "test"` skips the
   classification of the estimates, except for log-binomial models.
-  Use `classify = FALSE` instead. With `implementation =
-  "lpSolveAPI"`, separation is always detected using the linear
-  programs that find a separating direction, and the print methods
-  no longer show the purpose.
+  Use `classify = FALSE` instead. The print methods no longer show
+  the purpose.
 
 + `detect_separation_control()` gives an error if `separation_type` is
   not `TRUE` or `FALSE`. 
@@ -120,10 +135,6 @@
 + `detect_separation()`, `detect_infinite_estimates()`, and
   `classify_linear_combination()` handle the `quasibinomial()` and
   `quasipoisson()` families correctly.
-
-+ The linear programs for classifying estimates with `implementation =
-  "lpSolveAPI"` use the default pivoting rule and simplex type of
-  lpSolve.
 
 + `detect_separation()` with `separation_type = TRUE` no longer fails
   with the `"alabama"` solver.

@@ -7,8 +7,7 @@ overlap <- data.frame(y = rep(c(0, 1), 3), x = rep(c(-1, 0, 1), each = 2))
 weighted <- data.frame(y = c(0, 1, 0, 1, 1), x = c(-1, -1, 1, 1, 0),
                         duplicate = c(-2, -2, 2, 2, 3), w = c(1, 1, 1, 1, 0),
                         success = c(0, 2, 0, 1, 0), failure = c(2, 0, 1, 2, 0))
-controls <- list(ROI_lpsolve = list(implementation = "ROI"),
-                 lpSolveAPI = list(implementation = "lpSolveAPI"))
+controls <- list(ROI_lpsolve = list(implementation = "ROI"))
 for (solver in c("glpk", "ecos")) {
     if (requireNamespace(paste0("ROI.plugin.", solver), quietly = TRUE)) {
         controls[[paste0("ROI_", solver)]] <- list(implementation = "ROI", solver = solver)
@@ -103,14 +102,11 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
 
     ## Objects without classifications retain enough metadata for a
     ## subsequent explicit classification.
-    for (linear_program in c("primal", "dual")) {
-        unclassified <- update(fit, implementation = "lpSolveAPI",
-                               linear_program = linear_program, classify = FALSE)
-        expect_null(coef(unclassified))
-        expect_equal(classify(unclassified, c(PI = 1, "NVabsent:PI" = 1))$classification,
-                     "finite")
-        expect_equal(classify(unclassified, c("(Intercept)" = 1))$coefficients, Inf)
-    }
+    unclassified <- update(fit, classify = FALSE)
+    expect_null(coef(unclassified))
+    expect_equal(classify(unclassified, c(PI = 1, "NVabsent:PI" = 1))$classification,
+                 "finite")
+    expect_equal(classify(unclassified, c("(Intercept)" = 1))$coefficients, Inf)
 
     ## Zero contrasts and zero-rank designs keep aliasing and finiteness
     ## distinct. An empty model accepts the empty vector as its zero contrast.
@@ -153,7 +149,7 @@ expect_error(classify(fit, structure(1, names = NA_character_)), "names of `a` m
 expect_error(classify(fit, c(ABCDE = 1)), "Unknown coefficient names in `a`: ABCDE")
 ## Invalid controls are stopped when their entries are matched to the
 ## arguments of detect_separation_control()
-for (control in list(1, list(1), list(tolerance = 1e-08, "lpSolveAPI"),
+for (control in list(1, list(1), list(tolerance = 1e-08, 1),
                      structure(list(1), names = NA_character_))) {
     expect_error(classify(fit, c(PI = 1), control = control))
 }
@@ -165,8 +161,8 @@ expect_error(classify(fit, c(PI = 1), control = list(unknown = TRUE)), "unused a
 ## Control settings can be specified directly. The others are the stored ones
 for (method in c("detect_separation", "detect_infinite_estimates")) {
     result <- update(fit, method = method, tolerance = 1e-05)
-    direct <- classify(result, c(PI = 1), implementation = "lpSolveAPI")
-    expect_equal(direct, classify(result, c(PI = 1), control = list(implementation = "lpSolveAPI")),
+    direct <- classify(result, c(PI = 1), separation_type = TRUE)
+    expect_equal(direct, classify(result, c(PI = 1), control = list(separation_type = TRUE)),
                  info = method)
     expect_identical(direct$control$tolerance, 1e-05, info = method)
     expect_equal(classify(result, c(PI = 1), list()), classify(result, c(PI = 1)), info = method)
@@ -209,38 +205,13 @@ with_mock_lp(".lp_ranges", unexpected, {
     expect_null(out$lp)
 })
 
-## Zero contrasts initialize neither backend's solver, and no global LP is
-## repeated when classifying a nonzero contrast.
-with_mock_lp("ROI_solve", unexpected, {
-    expect_equal(classify(fit, c(PI = 0))$classification, "finite")
-}, package = "ROI")
+## Zero contrasts do not initialize the solver, and no global LP is repeated
+## when classifying a nonzero contrast.
 with_mock_lp("make.lp", unexpected, {
-    expect_equal(classify(fit, c(PI = 0),
-                          control = list(implementation = "lpSolveAPI"))$classification, "finite")
+    expect_equal(classify(fit, c(PI = 0))$classification, "finite")
 }, package = "lpSolveAPI")
 with_mock_lp("separator_ROI", unexpected, {
     expect_equal(classify(fit, c("(Intercept)" = 1))$coefficients, Inf)
-})
-
-## Explicit overrides select a new backend; log-binomial classification
-## still uses ROI when the inherited or supplied implementation is lpSolveAPI.
-with_mock_lp(".ROI_solver", unexpected, {
-    expect_equal(classify(fit, c("(Intercept)" = 1),
-                          control = list(implementation = "lpSolveAPI"))$coefficients, Inf)
-})
-roi_solver <- detectseparation:::.ROI_solver
-roi <- new.env(parent = emptyenv())
-roi$calls <- 0L
-with_mock_lp(".ROI_solver", function(...) {
-    roi$calls <- roi$calls + 1L
-    roi_solver(...)
-}, {
-    expect_equal(classify(unclassified, c("(Intercept)" = 1),
-                          control = list(implementation = "ROI"))$coefficients, Inf)
-    expect_equal(roi$calls, 1L)
-    expect_equal(classify(log_fit, c(x = 1),
-                          control = list(implementation = "lpSolveAPI"))$coefficients, -Inf)
-    expect_equal(roi$calls, 2L)
 })
 
 ## The settings in `control` replace the stored ones, and the other stored
@@ -267,20 +238,12 @@ with_mock_lp(".lp_ranges", small_bounds, {
     expect_equal(captured$solver_control, list(replaced = 3))
     classify(controlled, c(PI = 1), solver_control = list())
     expect_equal(captured$solver_control, list())
-    ## The stored `solver_control` is for the stored implementation and solver
-    classify(controlled, c(PI = 1), implementation = "lpSolveAPI")
-    expect_equal(captured$solver_control, list())
+    ## The stored `solver_control` is for the stored solver
     classify(controlled, c(PI = 1), solver = "lpsolve")
     expect_equal(captured$solver_control, list())
-    classify(controlled, c(PI = 1), implementation = "lpSolveAPI",
-             solver_control = list(replaced = 3))
+    classify(controlled, c(PI = 1), solver = "lpsolve", solver_control = list(replaced = 3))
     expect_equal(captured$solver_control, list(replaced = 3))
 })
-
-## Settings for an ROI solver are not passed on to lpSolveAPI
-verbose <- update(fit, solver_control = list(verbose = 0))
-expect_equal(classify(verbose, c(PI = 1), implementation = "lpSolveAPI")$coefficients,
-             classify(verbose, c(PI = 1))$coefficients)
 
 ## The solver "alabama" needs starting values. Zeros are used if none are
 ## specified. They are not stored, so the solver can change in either direction

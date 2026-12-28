@@ -1,13 +1,11 @@
 ## The internal functions have no default tolerance, which comes from the
-## control settings, as do the implementation and the solver for the ranges.
-## These are the tolerances for the tests in this file.
+## control settings, as does the solver for the ranges. These are the
+## tolerances for the tests in this file.
 with_tolerance <- function(f, default) function(..., tolerance = default) f(..., tolerance = tolerance)
 lp_ranges <- function(A, a, ...) {
     control <- detectseparation::detect_separation_control(tolerance = 1e-04, ...)
     detectseparation:::.lp_ranges(A, a = a, control = control)
 }
-roi <- function(A, a, ...) lp_ranges(A, a, implementation = "ROI", ...)
-api <- function(A, a, ...) lp_ranges(A, a, implementation = "lpSolveAPI", ...)
 coefficient_ranges <- function(A, ...) lp_ranges(A, NULL, ...)
 separator <- detectseparation:::separator_ROI
 separation_type <- with_tolerance(detectseparation:::separation_type_ROI, 1e-03)
@@ -111,14 +109,13 @@ rownames(expected) <- names(contrasts)
 expected_status <- matrix(0L, length(contrasts), 2L, dimnames = dimnames(expected))
 expected_scale <- setNames(c(1, 1, 1, 2, 3, 2, 0), names(contrasts))
 
-backends <- list(ROI_lpsolve = function(A, a) roi(A, a), lpSolveAPI = api)
-coefficient_backends <- list(ROI_lpsolve = function(A) coefficient_ranges(A),
-                    lpSolveAPI = function(A) coefficient_ranges(A, implementation = "lpSolveAPI"))
+backends <- list(ROI_lpsolve = function(A, a) lp_ranges(A, a))
+coefficient_backends <- list(ROI_lpsolve = function(A) coefficient_ranges(A))
 for (solver in c("glpk", "ecos")) {
     if (requireNamespace(paste0("ROI.plugin.", solver), quietly = TRUE)) {
         backends[[paste0("ROI_", solver)]] <- local({
             selected_solver <- solver
-            function(A, a) roi(A, a, solver = selected_solver)
+            function(A, a) lp_ranges(A, a, solver = selected_solver)
         })
         coefficient_backends[[paste0("ROI_", solver)]] <- local({
             selected_solver <- solver
@@ -277,11 +274,6 @@ for (calculate in backends) {
     expect_error(calculate(A, diag(3)), "a must be a vector with one entry per column of A")
 }
 
-## Solver controls cannot override minimization or maximization.
-controlled <- api(A, contrasts$unequal, solver_control = list(sense = "max", presolve = "rows"))
-expect_equal(unname(controlled$ranges), matrix(c(-1, 1), 1L, 2L), tolerance = 1e-04)
-expect_true(all(controlled$status == 0L))
-
 ## Reuse one solver setup across two solves per nonzero objective.
 for (a in list(NULL, c(2, 3))) {
     calls <- new.env(parent = emptyenv())
@@ -306,9 +298,9 @@ for (i in 1:10) {
     A <- A * sign(drop(A %*% c(0, 1, 0.5, 0, 2)))
     colnames(A) <- paste0("b", 1:5)
     for (a in list(NULL, c(1, -1, 0, 0, 2))) {
-        direct <- roi(A, a)
+        direct <- lp_ranges(A, a)
         ## verbose = 0 is the default in ROI.plugin.lpsolve
-        through_roi <- roi(A, a, solver_control = list(verbose = 0))
+        through_roi <- lp_ranges(A, a, solver_control = list(verbose = 0))
         for (component in c("ranges", "normalized_ranges", "scale")) {
             expect_equal(direct[[component]], through_roi[[component]], info = component)
         }

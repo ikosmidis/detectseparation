@@ -179,6 +179,13 @@ units, where \eqn{s_j} is the largest absolute entry of the
 corresponding retained column. Equivalently, they use unit bounds
 in the scaled coordinates.
 
+Separation and its type depend only on the column space of the
+model matrix. The linear program that detects separation and the
+one for the type of separation use, in place of the retained
+columns, an orthonormal basis of their column space, with each
+vector of the basis divided by its largest absolute entry. Their
+bounds are unit bounds in the coordinates of that basis.
+
 \code{\link[=detect_separation]{detect_separation()}} can be supplied as the \code{method} argument to
 \code{\link[=glm]{glm()}}. \code{\link[=detectSeparation]{detectSeparation()}} is an alias. \code{\link[=detect_separation]{detect_separation()}} is
 a generic function. Its default method takes a design matrix and a
@@ -263,8 +270,7 @@ which can coexist with a finite likelihood maximizer in a log-binomial
 model. \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} checks finiteness using the
 likelihood recession cone from Schwendinger et al. (2021), with
 \eqn{X_1 d = 0} and \eqn{X_0 d \le 0}. Both functions use this cone
-and ROI to classify coefficient estimates. The \code{control$implementation}
-field in a \code{detect_separation} result refers to the geometric check.
+to classify coefficient estimates.
 }
 
 \subsection{Poisson models}{
@@ -462,9 +468,8 @@ in its matched set.
 \subsection{Coefficient classification}{
 
 Coefficient classification first checks finiteness using
-\code{separator_ROI()}, \code{separator_lpSolveAPI()} (a modified version of
-\code{separator()} from \pkg{safeBinaryRegression}), or \code{dielb_ROI()}
-for the binomial \code{"log"} link.  If finiteness is established, no
+\code{separator_ROI()}, or \code{dielb_ROI()} for the binomial \code{"log"}
+link. If finiteness is established, no
 coefficient-wise linear programs are needed. Otherwise, two
 coefficient-wise linear programs per non-aliased coefficient
 minimize and maximize its directional component over the likelihood
@@ -501,6 +506,13 @@ and the results depend on \code{tolerance}. Centering the covariates, before
 forming any interactions or powers, usually resolves this. The warning
 also suggests a smaller \code{tolerance}. Changing the units of the
 covariates has no effect.
+
+The linear programs that use an orthonormal basis of the columns are
+not sensitive to this. These are the one that detects separation,
+which \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} also uses for its check in
+models other than log-binomial ones, and the one for the type of
+separation. The classifications of the estimates use the columns of
+the model matrix.
 
 A separate warning is issued for columns that are dropped as aliased,
 but are only nearly collinear with the other columns.
@@ -560,15 +572,14 @@ finite values, even when some of the maximum likelihood estimates
 are infinite. The reduced-bias estimates can be computed using the
 \pkg{brglm2} R package.
 
-\code{\link[=detect_separation]{detect_separation()}} was designed in 2017 by Ioannis
-Kosmidis for the \pkg{brglm2} R package, after correspondence with
-Kjell Konis, and a port of the \code{separator()} function had been
-included in \pkg{brglm2} under the permission of Kjell Konis. In
-2020, \code{\link[=detect_separation]{detect_separation()}} and
-\code{\link[=check_infinite_estimates]{check_infinite_estimates()}} were moved outside
-\strong{brglm2} into the dedicated \strong{detectseparation} package. Dirk
-Schumacher authored the \code{separator_ROI()} function, which
-depends on the \pkg{ROI} R package and is now the default
+\code{\link[=detect_separation]{detect_separation()}} was designed in 2017 by Ioannis Kosmidis for
+the \pkg{brglm2} R package, after correspondence with Kjell Konis,
+and a port of the \code{separator()} function had been included in
+\pkg{brglm2} under the permission of Kjell Konis. In 2020,
+\code{\link[=detect_separation]{detect_separation()}} and \code{\link[=check_infinite_estimates]{check_infinite_estimates()}} were moved
+outside \strong{brglm2} into the dedicated \strong{detectseparation}
+package. Dirk Schumacher authored the \code{separator_ROI()} function,
+which depends on the \pkg{ROI} R package and is now the
 implementation used for detecting separation. In 2022, Florian
 Schwendinger authored the \code{dielb_ROI()} function for detecting
 infinite estimates in log-binomial regression, and, with Ioannis

@@ -134,13 +134,6 @@ installed, we can use the `glpk` solver.
 update(endo_sep, solver = "glpk")
 ```
 
-We can instead ask for the implementation using
-[**lpSolveAPI**](https://CRAN.R-project.org/package=lpSolveAPI)
-directly
-
-```{r,  echo = TRUE, eval = TRUE}
-update(endo_sep, implementation = "lpSolveAPI")
-```
 See `?detect_separation_control` for more options.
 
 ## Fitting under separation

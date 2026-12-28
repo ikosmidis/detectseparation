@@ -72,8 +72,7 @@ for (vary in c(FALSE, TRUE)) {
             expect_identical(names(coef(result)), names(coef(fit)), info = info)
             expect_identical(result$outcome, expected$outcome, info = info)
         }
-        result <- detect_separation(fit, control = list(implementation = "lpSolveAPI",
-                                                        separation_type = TRUE))
+        result <- detect_separation(fit, control = list(separation_type = TRUE))
         expected <- by_hand(model_matrix(d), d$ch, d$id, control = list(separation_type = TRUE))
         expect_identical(flags(result), flags(expected), info = info)
         expect_identical(result$complete, expected$complete, info = info)
@@ -179,16 +178,11 @@ travellers <- transform(as.data.frame(ModeCanada),
                                        labels = c("neither", "urban", "income", "both")))
 transport <- mlogit::mlogit(choice ~ cost + freq + ovt | group, data = travellers,
                             idx = c("case", "alt"), iterlim = 0)
-for (implementation in c("ROI", "lpSolveAPI")) {
-    control <- list(implementation = implementation)
-    expect_silent(detect_separation(transport, control = control))
-    result <- suppressWarnings(detect_separation(transport, control = control))
-    expect_identical(names(which(flags(result) == "negative infinity")), "groupboth:bus",
-                     info = implementation)
-    expect_equal(sum(flags(result) == "finite"), 14, info = implementation)
-    contrast <- suppressWarnings(classify(result, c("groupboth:bus" = 1, "groupboth:car" = -1)))
-    expect_equal(coef(contrast), -Inf, info = implementation)
-}
+expect_silent(result <- detect_separation(transport))
+expect_identical(names(which(flags(result) == "negative infinity")), "groupboth:bus")
+expect_equal(sum(flags(result) == "finite"), 14)
+contrast <- suppressWarnings(classify(result, c("groupboth:bus" = 1, "groupboth:car" = -1)))
+expect_equal(coef(contrast), -Inf)
 
 ## Rankings of the alternatives are sequences of choices
 data("Game", package = "mlogit")

@@ -16,11 +16,10 @@
 #'     order. Omitted weights are zero.
 #' @param control a named list overriding selected controls among those
 #'     stored in `object`. With `NULL` or an empty list, the stored controls
-#'     are used. The stored `solver_control` is not used if
-#'     `implementation` or `solver` is specified.
-#'     See [detect_separation_control()]. `linear_program`,
-#'     `separation_type`, and `classify` do not affect these
-#'     calculations. Log-binomial calculations use ROI.
+#'     are used. The stored `solver_control` is not used if `solver`
+#'     is specified. See [detect_separation_control()].
+#'     `separation_type` and `classify` do not affect these
+#'     calculations.
 #' @param ... arguments used to form the default `control` argument, if
 #'     it is not supplied. They are ignored otherwise, and by the print
 #'     method.
@@ -131,8 +130,7 @@
 #'     `normalized_ranges`, the bounds before multiplication by `scale`.}
 #'
 #' \item{control}{The effective controls for the linear-combination
-#'     calculation, including overrides. The implementation is `"ROI"`
-#'     for log-binomial models.}
+#'     calculation, including overrides.}
 #'
 #' \item{model}{A list recording the original model's `family`,
 #'     `link`, source `method`, global `outcome`, and separation type
@@ -217,17 +215,17 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
         a <- full_a
     }
     # The stored settings are used for those that are not in `control`. The
-    # stored `solver_control` is for the stored implementation and solver.
+    # stored `solver_control` is for the stored solver.
     stored <- object$control[setdiff(names(object$control), names(control))]
-    if (any(c("implementation", "solver") %in% names(control))) {
+    if ("solver" %in% names(control)) {
         stored$solver_control <- NULL
     }
     control <- do.call("detect_separation_control", c(control, stored))
+    # `implementation = "lpSolveAPI"` is deprecated, and is not kept in the
+    # output
+    control$implementation <- "ROI"
     response_family <- .response_family(object$family)
     log_link <- isTRUE(response_family == "binomial") && isTRUE(object$family$link == "log")
-    if (log_link) {
-        control$implementation <- "ROI"
-    }
     model <- list(family = object$family$family, link = object$family$link,
                   method = if (inherits(object, "detect_separation")) "detect_separation" else
                       "detect_infinite_estimates",
@@ -265,7 +263,7 @@ classify_linear_combination.detect_separation <- classify_linear_combination.det
 #' @param digits number of significant digits used to display the combination weights.
 #' @export
 print.linear_combination <- function(x, digits = max(5L, getOption("digits") - 3L), ...) {
-    .print_implementation(x$control, detection = FALSE)
+    .print_implementation(x$control)
     .print_family(x$model)
     if (identical(x$model$method, "detect_separation")) {
         .print_separation(x$model$outcome, x$model$complete)

@@ -1,21 +1,21 @@
 ## test defaults
 out0 <- detect_separation_control()
 
-expect_equal(out0$linear_program, "primal")
 expect_equal(out0$solver, "lpsolve")
 expect_equal(out0$tolerance, 1e-07)
 expect_equal(out0$implementation, "ROI")
 expect_true(out0$classify)
 expect_false(detect_separation_control(classify = FALSE)$classify)
 
-## test arguments
-out1 <- detect_separation_control(implementation = "lpSolveAPI", linear_program = "dual", solver_control = list(abs = 2), tolerance = 1e-07)
-
-expect_equal(out1$linear_program, "dual")
-expect_equal(out1$tolerance, 1e-07)
-expect_equal(out1$implementation, "lpSolveAPI")
-
-## `purpose` is deprecated, and is in the list only if it is specified
+## `implementation = "lpSolveAPI"`, `linear_program` and `purpose` are
+## deprecated. `linear_program` is not in the list, and `purpose` is only if
+## it is specified
+expect_warning(api <- detect_separation_control(implementation = "lpSolveAPI"),
+               "`implementation = \"lpSolveAPI\"` is deprecated", fixed = TRUE)
+expect_identical(api, replace(out0, "implementation", "lpSolveAPI"))
+expect_warning(dual <- detect_separation_control(linear_program = "dual"),
+               "`linear_program` is deprecated")
+expect_identical(dual, out0)
 expect_warning(test <- detect_separation_control(purpose = "test"), "`purpose` is deprecated")
 expect_identical(test, c(out0, list(purpose = "test")))
 

@@ -8,7 +8,7 @@
 detect_separation_control(
   implementation = c("ROI", "lpSolveAPI"),
   solver = "lpsolve",
-  linear_program = c("primal", "dual"),
+  linear_program = NULL,
   purpose = NULL,
   tolerance = 1e-07,
   solver_control = list(),
@@ -19,7 +19,7 @@ detect_separation_control(
 detectSeparationControl(
   implementation = c("ROI", "lpSolveAPI"),
   solver = "lpsolve",
-  linear_program = c("primal", "dual"),
+  linear_program = NULL,
   purpose = NULL,
   tolerance = 1e-07,
   solver_control = list(),
@@ -28,12 +28,11 @@ detectSeparationControl(
 )
 }
 \arguments{
-\item{implementation}{should the implementation using \code{ROI} or the
-implementation using \code{lpSolveAPI} be used? Default is \code{ROI}. The
-separation type, and the estimates in log-binomial models, are
-always computed with the \code{ROI} implementation.}
+\item{implementation}{the implementation to use. The only one is
+\code{"ROI"}. \code{"lpSolveAPI"} is deprecated; it gives a warning, and
+\code{"ROI"} is used.}
 
-\item{solver}{the solver for the \code{ROI} implementation. The default is
+\item{solver}{the solver to use. The default is
 \code{"lpsolve"}, which uses the \code{ROI.plugin.lpsolve} package, or calls
 lpSolve directly when detecting separation or classifying estimates
 without \code{solver_control}. Alternative solvers are \code{"glpk"}, \code{"cbc"},
@@ -42,9 +41,8 @@ without \code{solver_control}. Alternative solvers are \code{"glpk"}, \code{"cbc
 \code{ROI.plugin.[solver]} is not installed, an error names the
 package to install.}
 
-\item{linear_program}{should \code{\link[=detect_separation]{detect_separation()}} solve the
-\code{"primal"} (default) or \code{"dual"} linear program for separation
-detection? Only relevant if \code{implementation = "lpSolveAPI"}.}
+\item{linear_program}{deprecated, and gives a warning if it is
+specified. It has no effect.}
 
 \item{purpose}{deprecated, and gives a warning if it is specified.
 As in version 0.5, with \code{implementation = "lpSolveAPI"},
@@ -57,7 +55,8 @@ program solutions. It is used in comparisons with zero when detecting
 separation, determining its type, and classifying estimates, and in
 checks on feasibility and objective values of returned solutions.
 These comparisons are made after dividing each column of the model
-matrix by its largest absolute entry.
+matrix, or of the orthonormal basis that is used in its place (see
+\code{\link[=detect_separation]{detect_separation()}}), by its largest absolute entry.
 A smaller value may be necessary if there are nearly collinear
 columns; see \code{\link[=detect_separation]{detect_separation()}}.
 Default is \code{1e-07}. Solver-specific accuracy settings can be supplied
@@ -65,9 +64,7 @@ through \code{solver_control}.}
 
 \item{solver_control}{a list with additional control parameters for
 \code{solver}. This is solver specific, so consult the corresponding
-documentation. With \code{implementation = "lpSolveAPI"}, the parameters
-are those of \code{\link[lpSolveAPI:lp.control]{lpSolveAPI::lp.control()}}, and are not used in the
-check for separation. Default is \code{list()}. The solver
+documentation. Default is \code{list()}. The solver
 \code{"alabama"} needs starting values, and zeros are used if
 \code{start} is not specified.}
 
@@ -85,10 +82,9 @@ calculations are also skipped. Use \code{\link[=classify_linear_combination]{cla
 to classify a coefficient or linear combination on demand.}
 }
 \value{
-A list with the supplied \code{linear_program}, \code{solver},
-\code{solver_control}, \code{tolerance}, \code{separation_type},
-\code{implementation}, and \code{classify}, and with \code{purpose} if it is
-specified. Pass this list to the \code{control}
+A list with the supplied \code{solver}, \code{solver_control}, \code{tolerance},
+\code{separation_type}, \code{implementation}, and \code{classify}, and with
+\code{purpose} if it is specified. Pass this list to the \code{control}
 argument of \code{\link[=detect_separation]{detect_separation()}} and
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}.
 }

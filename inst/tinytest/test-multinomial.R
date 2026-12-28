@@ -74,20 +74,18 @@ expected <- structure(c(t(expected)),
 males <- c("Reptile:lakeTrafford" = 1, "Reptile:lakeOklawaha" = -1)
 females <- c("Reptile:lakeGeorge" = 1, "Reptile:genderFemale:lakeGeorge" = 1)
 for (name in names(functions)) {
-    for (control in list(list(implementation = "ROI"), list(implementation = "lpSolveAPI"))) {
-        for (fit in list(food_mult, food_br)) {
-            info <- paste(name, control$implementation, class(fit)[1])
-            expect_silent(result <- functions[[name]](fit, control = control))
-            expect_identical(class(result), name, info = info)
-            expect_true(result$outcome, info = info)
-            expect_equal(coef(result), expected, info = info)
-            expect_identical(unname(result$classification[is.na(expected)]),
-                             rep("indeterminate", 2), info = info)
-            expect_identical(result$family$family, "multinomial", info = info)
-            expect_identical(result$family$link, "logit", info = info)
-            expect_equal(coef(classify(result, males)), 0, info = info)
-            expect_equal(coef(classify(result, females)), 0, info = info)
-        }
+    for (fit in list(food_mult, food_br)) {
+        info <- paste(name, class(fit)[1])
+        expect_silent(result <- functions[[name]](fit))
+        expect_identical(class(result), name, info = info)
+        expect_true(result$outcome, info = info)
+        expect_equal(coef(result), expected, info = info)
+        expect_identical(unname(result$classification[is.na(expected)]),
+                         rep("indeterminate", 2), info = info)
+        expect_identical(result$family$family, "multinomial", info = info)
+        expect_identical(result$family$link, "logit", info = info)
+        expect_equal(coef(classify(result, males)), 0, info = info)
+        expect_equal(coef(classify(result, females)), 0, info = info)
     }
 }
 food_sep <- detect_separation(food_mult)

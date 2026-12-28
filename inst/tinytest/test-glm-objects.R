@@ -53,7 +53,6 @@ for (name in names(functions)) {
     for (label in names(fits)) {
         expect_same(fits[[label]], name, info = label)
     }
-    expect_same(fits$logit, name, list(implementation = "lpSolveAPI"), info = "lpSolveAPI")
     expect_same(fits$logit, name, list(classify = FALSE), info = "classify = FALSE")
 }
 expect_same(fits$logit, "detect_separation", list(separation_type = TRUE), info = "type")

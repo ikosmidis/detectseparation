@@ -24,22 +24,4 @@ if (requireNamespace("AER", quietly = TRUE)) {
                                       solver_control = list(start = rep(1, 6)))
         expect_equal(coef(murder_sep_lpsolve), coef(murder_sep_alabama1))
     }
-
-    murder_sep_lpSolveAPI <- update(murder_sep_lpsolve,
-                                    implementation = "lpSolveAPI")
-    expect_equal(coef(murder_sep_lpsolve), coef(murder_sep_lpSolveAPI))
-
 }
-
-
-data("endometrial", package = "detectseparation")
-endo_sep_konis <- glm(HG ~ I(-NV) + PI + EH, data = endometrial,
-                      family = binomial("cloglog"),
-                      method = "detect_separation",
-                      implementation = "lpSolveAPI")
-
-endo_sep_new <- update(endo_sep_konis, implementation = "ROI")
-
-
-expect_identical(endo_sep_konis$outcome, endo_sep_new$outcome)
-expect_equal(coef(endo_sep_konis), coef(endo_sep_new))

@@ -250,8 +250,7 @@ counts has an infinite log-rate estimate:
     classify_linear_combination(poisson_sep, c(group = 1))
 
 `method = "detect_infinite_estimates"` gives the same classifications.
-The selected LP implementation is used for Poisson models, and
-`separation_type` is ignored.
+For Poisson models, `separation_type` is ignored.
 
 The post-fit diagnostic `check_infinite_estimates()` also accepts
 Poisson fits. It refits the original model and monitors standard-error

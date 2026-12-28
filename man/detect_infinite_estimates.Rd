@@ -131,10 +131,9 @@ theoretical results.
 For log-binomial models, geometric separation can coexist with a
 finite likelihood maximizer. The global finiteness check uses the
 linear program of Schwendinger et al. (2021), and coefficient
-classifications use the same likelihood recession cone, through
-ROI. For the other supported links, the global check uses the
-linear programming methods of Konis (2007) with the selected
-implementation.
+classifications use the same likelihood recession cone. For the
+other supported links, the global check uses the linear programming
+methods of Konis (2007).
 
 For Poisson-response models, each positive response is represented
 internally by one success and one failure, and each zero response

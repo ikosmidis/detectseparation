@@ -31,13 +31,13 @@ for (name in names(functions)) {
     expect_equal(coef(update(fit, method = name)), coef(fit), info = name)
 
     ## Control settings can be specified directly, as for glm()
-    settings <- list(implementation = "lpSolveAPI", tolerance = 1e-06)
+    settings <- list(separation_type = TRUE, tolerance = 1e-06)
     with_list <- detect(X, y, family = binomial(), control = settings)
     expect_identical(with_list$control[names(settings)], settings, info = name)
-    expect_equal(detect(X, y, family = binomial(), implementation = "lpSolveAPI", tolerance = 1e-06),
+    expect_equal(detect(X, y, family = binomial(), separation_type = TRUE, tolerance = 1e-06),
                  with_list, info = name)
     expect_equal(glm(HG ~ NV + PI + EH, data = endometrial, family = binomial(), method = detect,
-                     implementation = "lpSolveAPI", tolerance = 1e-06)$control,
+                     separation_type = TRUE, tolerance = 1e-06)$control,
                  with_list$control, info = name)
     ## They are ignored if `control` is supplied
     expect_equal(detect(X, y, family = binomial(), control = settings, tolerance = 1), with_list,

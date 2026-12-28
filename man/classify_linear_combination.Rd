@@ -32,11 +32,10 @@ method.}
 
 \item{control}{a named list overriding selected controls among those
 stored in \code{object}. With \code{NULL} or an empty list, the stored controls
-are used. The stored \code{solver_control} is not used if
-\code{implementation} or \code{solver} is specified.
-See \code{\link[=detect_separation_control]{detect_separation_control()}}. \code{linear_program},
-\code{separation_type}, and \code{classify} do not affect these
-calculations. Log-binomial calculations use ROI.}
+are used. The stored \code{solver_control} is not used if \code{solver}
+is specified. See \code{\link[=detect_separation_control]{detect_separation_control()}}.
+\code{separation_type} and \code{classify} do not affect these
+calculations.}
 
 \item{x}{an object of class \code{"linear_combination"}.}
 
@@ -70,8 +69,7 @@ converted back to the supplied units. Classification uses
 \code{normalized_ranges}, the bounds before multiplication by \code{scale}.}
 
 \item{control}{The effective controls for the linear-combination
-calculation, including overrides. The implementation is \code{"ROI"}
-for log-binomial models.}
+calculation, including overrides.}
 
 \item{model}{A list recording the original model's \code{family},
 \code{link}, source \code{method}, global \code{outcome}, and separation type

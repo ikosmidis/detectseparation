@@ -17,55 +17,50 @@ expect_warning(mempty <- update(m_inf_log, y ~ -1),
 expect_null(coef(mempty))
 expect_false(mempty$outcome)
 
-## Coefficient classifications through both public methods and implementations.
+## Coefficient classifications through both public methods.
 missed <- data.frame(y = c(0, 1, 1, 1, 1),
                      x1 = c(0, 0, 1, 0, -1),
                      x2 = c(0, 0, 0, 1, -1),
                      x3 = c(0, 0, 0, 0, 1))
 two <- data.frame(y = c(0, 1), x = c(-1, 1))
 overlap <- data.frame(y = c(0, 1, 0, 1), x = c(-1, 0, 1, 2))
-controls <- list(list(implementation = "ROI"),
-                 list(implementation = "lpSolveAPI", linear_program = "primal"),
-                 list(implementation = "lpSolveAPI", linear_program = "dual"))
 for (method in c("detect_infinite_estimates", "detect_separation")) {
-    for (control in controls) {
-        fit <- glm(y ~ ., data = missed, family = binomial(),
-                   method = method, control = control)
-        expect_equal(unname(coef(fit)), c(0, Inf, Inf, Inf))
-        expect_equal(unname(fit$classification),
-                     c("finite", rep("positive infinity", 3)))
-        expect_equal(names(fit$classification), names(coef(fit)))
-        expect_true(fit$outcome)
-        expect_true(all(fit$coordinate_lp$status == 0L))
+    fit <- glm(y ~ ., data = missed, family = binomial(),
+               method = method)
+    expect_equal(unname(coef(fit)), c(0, Inf, Inf, Inf))
+    expect_equal(unname(fit$classification),
+                 c("finite", rep("positive infinity", 3)))
+    expect_equal(names(fit$classification), names(coef(fit)))
+    expect_true(fit$outcome)
+    expect_true(all(fit$coordinate_lp$status == 0L))
 
-        negative <- missed
-        negative$y <- 1 - negative$y
-        fit_negative <- glm(y ~ ., data = negative, family = binomial(),
-                            method = method, control = control)
-        expect_equal(unname(coef(fit_negative)), c(0, -Inf, -Inf, -Inf))
-        expect_equal(unname(fit_negative$classification),
-                     c("finite", rep("negative infinity", 3)))
+    negative <- missed
+    negative$y <- 1 - negative$y
+    fit_negative <- glm(y ~ ., data = negative, family = binomial(),
+                        method = method)
+    expect_equal(unname(coef(fit_negative)), c(0, -Inf, -Inf, -Inf))
+    expect_equal(unname(fit_negative$classification),
+                 c("finite", rep("negative infinity", 3)))
 
-        fit_two <- glm(y ~ x, data = two, family = binomial(),
-                       method = method, control = control)
-        expect_equal(coef(fit_two), c("(Intercept)" = NA_real_, x = Inf))
-        expect_equal(unname(fit_two$classification), c("indeterminate", "positive infinity"))
-        expect_true(fit_two$outcome)
+    fit_two <- glm(y ~ x, data = two, family = binomial(),
+                   method = method)
+    expect_equal(coef(fit_two), c("(Intercept)" = NA_real_, x = Inf))
+    expect_equal(unname(fit_two$classification), c("indeterminate", "positive infinity"))
+    expect_true(fit_two$outcome)
 
-        fit_overlap <- glm(y ~ x, data = overlap, family = binomial(),
-                           method = method, control = control)
-        expect_equal(unname(coef(fit_overlap)), c(0, 0))
-        expect_equal(unname(fit_overlap$classification), c("finite", "finite"))
-        expect_false(fit_overlap$outcome)
-        expect_null(fit_overlap$coordinate_lp)
+    fit_overlap <- glm(y ~ x, data = overlap, family = binomial(),
+                       method = method)
+    expect_equal(unname(coef(fit_overlap)), c(0, 0))
+    expect_equal(unname(fit_overlap$classification), c("finite", "finite"))
+    expect_false(fit_overlap$outcome)
+    expect_null(fit_overlap$coordinate_lp)
 
-        fit_alias <- glm(y ~ x1 + I(2 * x1) + x2 + x3, data = missed,
-                         family = binomial(), method = method, control = control)
-        expect_equal(unname(coef(fit_alias)), c(0, Inf, NA_real_, Inf, Inf))
-        expect_equal(unname(fit_alias$classification),
-                     c("finite", "positive infinity", "aliased",
-                       "positive infinity", "positive infinity"))
-    }
+    fit_alias <- glm(y ~ x1 + I(2 * x1) + x2 + x3, data = missed,
+                     family = binomial(), method = method)
+    expect_equal(unname(coef(fit_alias)), c(0, Inf, NA_real_, Inf, Inf))
+    expect_equal(unname(fit_alias$classification),
+                 c("finite", "positive infinity", "aliased",
+                   "positive infinity", "positive infinity"))
 }
 
 ## Same directional classification for the other supported full-support links.
@@ -162,22 +157,19 @@ with_mock_lp(".lp_ranges", unexpected, {
     expect_equal(unname(coef(fit_shortcut)), c(0, 0))
 })
 
-## The opt-out keeps the selected global LP and supports later classification.
+## The opt-out keeps the global LP and supports later classification.
 for (method in c("detect_infinite_estimates", "detect_separation")) {
-    for (control in controls) {
-        fit_default <- glm(y ~ x, data = two, family = binomial(), method = method,
-                           control = control)
-        with_mock_lp(".lp_ranges", unexpected, {
-            detection <- update(fit_default, control = c(control, list(classify = FALSE)))
-        })
-        expect_true(detection$outcome)
-        expect_true(detection$converged)
-        expect_identical(detection$lp_status, fit_default$lp_status)
-        expect_null(coef(detection))
-        expect_null(detection$classification)
-        expect_null(detection$coordinate_lp)
-        expect_equal(classify_linear_combination(detection, c(x = 1))$coefficients, Inf)
-    }
+    fit_default <- glm(y ~ x, data = two, family = binomial(), method = method)
+    with_mock_lp(".lp_ranges", unexpected, {
+        detection <- update(fit_default, classify = FALSE)
+    })
+    expect_true(detection$outcome)
+    expect_true(detection$converged)
+    expect_identical(detection$lp_status, fit_default$lp_status)
+    expect_null(coef(detection))
+    expect_null(detection$classification)
+    expect_null(detection$coordinate_lp)
+    expect_equal(classify_linear_combination(detection, c(x = 1))$coefficients, Inf)
     finite_detection <- glm(y ~ x, data = overlap, family = binomial(),
                             method = method, classify = FALSE)
     expect_false(finite_detection$outcome)
@@ -185,10 +177,20 @@ for (method in c("detect_infinite_estimates", "detect_separation")) {
     expect_null(finite_detection$classification)
 }
 
-## `purpose` is deprecated. As in version 0.5, "test" skips the classification
-## with lpSolveAPI, except for log-binomial models, and has no effect with ROI.
+## `implementation = "lpSolveAPI"` and `linear_program` are deprecated, and
+## the results are those of ROI. `purpose` is also deprecated. As in version
+## 0.5, "test" skips the classification with lpSolveAPI, except for
+## log-binomial models, and has no effect with ROI.
 for (method in c("detect_infinite_estimates", "detect_separation")) {
     fit <- glm(y ~ x, data = two, family = binomial(), method = method)
+    expect_warning(api <- update(fit, implementation = "lpSolveAPI"),
+                   "`implementation = \"lpSolveAPI\"` is deprecated", fixed = TRUE, info = method)
+    expect_warning(dual <- update(fit, linear_program = "dual"),
+                   "`linear_program` is deprecated", info = method)
+    for (deprecated in list(api, dual)) {
+        expect_equal(coef(deprecated), coef(fit), info = method)
+        expect_identical(deprecated$control, fit$control, info = method)
+    }
     expect_warning(test_only <- update(fit, implementation = "lpSolveAPI", purpose = "test"),
                    "`purpose` is deprecated", info = method)
     expect_true(test_only$outcome, info = method)
@@ -217,20 +219,6 @@ with_mock_lp(".lp_ranges", unexpected, {
     expect_null(coef(likelihood))
     expect_null(likelihood$classification)
     expect_null(likelihood$coordinate_lp)
-})
-
-## Log-binomial classification uses ROI even when lpSolveAPI is selected.
-roi_solver <- detectseparation:::.ROI_solver
-roi <- new.env(parent = emptyenv())
-roi$calls <- 0L
-with_mock_lp(".ROI_solver", function(...) {
-    roi$calls <- roi$calls + 1L
-    roi_solver(...)
-}, {
-    log_api <- update(log_inf, implementation = "lpSolveAPI")
-    expect_equal(roi$calls, 1L)
-    expect_equal(coef(log_api), coef(log_inf))
-    expect_equal(log_api$coordinate_lp, log_inf$coordinate_lp)
 })
 
 ## A coefficient-wise LP warning leaves successful classifications and separation intact.

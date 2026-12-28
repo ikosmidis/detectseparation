@@ -96,17 +96,9 @@ check_ROI_solver <- function(solver) {
     }
 }
 
-## Line with the implementation and its settings for the print methods. The
-## linear program is a setting of the detection with lpSolveAPI, and is not
-## shown otherwise.
-.print_implementation <- function(control, detection = TRUE) {
-    cat("Implementation:", control$implementation)
-    if (identical(control$implementation, "ROI")) {
-        cat(" | Solver:", control$solver)
-    } else if (detection) {
-        cat(" | Linear program:", control$linear_program)
-    }
-    cat("\n")
+## Line with the implementation and the solver for the print methods
+.print_implementation <- function(control) {
+    cat("Implementation: ", control$implementation, " | Solver: ", control$solver, "\n", sep = "")
 }
 
 ## Line with the decision of detect_separation() for the print methods,
@@ -154,6 +146,16 @@ check_ROI_solver <- function(solver) {
     scales <- unname(apply(abs(x), 2L, max))
     scales[scales == 0] <- 1
     scales
+}
+
+## Orthonormal basis of the column space of x, with each column divided by
+## its largest absolute entry. Separation and its type depend only on the
+## column space, and solvers can fail or return infeasible directions if
+## the columns of x are nearly collinear. x has full column rank, so no
+## column is dropped (`tol = 0`).
+.orthonormal_basis <- function(x) {
+    basis <- qr.Q(qr(x, tol = 0))
+    sweep(basis, 2L, .column_scales(basis), "/")
 }
 
 ## Normalize a / column_scale by its largest absolute entry. Keep the

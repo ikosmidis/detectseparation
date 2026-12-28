@@ -4,14 +4,12 @@ data("endometrial", package = "detectseparation")
 data("silvapulle1981", package = "detectseparation")
 classify <- detectseparation::classify_linear_combination
 methods <- c("detect_separation", "detect_infinite_estimates")
-controls <- list(list(implementation = "ROI"),
-                 list(implementation = "lpSolveAPI"))
 components <- c("lp_x", "lp_y", "parameterization", "coefficients", "classification",
                 "coordinate_lp", "outcome", "complete", "lp_status", "converged",
                 "control")
 
 expect_quasi <- function(formula, data, family, quasi, a, method, control = list()) {
-    info <- paste(method, control$implementation, quasi$family, quasi$link)
+    info <- paste(method, quasi$family, quasi$link)
     fit <- suppressMessages(glm(formula, data = data, family = family,
                                 method = method, control = control))
     ## No warning about unsupported families
@@ -35,18 +33,16 @@ expect_quasi <- function(formula, data, family, quasi, a, method, control = list
 
 counts <- data.frame(y = c(1, 3, 0, 0), group = c(0, 0, 1, 1))
 for (method in methods) {
-    for (control in controls) {
-        for (link in c("logit", "probit", "cauchit", "cloglog")) {
-            expect_quasi(HG ~ NV + PI + EH, endometrial, binomial(link), quasibinomial(link),
-                         c(NV = 1, PI = -1), method, control)
-        }
-        ## Separated counts, and counts all equal to one, which have finite
-        ## estimates and must not be read as binomial successes
-        expect_quasi(y ~ group, counts, poisson(), quasipoisson(),
-                     c(group = 1), method, control)
-        expect_quasi(y ~ group, transform(counts, y = 1), poisson(), quasipoisson(),
-                     c(group = 1), method, control)
+    for (link in c("logit", "probit", "cauchit", "cloglog")) {
+        expect_quasi(HG ~ NV + PI + EH, endometrial, binomial(link), quasibinomial(link),
+                     c(NV = 1, PI = -1), method)
     }
+    ## Separated counts, and counts all equal to one, which have finite
+    ## estimates and must not be read as binomial successes
+    expect_quasi(y ~ group, counts, poisson(), quasipoisson(),
+                 c(group = 1), method)
+    expect_quasi(y ~ group, transform(counts, y = 1), poisson(), quasipoisson(),
+                 c(group = 1), method)
     ## Geometric separation with finite estimates in log-binomial models
     expect_quasi(y ~ ghqs, silvapulle1981, binomial("log"), quasibinomial("log"),
                  c(ghqs = 1), method)

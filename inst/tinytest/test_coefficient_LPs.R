@@ -1,7 +1,6 @@
 cone <- detectseparation:::binomial_cone_constraints
-## The ranges are computed with the implementation, the solver and the
-## tolerance in the control settings. This is the tolerance for the tests in
-## this file.
+## The ranges are computed with the solver and the tolerance in the control
+## settings. This is the tolerance for the tests in this file.
 coefficient_ranges <- function(A, ...) {
     control <- detectseparation::detect_separation_control(tolerance = 1e-04, ...)
     detectseparation:::.lp_ranges(A, a = NULL, control = control)
@@ -55,8 +54,7 @@ cases <- list(
                           expected = expected_ranges(numeric(), numeric(), NULL)))
 
 ## Required backends always run. Optional ROI plugins are checked separately.
-backends <- list(ROI_lpsolve = function(A) coefficient_ranges(A),
-                 lpSolveAPI = function(A) coefficient_ranges(A, implementation = "lpSolveAPI"))
+backends <- list(ROI_lpsolve = function(A) coefficient_ranges(A))
 for (solver in c("glpk", "ecos")) {
     if (requireNamespace(paste0("ROI.plugin.", solver), quietly = TRUE)) {
         backends[[paste0("ROI_", solver)]] <- local({
@@ -90,11 +88,5 @@ for (backend in backends) {
 
 expect_error(cone(X_two, 1), "initialized binomial response")
 expect_error(cone(X_two, c(-1, 1)), "initialized binomial response")
-
-## Solver controls must not override whether each coefficient-wise LP minimizes or maximizes.
-controlled <- coefficient_ranges(cases$ambiguous$A, implementation = "lpSolveAPI",
-                                 solver_control = list(sense = "max", presolve = "rows"))
-expect_equal(controlled$ranges, cases$ambiguous$expected)
-expect_true(all(controlled$status == 0L))
 
 expect_error(coefficient_ranges(diag(2), implementation = "unknown"), "arg")

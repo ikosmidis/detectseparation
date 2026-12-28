@@ -116,22 +116,20 @@ if (requireNamespace("brglm2", quietly = TRUE)) {
     ref <- match("Bird", levels(alligators$foodchoice))
     fit <- vglm(food, multinomial(refLevel = ref), alligators, weights = freq, maxit = 2)
     for (name in names(functions)) {
-        for (implementation in c("ROI", "lpSolveAPI")) {
-            info <- paste(name, implementation)
-            result <- functions[[name]](fit, control = list(implementation = implementation))
-            expect_identical(class(result), name, info = info)
-            ## vglm() orders the parameters by variable
-            by_variable <- c(t(matrix(seq_along(coef(br)), ncol = 4L)))
-            expect_identical(unname(result$classification),
-                             unname(br$classification)[by_variable], info = info)
-            expect_true(result$outcome, info = info)
-            expect_identical(unlist(result$family, use.names = FALSE), c("multinomial", "logit"),
-                             info = info)
-            lc <- classify(result, c("lakeTrafford:1" = 1, "lakeOklawaha:1" = -1))
-            expect_identical(lc$classification,
-                             classify(br, c("Fish:lakeTrafford" = 1,
-                                            "Fish:lakeOklawaha" = -1))$classification, info = info)
-        }
+        info <- name
+        result <- functions[[name]](fit)
+        expect_identical(class(result), name, info = info)
+        ## vglm() orders the parameters by variable
+        by_variable <- c(t(matrix(seq_along(coef(br)), ncol = 4L)))
+        expect_identical(unname(result$classification),
+                         unname(br$classification)[by_variable], info = info)
+        expect_true(result$outcome, info = info)
+        expect_identical(unlist(result$family, use.names = FALSE), c("multinomial", "logit"),
+                         info = info)
+        lc <- classify(result, c("lakeTrafford:1" = 1, "lakeOklawaha:1" = -1))
+        expect_identical(lc$classification,
+                         classify(br, c("Fish:lakeTrafford" = 1,
+                                        "Fish:lakeOklawaha" = -1))$classification, info = info)
     }
     ## bracl() has the logits of j versus j + 1
     for (label in names(datasets)) {
