@@ -142,16 +142,20 @@ between categories, or alternatives, that define the separation cone, with
 one column for each retained parameter, and all elements of \code{lp_y} are one. The
 \code{family} component records the family \code{"multinomial"} and the link.
 The same holds for Plackett-Luce models, with comparisons between
-each choice and its alternatives, family \code{"Plackett-Luce"} and link \code{"log"}.
+each choice and its alternatives, family \code{"Plackett-Luce"} and link \code{"log"},
+and for Cox proportional hazards models, with comparisons between the
+observations with an event and the others at risk, family \code{"Cox"} and
+link \code{"log"}. For fits from \code{\link[survival:clogit]{survival::clogit()}}, the family is
+\code{"conditional logistic"} and the link is \code{"logit"}.
 For sequential models, the rows of \code{lp_x} are the distinct rows of the
 matrix \eqn{A} of the binomial representation, all elements of \code{lp_y}
 are one, and \code{family} records the family \code{"multinomial"} and the type of
 the model and link, for example \code{"continuation-ratio logit"}.
 
-If \code{separation_type = TRUE} and separation is detected in a binomial,
-multinomial, or Plackett-Luce model, \code{complete} is \code{TRUE} for complete
-separation, \code{FALSE} for quasi-complete separation, or \code{NA} if the type remains unresolved.
-In all other cases, including Poisson models, \code{complete} is \code{NULL}.
+If \code{separation_type = TRUE} and separation is detected in a model
+other than a Poisson model, \code{complete} is \code{TRUE} for complete
+separation, \code{FALSE} for quasi-complete separation, or \code{NA} if the type
+remains unresolved. In all other cases, \code{complete} is \code{NULL}.
 }
 \description{
 Detect separation in binomial- and Poisson-response generalized linear

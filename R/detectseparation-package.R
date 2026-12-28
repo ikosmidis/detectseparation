@@ -5,13 +5,14 @@
 #' Poisson-response generalized linear models, and in models with related
 #' likelihoods, such as multinomial logit models (baseline-category logit
 #' models), discrete choice models, sequential models for ordinal
-#' responses, models for paired comparisons, and Plackett-Luce models for
-#' rankings. It also provides post-fit diagnostics for separation.
+#' responses, models for paired comparisons, Plackett-Luce models for
+#' rankings, and Cox proportional hazards models. It also provides
+#' post-fit diagnostics for separation.
 #'
 #' * [detect_separation()] detects separation and classifies maximum
 #'   likelihood estimates of individual regression parameters. For
-#'   binomial models it can also distinguish complete from
-#'   quasi-complete separation.
+#'   models other than Poisson models, it can also distinguish complete
+#'   from quasi-complete separation.
 #'
 #' * [detect_infinite_estimates()] checks whether a finite likelihood
 #'   maximizer exists and classifies individual parameter

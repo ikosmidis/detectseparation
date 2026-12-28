@@ -19,8 +19,8 @@
 #' Poisson-response generalized linear models, and in models with related
 #' likelihoods, such as multinomial logit models (baseline-category logit
 #' models), discrete choice models, sequential models for ordinal
-#' responses, models for paired comparisons, and Plackett-Luce models for
-#' rankings.
+#' responses, models for paired comparisons, Plackett-Luce models for
+#' rankings, and Cox proportional hazards models.
 #' [detect_infinite_estimates()] can be used as a pre-fit method for
 #' [glm()] or applied to a fitted model object. Individual parameter
 #' estimates are classified as finite, diverging to positive or negative

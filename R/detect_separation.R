@@ -512,16 +512,20 @@
 #' one column for each retained parameter, and all elements of `lp_y` are one. The
 #' `family` component records the family `"multinomial"` and the link.
 #' The same holds for Plackett-Luce models, with comparisons between
-#' each choice and its alternatives, family `"Plackett-Luce"` and link `"log"`.
+#' each choice and its alternatives, family `"Plackett-Luce"` and link `"log"`,
+#' and for Cox proportional hazards models, with comparisons between the
+#' observations with an event and the others at risk, family `"Cox"` and
+#' link `"log"`. For fits from [survival::clogit()], the family is
+#' `"conditional logistic"` and the link is `"logit"`.
 #' For sequential models, the rows of `lp_x` are the distinct rows of the
 #' matrix \eqn{A} of the binomial representation, all elements of `lp_y`
 #' are one, and `family` records the family `"multinomial"` and the type of
 #' the model and link, for example `"continuation-ratio logit"`.
 #'
-#' If `separation_type = TRUE` and separation is detected in a binomial,
-#' multinomial, or Plackett-Luce model, `complete` is `TRUE` for complete
-#' separation, `FALSE` for quasi-complete separation, or `NA` if the type remains unresolved.
-#' In all other cases, including Poisson models, `complete` is `NULL`.
+#' If `separation_type = TRUE` and separation is detected in a model
+#' other than a Poisson model, `complete` is `TRUE` for complete
+#' separation, `FALSE` for quasi-complete separation, or `NA` if the type
+#' remains unresolved. In all other cases, `complete` is `NULL`.
 #'
 #'
 #' @author Ioannis Kosmidis \[aut, cre\] \email{ioannis.kosmidis@warwick.ac.uk}, Dirk Schumacher \[aut\] \email{mail@dirk-schumacher.net}, Florian Schwendinger \[aut\] \email{FlorianSchwendinger@gmx.at}, Kjell Konis \[ctb\] \email{kjell.konis@me.com}
