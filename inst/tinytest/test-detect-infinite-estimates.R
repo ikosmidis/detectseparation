@@ -185,6 +185,22 @@ for (method in c("detect_infinite_estimates", "detect_separation")) {
     expect_null(finite_detection$classification)
 }
 
+## `purpose` is deprecated. As in version 0.5, "test" skips the classification
+## with lpSolveAPI, except for log-binomial models, and has no effect with ROI.
+for (method in c("detect_infinite_estimates", "detect_separation")) {
+    fit <- glm(y ~ x, data = two, family = binomial(), method = method)
+    expect_warning(test_only <- update(fit, implementation = "lpSolveAPI", purpose = "test"),
+                   "`purpose` is deprecated", info = method)
+    expect_true(test_only$outcome, info = method)
+    expect_null(coef(test_only), info = method)
+    expect_null(test_only$control$purpose, info = method)
+    expect_equal(coef(suppressWarnings(update(fit, purpose = "test"))), coef(fit), info = method)
+    log_fit <- suppressMessages(update(m_inf_log, method = method))
+    log_test <- suppressMessages(suppressWarnings(update(log_fit, implementation = "lpSolveAPI",
+                                                         purpose = "test")))
+    expect_equal(coef(log_test), coef(log_fit), info = method)
+}
+
 ## Only the finiteness method needs the log-binomial likelihood LP in this mode.
 with_mock_lp("dielb_ROI", function(...) stop("unexpected log-binomial finiteness LP"), {
     expect_message(geometric <- update(m_inf_log, method = "detect_separation",

@@ -72,10 +72,6 @@ for (method in detectors) {
     expect_equal(length(fit$messages), 1L, info = method)
     expect_true(grepl("try `tolerance = 1e-08`", fit$messages, fixed = TRUE), info = method)
 }
-## The solver status does not depend on the tolerance
-expect_silent(fit <- glm(y ~ day, data = julian, family = poisson(), method = "detect_separation",
-                         implementation = "lpSolveAPI", purpose = "test"))
-expect_true(fit$outcome)
 
 ## Type of separation
 type <- function(tolerance) {

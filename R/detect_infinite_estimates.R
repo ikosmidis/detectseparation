@@ -306,7 +306,12 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     #
     nobs <- NROW(y)
     nvars <- ncol(x)
-    find_coefficients <- nvars > 0L && coefficient_lps && control$classify
+    # `purpose` is deprecated. As in version 0.5, "test" skips the
+    # classification with lpSolveAPI. It is not kept in the output, so that
+    # later calls with the stored settings do not warn.
+    test_only <- control$implementation == "lpSolveAPI" && identical(control$purpose, "test")
+    control$purpose <- NULL
+    find_coefficients <- nvars > 0L && coefficient_lps && control$classify && !test_only
     if (is.null(weights)) {
         weights <- rep.int(1, nobs)
     }
@@ -374,8 +379,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         out <- separator_ROI(x_scaled, y, solver = control$solver,
                              solver_control = control$solver_control)
     } else {
-        out <- separator_lpSolveAPI(x_scaled, y, linear_program = control$linear_program,
-                                    purpose = control$purpose)
+        out <- separator_lpSolveAPI(x_scaled, y, linear_program = control$linear_program)
     }
     if (!is.null(out$beta)) {
         # The linear program returned a direction, and left the decision for

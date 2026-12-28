@@ -23,10 +23,11 @@
 #  A copy of the GNU General Public License is available at
 #  http://www.r-project.org/Licenses/
 
-## Linear programs for the global decision. The ones that only test return
-## the decision as `outcome`. The ones that find a direction return it as
-## `beta`, with `outcome = NA`, and .detect_infinite_estimates() makes the
-## decision from the direction. `outcome` is also NA if the solver fails.
+## Linear programs for the global decision. The ones for separation return
+## a direction as `beta`, with `outcome = NA`, and
+## .detect_infinite_estimates() makes the decision from the direction. If
+## the solver fails, there is no direction and the decision stays NA.
+## dielb_ROI() returns the decision as `outcome`.
 
 separator_ROI <- function(x, y,
                           solver = "lpsolve",
@@ -91,9 +92,7 @@ dielb_ROI <- function(x, y,
 
 ##  Port of the separator function from the safeBinaryRegression
 ##  (version 0.1-3) R package (see safeBinaryRegression/R/separator.R)
-separator_lpSolveAPI <- function(x, y,
-                                 linear_program,
-                                 purpose) {
+separator_lpSolveAPI <- function(x, y, linear_program) {
     n <- dim(x)[1L]
     p <- dim(x)[2L]
     p_seq <- seq.int(p)
@@ -101,32 +100,7 @@ separator_lpSolveAPI <- function(x, y,
     dimnames(x) <- NULL
     y.bar <- -sign(y - 0.5)
     x.bar <- y.bar * x
-    ans <- list()
-    if (linear_program == "primal" && purpose == "test") {
-        lp <- lpSolveAPI::make.lp(n, p)
-        for(j in p_seq) {
-            status <- lpSolveAPI::set.column(lp, j, x.bar[, j])
-        }
-        status <- lpSolveAPI::set.rhs(lp,  zeros)
-        status <- lpSolveAPI::set.constr.type(lp, rep.int(1L, n))
-        status <- lpSolveAPI::set.objfn(lp, -colSums(x.bar))
-        status <- lpSolveAPI::set.bounds(lp, lower = rep(-Inf, p), upper = rep(Inf, p))
-        lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "max",
-                               simplextype = c("primal", "primal"))
-        status <- lpSolveAPI::solve.lpExtPtr(lp)
-        if (status == 0) {
-            ans$outcome <- FALSE
-        }
-        else {
-            if (status == 3) {
-                ans$outcome <- TRUE
-            }
-            else {
-                ans$outcome <- NA
-            }
-        }
-    }
-    if (linear_program == "primal" && purpose == "find") {
+    if (linear_program == "primal") {
         lp <- lpSolveAPI::make.lp(n, p)
         for (j in p_seq) {
             status <- lpSolveAPI::set.column(lp, j, x.bar[, j])
@@ -138,35 +112,8 @@ separator_lpSolveAPI <- function(x, y,
         lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "max",
                                simplextype = c("primal", "primal"))
         status <- lpSolveAPI::solve.lpExtPtr(lp)
-        ## The decision is made from the direction
-        ans$outcome <- NA
-        ans$beta <- if (status == 0) lpSolveAPI::get.variables(lp) else NULL
-    }
-    if (linear_program == "dual" && purpose == "test") {
-        lp <- lpSolveAPI::make.lp(p, n)
-        for (j in 1:n) {
-            status <- lpSolveAPI::set.column(lp, j, x.bar[j, ])
-        }
-        status <- lpSolveAPI::set.rhs(lp, -colSums(x.bar))
-        status <- lpSolveAPI::set.constr.type(lp, rep.int(3, p))
-        status <- lpSolveAPI::set.objfn(lp, zeros)
-        status <- lpSolveAPI::set.bounds(lp, lower = zeros, upper = rep(Inf, n))
-        lpSolveAPI::lp.control(lp, pivoting = "firstindex", sense = "min",
-                               simplextype = c("primal", "primal"))
-        status <- lpSolveAPI::solve.lpExtPtr(lp)
-        if (status == 0) {
-            ans$outcome <- FALSE
-        }
-        else {
-            if (status == 2) {
-                ans$outcome <- TRUE
-            }
-            else {
-                ans$outcome <- NA
-            }
-        }
-    }
-    if (linear_program == "dual" && purpose == "find") {
+        beta <- if (status == 0) lpSolveAPI::get.variables(lp) else NULL
+    } else {
         lp <- lpSolveAPI::make.lp(p, n + 2*p)
         for (j in 1:n) {
             status <- lpSolveAPI::set.column(lp, j, x.bar[j, ])
@@ -190,12 +137,10 @@ separator_lpSolveAPI <- function(x, y,
         basis[b >= 0.0] <- basis[b >= 0.0] + p
         status <- lpSolveAPI::set.basis(lp, -(n + p + basis))
         status <- lpSolveAPI::solve.lpExtPtr(lp)
-        ## The decision is made from the direction
-        ans$outcome <- NA
-        ans$beta <- if (status == 0) lpSolveAPI::get.dual.solution(lp)[2:(p+1)] else NULL
+        beta <- if (status == 0) lpSolveAPI::get.dual.solution(lp)[2:(p+1)] else NULL
     }
-    ans$status <- status
-    ans
+    ## The decision is made from the direction
+    list(outcome = NA, beta = beta, status = status)
 }
 
 ## Cone constraints for initialized responses, after removing zero weights.

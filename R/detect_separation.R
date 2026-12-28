@@ -827,7 +827,7 @@ detect_separation.default <- function(x, y, weights = NULL,
     if (log_link && out$control$classify) {
         # test for existence using the linear program in Schwendinger et al (2021)
         limits <- .detect_infinite_estimates(x = x, y = y, weights = weights, family = family,
-                                             control = control, singular.ok = singular.ok,
+                                             control = out$control, singular.ok = singular.ok,
                                              log_link = TRUE)
         out$coefficients <- limits$coefficients
         out$classification <- limits$classification
@@ -924,11 +924,11 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #' @param linear_program should [detect_separation()] solve the
 #'     `"primal"` (default) or `"dual"` linear program for separation
 #'     detection? Only relevant if `implementation = "lpSolveAPI"`.
-#' @param purpose for separation linear programs using `"lpSolveAPI"`,
-#'     use the formulation that returns a separating direction (`"find"`,
-#'     the default) or the formulation that uses solver status (`"test"`).
-#'     The estimates are classified with either, unless `classify =
-#'     FALSE`.
+#' @param purpose deprecated, and gives a warning if it is specified.
+#'     As in version 0.5, with `implementation = "lpSolveAPI"`,
+#'     `purpose = "test"` skips the classification of the estimates,
+#'     except for log-binomial models. Otherwise, `purpose` has no
+#'     effect. Use `classify = FALSE` to skip the classification.
 #' @param solver the solver for the `ROI` implementation. The default is
 #'     `"lpsolve"`, which uses the `ROI.plugin.lpsolve` package, or calls
 #'     lpSolve directly when detecting separation or classifying estimates
@@ -960,8 +960,9 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #' @return
 #'
 #' A list with the supplied `linear_program`, `solver`,
-#' `solver_control`, `purpose`, `tolerance`, `separation_type`,
-#' `implementation`, and `classify`. Pass this list to the `control`
+#' `solver_control`, `tolerance`, `separation_type`,
+#' `implementation`, and `classify`, and with `purpose` if it is
+#' specified. Pass this list to the `control`
 #' argument of [detect_separation()] and
 #' [detect_infinite_estimates()].
 #'
@@ -988,13 +989,12 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
                                       solver = "lpsolve",
                                       linear_program = c("primal", "dual"),
-                                      purpose = c("find", "test"),
+                                      purpose = NULL,
                                       tolerance = 1e-07,
                                       solver_control = list(),
                                       separation_type = FALSE,
                                       classify = TRUE) {
     implementation <- match.arg(implementation)
-    purpose <- match.arg(purpose)
     linear_program <- match.arg(linear_program)
     if (!is.numeric(tolerance) || is.complex(tolerance) || length(tolerance) != 1L ||
         !is.finite(tolerance) || tolerance < 0) {
@@ -1007,12 +1007,18 @@ detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
         stop("classify must be TRUE or FALSE")
     }
     check_ROI_solver(solver)
-    list(linear_program = linear_program,
-         solver = solver,
-         solver_control = solver_control,
-         purpose = purpose,
-         tolerance = tolerance,
-         separation_type = separation_type,
-         implementation = implementation,
-         classify = classify)
+    control <- list(linear_program = linear_program,
+                    solver = solver,
+                    solver_control = solver_control,
+                    tolerance = tolerance,
+                    separation_type = separation_type,
+                    implementation = implementation,
+                    classify = classify)
+    if (!is.null(purpose)) {
+        ## Deprecated. .detect_infinite_estimates() uses it as in version 0.5.
+        control$purpose <- match.arg(purpose, c("find", "test"))
+        warning("`purpose` is deprecated; use `classify = FALSE` instead of `purpose = \"test\"`",
+                call. = FALSE)
+    }
+    control
 }

@@ -23,7 +23,6 @@ endometrial_separation_lpsolve <- glm(HG ~ I(-NV) + PI + EH, data = endometrial,
 ## testing lpSolveAPI implementation options
 endometrial_separation_lpsolve2 <- update(endometrial_separation_lpsolve,
                                           linear_program = "dual",
-                                          purpose = "test",
                                           classify = FALSE)
 
 ## test output
@@ -32,9 +31,9 @@ expect_stdout(print(endometrial_separation), "0: finite value, Inf: infinity, -I
 expect_stdout(print(endometrial_separation), "Separation: TRUE")
 expect_stdout(print(lizards_separation), "ROI \\| Solver: lpsolve")
 expect_stdout(print(lizards_separation), "0: finite value, Inf: infinity, -Inf: -infinity")
-expect_stdout(print(endometrial_separation_lpsolve), "Implementation: lpSolveAPI \\| Linear program: primal \\| Purpose: find")
+expect_stdout(print(endometrial_separation_lpsolve), "Implementation: lpSolveAPI \\| Linear program: primal\\nFamily")
 expect_stdout(print(endometrial_separation_lpsolve), "Separation: TRUE")
-expect_stdout(print(endometrial_separation_lpsolve2), "Implementation: lpSolveAPI \\| Linear program: dual \\| Purpose: test\\nFamily: binomial \\| Link: cloglog\\nSeparation: TRUE$")
+expect_stdout(print(endometrial_separation_lpsolve2), "Implementation: lpSolveAPI \\| Linear program: dual\\nFamily: binomial \\| Link: cloglog\\nSeparation: TRUE$")
 
 ## Test separation type detection
 counterexample_x <- rbind(c(1, -1, 2),
@@ -56,7 +55,6 @@ counterexample_separation_lpsolve <- detect_separation(x = counterexample_x,
                                                        family = binomial(),
                                                        control = list(implementation = "lpSolveAPI",
                                                                       linear_program = "primal",
-                                                                      purpose = "test",
                                                                       separation_type = TRUE))
 expect_true(counterexample_separation_lpsolve$outcome)
 expect_true(counterexample_separation_lpsolve$complete)

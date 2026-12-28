@@ -18,7 +18,7 @@
 #'     stored in `object`. With `NULL` or an empty list, the stored controls
 #'     are used. The stored `solver_control` is not used if
 #'     `implementation` or `solver` is specified.
-#'     See [detect_separation_control()]. `purpose`, `linear_program`,
+#'     See [detect_separation_control()]. `linear_program`,
 #'     `separation_type`, and `classify` do not affect these
 #'     calculations. Log-binomial calculations use ROI.
 #' @param ... arguments used to form the default `control` argument, if

@@ -97,14 +97,14 @@ check_ROI_solver <- function(solver) {
 }
 
 ## Line with the implementation and its settings for the print methods. The
-## linear program and its purpose are settings of the detection with
-## lpSolveAPI, and are not shown otherwise.
+## linear program is a setting of the detection with lpSolveAPI, and is not
+## shown otherwise.
 .print_implementation <- function(control, detection = TRUE) {
     cat("Implementation:", control$implementation)
     if (identical(control$implementation, "ROI")) {
         cat(" | Solver:", control$solver)
     } else if (detection) {
-        cat(" | Linear program:", control$linear_program, "| Purpose:", control$purpose)
+        cat(" | Linear program:", control$linear_program)
     }
     cat("\n")
 }

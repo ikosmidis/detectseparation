@@ -77,14 +77,14 @@ unknown_decision$model$complete <- NULL
 expect_true("Separation: NA" %in% capture.output(print(unknown_decision)))
 
 ## The effective implementation reflects overrides without changing the
-## original object's controls. Global LP purpose and formulation are omitted.
+## original object's controls. The linear program of the detection is omitted.
 api <- classify(fit, a, control = list(implementation = "lpSolveAPI"))
 expect_identical(api$control$implementation, "lpSolveAPI")
 expect_identical(fit$control$implementation, "ROI")
 expect_identical(api$model, finite$model)
 text <- capture.output(print(api))
 expect_equal(text[1L], "Implementation: lpSolveAPI")
-expect_false(any(grepl("Linear program:|Purpose:|Solver:", text)))
+expect_false(any(grepl("Linear program:|Solver:", text)))
 if (requireNamespace("ROI.plugin.glpk", quietly = TRUE)) {
     glpk <- classify(fit, a, control = list(solver = "glpk"))
     expect_identical(glpk$control$solver, "glpk")

@@ -102,12 +102,6 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
         expect_true(all_zero$outcome, info = info)
         expect_equal(unname(all_zero$classification), c("negative infinity", "indeterminate"),
                      info = info)
-
-        if (control$implementation == "lpSolveAPI") {
-            status_based <- update(fit, control = utils::modifyList(control, list(purpose = "test")))
-            expect_true(status_based$outcome, info = info)
-            expect_equal(coef(status_based), coef(fit), info = info)
-        }
     }
 }
 

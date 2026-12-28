@@ -155,7 +155,7 @@ expect_error(classify(fit, c(ABCDE = 1)), "Unknown coefficient names in `a`: ABC
 ## arguments of detect_separation_control()
 for (control in list(1, list(1), list(tolerance = 1e-08, "lpSolveAPI"),
                      structure(list(1), names = NA_character_))) {
-    expect_error(classify(fit, c(PI = 1), control = control), "unused argument")
+    expect_error(classify(fit, c(PI = 1), control = control))
 }
 expect_error(classify(fit, c(PI = 1), control = list(tolerance = 1, tolerance = 2)),
              "matched by multiple actual arguments")

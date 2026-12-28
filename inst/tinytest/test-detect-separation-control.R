@@ -3,7 +3,6 @@ out0 <- detect_separation_control()
 
 expect_equal(out0$linear_program, "primal")
 expect_equal(out0$solver, "lpsolve")
-expect_equal(out0$purpose, "find")
 expect_equal(out0$tolerance, 1e-07)
 expect_equal(out0$implementation, "ROI")
 expect_true(out0$classify)
@@ -13,9 +12,12 @@ expect_false(detect_separation_control(classify = FALSE)$classify)
 out1 <- detect_separation_control(implementation = "lpSolveAPI", linear_program = "dual", solver_control = list(abs = 2), tolerance = 1e-07)
 
 expect_equal(out1$linear_program, "dual")
-expect_equal(out1$purpose, "find")
 expect_equal(out1$tolerance, 1e-07)
 expect_equal(out1$implementation, "lpSolveAPI")
+
+## `purpose` is deprecated, and is in the list only if it is specified
+expect_warning(test <- detect_separation_control(purpose = "test"), "`purpose` is deprecated")
+expect_identical(test, c(out0, list(purpose = "test")))
 
 ## A solver other than the default needs its ROI plugin
 if (requireNamespace("ROI.plugin.alabama", quietly = TRUE)) {
