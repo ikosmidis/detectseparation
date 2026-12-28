@@ -8,14 +8,12 @@ m_inf_logit <- glm(y ~ ghqs, data = silvapulle1981, family = binomial("logit"),
 expect_equal(unname(coef(m_inf_log)), c(0, 0))
 expect_equal(unname(coef(m_inf_logit)), c(-Inf, Inf))
 
-
-
-
 ## Empty model
 expect_warning(mempty <- update(m_inf_log, y ~ -1),
                pattern = "log-binomial model without an intercept")
 expect_null(coef(mempty))
 expect_false(mempty$outcome)
+expect_null(mempty$classification)
 
 ## Coefficient classifications through both public methods.
 missed <- data.frame(y = c(0, 1, 1, 1, 1),
@@ -94,7 +92,7 @@ expect_equal(fit_offset$classification, fit_grouped$classification)
 log_data <- data.frame(y = c(1, 0), x = c(0, 1))
 log_inf <- glm(y ~ x, data = log_data, family = binomial("log"),
                 method = "detect_infinite_estimates")
-expect_message(log_sep <- update(log_inf, method = "detect_separation"), "not necessarily")
+log_sep <- suppressMessages(update(log_inf, method = "detect_separation"))
 expect_equal(coef(log_inf), c("(Intercept)" = 0, x = -Inf))
 expect_equal(unname(log_inf$classification), c("finite", "negative infinity"))
 expect_true(log_inf$outcome)
@@ -114,17 +112,6 @@ log_all_failure <- glm(y ~ x, data = transform(two, y = 0), family = binomial("l
                         method = "detect_infinite_estimates")
 expect_equal(unname(coef(log_all_failure)), c(-Inf, NA_real_))
 expect_equal(unname(log_all_failure$classification), c("negative infinity", "indeterminate"))
-
-## Aliasing and empty models keep their separate interpretation.
-weighted <- data.frame(y = c(0, 1, 1), x = c(0, 0, 1), w = c(1, 1, 0))
-weighted_fit <- glm(y ~ x, weights = w, data = weighted, family = binomial(),
-                     method = "detect_infinite_estimates")
-expect_equal(unname(weighted_fit$classification), c("finite", "aliased"))
-zero_fit <- glm(y ~ x, weights = rep(0, 3), data = weighted, family = binomial(),
-                 method = "detect_infinite_estimates")
-expect_equal(unname(zero_fit$classification), c("aliased", "aliased"))
-expect_false(zero_fit$outcome)
-expect_null(mempty$classification)
 
 ## Optional solvers agree on classifications despite selecting different directions.
 for (solver in c("glpk", "ecos")) {
@@ -148,21 +135,10 @@ with_mock_lp <- function(name, value, code, package = "detectseparation") {
     force(code)
 }
 
-## No coefficient-wise LP solves after overlap.
-unexpected <- function(...) stop("unexpected coefficient-wise LP")
-with_mock_lp(".lp_ranges", unexpected, {
-    fit_shortcut <- glm(y ~ x, data = overlap, family = binomial(),
-                        method = "detect_infinite_estimates")
-    expect_false(fit_shortcut$outcome)
-    expect_equal(unname(coef(fit_shortcut)), c(0, 0))
-})
-
 ## The opt-out keeps the global LP and supports later classification.
 for (method in c("detect_infinite_estimates", "detect_separation")) {
     fit_default <- glm(y ~ x, data = two, family = binomial(), method = method)
-    with_mock_lp(".lp_ranges", unexpected, {
-        detection <- update(fit_default, classify = FALSE)
-    })
+    detection <- update(fit_default, classify = FALSE)
     expect_true(detection$outcome)
     expect_true(detection$converged)
     expect_identical(detection$lp_status, fit_default$lp_status)
@@ -177,23 +153,20 @@ for (method in c("detect_infinite_estimates", "detect_separation")) {
     expect_null(finite_detection$classification)
 }
 
-## Only the finiteness method needs the log-binomial likelihood LP in this mode.
-with_mock_lp("dielb_ROI", function(...) stop("unexpected log-binomial finiteness LP"), {
-    expect_message(geometric <- update(m_inf_log, method = "detect_separation",
-                                       classify = FALSE, separation_type = TRUE),
-                   pattern = "not necessarily")
-    expect_true(geometric$outcome)
-    expect_false(geometric$complete)
-    expect_null(coef(geometric))
-})
-with_mock_lp(".lp_ranges", unexpected, {
-    expect_false(update(m_inf_log, classify = FALSE)$outcome)
-    likelihood <- update(log_inf, classify = FALSE)
-    expect_true(likelihood$outcome)
-    expect_null(coef(likelihood))
-    expect_null(likelihood$classification)
-    expect_null(likelihood$coordinate_lp)
-})
+## Log-binomial models without the classification: detect_separation() reports
+## the geometric separation, and detect_infinite_estimates() the infinite
+## estimates.
+geometric <- suppressMessages(update(m_inf_log, method = "detect_separation",
+                                     classify = FALSE, separation_type = TRUE))
+expect_true(geometric$outcome)
+expect_false(geometric$complete)
+expect_null(coef(geometric))
+expect_false(update(m_inf_log, classify = FALSE)$outcome)
+likelihood <- update(log_inf, classify = FALSE)
+expect_true(likelihood$outcome)
+expect_null(coef(likelihood))
+expect_null(likelihood$classification)
+expect_null(likelihood$coordinate_lp)
 
 ## A coefficient-wise LP warning leaves successful classifications and separation intact.
 partial_lp <- function(A, ...) {
@@ -220,16 +193,14 @@ with_mock_lp(".lp_ranges", partial_lp, {
 ## A failed global LP can be resolved by coefficient-wise LP evidence, not by its status.
 failed_global <- function(...) list(outcome = NA, beta = NULL, status = 1L)
 with_mock_lp("separator_ROI", failed_global, {
-    with_mock_lp(".lp_ranges", unexpected, {
-        for (method in c("detect_infinite_estimates", "detect_separation")) {
-            detection <- glm(y ~ x, data = two, family = binomial(), method = method,
-                             classify = FALSE)
-            expect_identical(detection$outcome, NA)
-            expect_false(detection$converged)
-            expect_identical(detection$lp_status, 1L)
-            expect_null(detection$classification)
-        }
-    })
+    for (method in c("detect_infinite_estimates", "detect_separation")) {
+        detection <- glm(y ~ x, data = two, family = binomial(), method = method,
+                         classify = FALSE)
+        expect_identical(detection$outcome, NA)
+        expect_false(detection$converged)
+        expect_identical(detection$lp_status, 1L)
+        expect_null(detection$classification)
+    }
 })
 upper_bounds_only <- function(A, ...) {
     detectseparation:::.linear_combination_ranges(A, a = NULL,

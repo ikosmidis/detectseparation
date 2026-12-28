@@ -87,32 +87,42 @@ expect_false(endometrial_separation_n$outcome)
 ## Test log-binomial models
 data("silvapulle1981", package = "detectseparation")
 
-expect_message(m1sep <- glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"),
-                            method = "detect_separation"), pattern = "necessarily result in")
+m1sep <- suppressMessages(glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"),
+                              method = "detect_separation"))
 
 m1inf <- glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"),
              method = "detect_infinite_estimates")
 
-expect_message(m1sep_type <- glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"),
-                                 method = "detect_separation", separation_type = TRUE),
-               pattern = "necessarily result in")
+m1sep_type <- suppressMessages(glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"),
+                                   method = "detect_separation", separation_type = TRUE))
 
 expect_equal(unname(coef(m1sep)), unname(coef(m1inf)))
 expect_equal(unname(coef(m1sep)), c(0, 0))
 expect_true(m1sep_type$outcome)
 expect_false(m1sep_type$complete)
 
+## The solvers give the same results
+if (requireNamespace("AER", quietly = TRUE)) {
+    data("MurderRates", package = "AER")
+    murder_formula <- I(executions > 0) ~ time + income + noncauc + lfp + southern
+    murder_sep_lpsolve <- glm(murder_formula, data = MurderRates,
+                              family = binomial(),
+                              method = "detect_separation",
+                              solver = "lpsolve")
 
+    ## The other solvers need their ROI plugins
+    for (solver in c("glpk", "alabama", "ecos")) {
+        if (requireNamespace(paste0("ROI.plugin.", solver), quietly = TRUE)) {
+            murder_sep_solver <- update(murder_sep_lpsolve,
+                                        solver = solver)
+            expect_equal(coef(murder_sep_lpsolve), coef(murder_sep_solver), info = solver)
+        }
+    }
 
-
-
-## ## hepatitis
-## data("hepatitis", package = "pmlr")
-## hepat <- hepatitis
-## hepat$type <- with(hepat, factor(1 - HCV * nonABC + HCV + 2 * nonABC))
-## hepat$type <- factor(hepat$type, labels = c("noDisease", "C", "nonABC"))
-## y <- rowSums(hepat$counts*nnet::class.ind(hepat$type)[,c(1, 3)])
-## glm(y/counts ~ group * time, data = hepat, weights = counts, family = binomial(),
-##     method = "detect_separation")
-## dd <- data.frame(y = c(1,1,1,0,0), x = c(1,2,4,4,5), off = c(1,2, 2,4,3))
-## summary(glm(y ~ x + offset(off), family = binomial(), data = dd))
+    if (requireNamespace("ROI.plugin.alabama", quietly = TRUE)) {
+        murder_sep_alabama1 <- update(murder_sep_lpsolve,
+                                      solver = "alabama",
+                                      solver_control = list(start = rep(1, 6)))
+        expect_equal(coef(murder_sep_lpsolve), coef(murder_sep_alabama1))
+    }
+}

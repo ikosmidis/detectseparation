@@ -230,25 +230,26 @@ three$ch <- three$price == ave(three$price, three$id, FUN = min)
 three <- three[ave(three$ch + 0, three$id, FUN = sum) == 1, ]
 several <- three
 several$ch[several$id == several$id[1]] <- TRUE
-for (detect in functions) {
-    expect_equal(detect(fit, tolerance = 1e-06)$control$tolerance, 1e-06)
-    expect_error(detect(structure(fit, class = c("other", class(fit)))),
-                 "'other' are not supported")
-    expect_error(detect(setup(ch ~ price | 0, three, probit = TRUE, R = 5)),
-                 "all covariance parameters are held fixed")
-    expect_error(detect(setup(ch ~ price | 0, three, probit = TRUE, R = 5, constPar = fixed[-3])),
-                 "all covariance parameters are held fixed")
-    expect_error(detect(setup(ch ~ price | 0, three, nests = list(a = "bus", b = c("car", "rail")),
-                              un.nest.el = TRUE)),
+## These are from the set-up that the two functions share, so they are run
+## for one of them
+detect <- detect_separation
+expect_equal(detect(fit, tolerance = 1e-06)$control$tolerance, 1e-06)
+expect_error(detect(structure(fit, class = c("other", class(fit)))),
+             "'other' are not supported")
+expect_error(detect(setup(ch ~ price | 0, three, probit = TRUE, R = 5)),
+             "all covariance parameters are held fixed")
+expect_error(detect(setup(ch ~ price | 0, three, probit = TRUE, R = 5, constPar = fixed[-3])),
+             "all covariance parameters are held fixed")
+expect_error(detect(setup(ch ~ price | 0, three, nests = list(a = "bus", b = c("car", "rail")),
+                          un.nest.el = TRUE)),
+             "nested, heteroscedastic, and mixed logit")
+expect_error(detect(setup(ch ~ price | 0, three, heterosc = TRUE)),
+             "nested, heteroscedastic, and mixed logit")
+## The random parameter with distribution "zbu" has no other parameters
+for (distribution in c("n", "zbu")) {
+    expect_error(detect(setup(ch ~ price | 0, three, rpar = c(price = distribution), R = 5)),
                  "nested, heteroscedastic, and mixed logit")
-    expect_error(detect(setup(ch ~ price | 0, three, heterosc = TRUE)),
-                 "nested, heteroscedastic, and mixed logit")
-    ## The random parameter with distribution "zbu" has no other parameters
-    for (distribution in c("n", "zbu")) {
-        expect_error(detect(setup(ch ~ price | 0, three, rpar = c(price = distribution), R = 5)),
-                     "nested, heteroscedastic, and mixed logit")
-    }
-    expect_error(detect(setup(ch ~ price + direct | 0, three, constPar = c(price = -1))),
-                 "regression parameters held fixed")
-    expect_error(detect(setup(ch ~ price | 0, several)), "exactly one chosen alternative")
 }
+expect_error(detect(setup(ch ~ price + direct | 0, three, constPar = c(price = -1))),
+             "regression parameters held fixed")
+expect_error(detect(setup(ch ~ price | 0, several)), "exactly one chosen alternative")

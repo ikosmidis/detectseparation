@@ -212,16 +212,17 @@ expect_identical(flags(detect_separation(stored)), expected)
 
 ## Control settings, and errors
 states <- transform(d, state = factor(event * rep(1:2, 6), 0:2, c("censored", "one", "two")))
-for (detect in functions) {
-    expect_equal(detect(fit, tolerance = 1e-06)$control$tolerance, 1e-06)
-    expect_error(detect(structure(fit, class = c("other", class(fit)))),
-                 "'other' are not supported")
-    expect_error(detect(suppressWarnings(setup(Surv(stop, event) ~ a + frailty(g), d))),
-                 "'coxph.penal' are not supported")
-    expect_error(detect(suppressWarnings(setup(Surv(stop, event) ~ ridge(a, b, theta = 1), d))),
-                 "'coxph.penal' are not supported")
-    expect_error(detect(suppressWarnings(setup(Surv(stop, state) ~ a, states, id = id))),
-                 "'coxphms' are not supported")
-    expect_error(detect(setup(Surv(stop, event) ~ a + tt(b), d, tt = function(x, t, ...) x * t)),
-                 "`tt\\(\\)` terms are not supported")
-}
+## These are from the set-up that the two functions share, so they are run
+## for one of them
+detect <- detect_separation
+expect_equal(detect(fit, tolerance = 1e-06)$control$tolerance, 1e-06)
+expect_error(detect(structure(fit, class = c("other", class(fit)))),
+             "'other' are not supported")
+expect_error(detect(suppressWarnings(setup(Surv(stop, event) ~ a + frailty(g), d))),
+             "'coxph.penal' are not supported")
+expect_error(detect(suppressWarnings(setup(Surv(stop, event) ~ ridge(a, b, theta = 1), d))),
+             "'coxph.penal' are not supported")
+expect_error(detect(suppressWarnings(setup(Surv(stop, state) ~ a, states, id = id))),
+             "'coxphms' are not supported")
+expect_error(detect(setup(Surv(stop, event) ~ a + tt(b), d, tt = function(x, t, ...) x * t)),
+             "`tt\\(\\)` terms are not supported")

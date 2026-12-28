@@ -202,14 +202,15 @@ expect_true(all(aliased_sep$classification[redundant] == "aliased"))
 expect_equal(coef(aliased_sep)[!redundant], expected)
 
 ## Control settings, and errors
-for (detect in functions) {
-    expect_equal(detect(food_mult, tolerance = 1e-06)$control$tolerance, 1e-06)
-    expect_equal(detect(food_br, tolerance = 1e-06)$control$tolerance, 1e-06)
-    expect_error(detect(structure(food_mult, class = c("other", "multinom", "nnet"))),
-                 "'other' are not supported")
-    expect_error(detect(structure(food_br, class = c("other", class(food_br)))),
-                 "'other' are not supported")
-}
+## These are from the set-up that the two functions share, so they are run
+## for one of them
+detect <- detect_separation
+expect_equal(detect(food_mult, tolerance = 1e-06)$control$tolerance, 1e-06)
+expect_equal(detect(food_br, tolerance = 1e-06)$control$tolerance, 1e-06)
+expect_error(detect(structure(food_mult, class = c("other", "multinom", "nnet"))),
+             "'other' are not supported")
+expect_error(detect(structure(food_br, class = c("other", class(food_br)))),
+             "'other' are not supported")
 sets <- cbind(a = c(1, 0, 1), b = c(1, 1, 0), c = c(0, 1, 0))
 expect_error(detect_separation(multinom(sets ~ 1, censored = TRUE, maxit = 0)),
              "censored responses are not supported")

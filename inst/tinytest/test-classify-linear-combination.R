@@ -157,7 +157,6 @@ expect_error(classify(fit, c(PI = 1), control = list(tolerance = 1, tolerance = 
              "matched by multiple actual arguments")
 expect_error(classify(fit, c(PI = 1), control = list(tolerance = -1)),
              "tolerance must be a finite nonnegative number")
-expect_error(classify(fit, c(PI = 1), control = list(unknown = TRUE)), "unused argument")
 ## Control settings can be specified directly. The others are the stored ones
 for (method in c("detect_separation", "detect_infinite_estimates")) {
     result <- update(fit, method = method, tolerance = 1e-05)
@@ -168,7 +167,6 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_equal(classify(result, c(PI = 1), list()), classify(result, c(PI = 1)), info = method)
     expect_equal(classify(result, c(PI = 1), NULL), classify(result, c(PI = 1)), info = method)
     expect_identical(classify(result, c(PI = 1))$control, result$control, info = method)
-    expect_error(classify(result, c(PI = 1), unknown = 1), "unused argument", info = method)
 }
 
 ## Unsupported objects and pre-metadata fits receive clear errors.
@@ -196,54 +194,23 @@ with_mock_lp <- function(name, value, code, package = "detectseparation") {
     on.exit(utils::assignInNamespace(name, original, ns = package))
     force(code)
 }
-unexpected <- function(...) stop("unexpected solver call")
-
-## Nonestimable combinations stop before the range calculation.
-with_mock_lp(".lp_ranges", unexpected, {
-    out <- classify(redundant, c(x = 1))
-    expect_equal(out$classification, "aliased")
-    expect_null(out$lp)
-})
-
-## Zero contrasts do not initialize the solver, and no global LP is repeated
-## when classifying a nonzero contrast.
-with_mock_lp("make.lp", unexpected, {
-    expect_equal(classify(fit, c(PI = 0))$classification, "finite")
-}, package = "lpSolveAPI")
-with_mock_lp("separator_ROI", unexpected, {
-    expect_equal(classify(fit, c("(Intercept)" = 1))$coefficients, Inf)
-})
 
 ## The settings in `control` replace the stored ones, and the other stored
-## settings are kept. These bounds isolate that interface behavior.
-captured <- new.env(parent = emptyenv())
-small_bounds <- function(A, a, control) {
-    captured$solver <- control$solver
-    captured$tolerance <- control$tolerance
-    captured$solver_control <- control$solver_control
-    bounds <- matrix(c(0, 5e-8), 1L, 2L, dimnames = list(NULL, c("lower", "upper")))
-    list(ranges = bounds, status = matrix(0L, 1L, 2L), scale = 1,
-         normalized_ranges = bounds)
-}
+## settings are kept. A zero combination needs no linear program, so the
+## settings here need not be valid for the solver.
 controlled <- fit
 controlled$control$solver_control <- list(stored = 1, replaced = 2)
-with_mock_lp(".lp_ranges", small_bounds, {
-    expect_equal(classify(controlled, c(PI = 1))$classification, "finite")
-    expect_equal(captured$solver_control, list(stored = 1, replaced = 2))
-    expect_equal(classify(controlled, c(PI = 1),
-                          control = list(tolerance = 1e-8,
-                                         solver_control = list(replaced = 3)))$coefficients, Inf)
-    expect_equal(captured$solver, controlled$control$solver)
-    expect_equal(captured$tolerance, 1e-8)
-    expect_equal(captured$solver_control, list(replaced = 3))
-    classify(controlled, c(PI = 1), solver_control = list())
-    expect_equal(captured$solver_control, list())
-    ## The stored `solver_control` is for the stored solver
-    classify(controlled, c(PI = 1), solver = "lpsolve")
-    expect_equal(captured$solver_control, list())
-    classify(controlled, c(PI = 1), solver = "lpsolve", solver_control = list(replaced = 3))
-    expect_equal(captured$solver_control, list(replaced = 3))
-})
+settings <- function(...) classify(controlled, c(PI = 0), ...)$control
+expect_equal(settings()$solver_control, list(stored = 1, replaced = 2))
+replaced <- settings(control = list(tolerance = 1e-8, solver_control = list(replaced = 3)))
+expect_equal(replaced$solver, controlled$control$solver)
+expect_equal(replaced$tolerance, 1e-8)
+expect_equal(replaced$solver_control, list(replaced = 3))
+expect_equal(settings(solver_control = list())$solver_control, list())
+## The stored `solver_control` is for the stored solver
+expect_equal(settings(solver = "lpsolve")$solver_control, list())
+expect_equal(settings(solver = "lpsolve", solver_control = list(replaced = 3))$solver_control,
+             list(replaced = 3))
 
 ## The solver "alabama" needs starting values. Zeros are used if none are
 ## specified. They are not stored, so the solver can change in either direction

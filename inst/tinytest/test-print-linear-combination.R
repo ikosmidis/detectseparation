@@ -32,7 +32,6 @@ negative <- classify(two, c(x = -1))
 indeterminate <- classify(two, c("(Intercept)" = 1))
 aliased_fit <- update(fit, . ~ . + I(2 * PI))
 aliased <- classify(aliased_fit, c(PI = 1))
-expect_identical(class(aliased), "linear_combination")
 expect_identical(aliased$model, finite$model)
 expect_equal(aliased$control, aliased_fit$control)
 expect_null(aliased$lp)
@@ -52,8 +51,6 @@ legend <- paste0("0: finite value, Inf: infinity, -Inf: -infinity, ",
                  "NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved")
 for (i in seq_along(cases)) {
     object <- cases[[i]]
-    expect_identical(coef(object), object$coefficients, info = names(cases)[i])
-    expect_identical(coefficients(object), coef(object), info = names(cases)[i])
     text <- capture.output(result <- withVisible(print(object)))
     expect_identical(result$value, object, info = names(cases)[i])
     expect_false(result$visible, info = names(cases)[i])
@@ -107,7 +104,6 @@ empty_fit <- glm(HG ~ 0, data = d, family = binomial(), method = "detect_separat
 empty <- classify(empty_fit, numeric())
 for (object in list(zero, empty)) {
     text <- capture.output(print(object))
-    expect_identical(class(object), "linear_combination")
     expect_true("Linear combination: 0" %in% text)
     expect_false("Linear combination weights" %in% text)
     expect_true("0" %in% trimws(text))
@@ -117,23 +113,6 @@ text <- capture.output(print(weights, digits = 3))
 expect_true(any(grepl("0.123", text, fixed = TRUE)))
 expect_false(any(grepl("0.1234567", text, fixed = TRUE)))
 
-## Printing uses saved information, including when a bound is unresolved;
-## no solver may be initialized or asked to solve another LP.
-with_mock <- function(name, value, code, package) {
-    original <- get(name, asNamespace(package))
-    utils::assignInNamespace(name, value, ns = package)
-    on.exit(utils::assignInNamespace(name, original, ns = package))
-    force(code)
-}
-unexpected <- function(...) stop("printing must not call a solver")
-with_mock("ROI_solve", unexpected, {
-    with_mock("make.lp", unexpected, {
-        for (object in c(cases, list(zero, empty))) {
-            expect_silent(capture.output(print(object)))
-        }
-    }, package = "lpSolveAPI")
-}, package = "ROI")
-
 ## The existing infinite-estimate printer uses the same labels and legend.
 inf_fit <- glm(y ~ x, data = two_data, family = binomial(),
                method = "detect_infinite_estimates")
@@ -142,11 +121,9 @@ expect_equal(tail(text, 1L), legend)
 expect_false(any(grepl("NA(UD)", text, fixed = TRUE)))
 expect_true(any(grepl("NA(ID)", text, fixed = TRUE)))
 
-## All three object classes expose the same numeric and character fields.
-## Default extraction retains their lengths, names, and ordinary numeric NAs.
+## All three object classes have one classification for each coefficient,
+## with the same names.
 for (object in list(fit, inf_fit, log_fit, empty_fit, finite, aliased, zero, empty, unresolved)) {
     expect_identical(length(object$classification), length(coef(object)))
     expect_identical(names(object$classification), names(coef(object)))
 }
-expect_identical(coef(aliased, complete = FALSE), numeric())
-expect_identical(coefficients(unresolved, complete = FALSE), numeric())

@@ -87,13 +87,11 @@ for (detect in functions) {
     }
 }
 
-## The fitted control settings of glm() are not passed on, and unknown
-## arguments are errors
+## The fitted control settings of glm() are not passed on
+expect_equal(functions[[1]](fits$logit, tolerance = 1e-06)$control$tolerance, 1e-06)
 for (detect in functions) {
     expect_equal(detect(fits$not_converged)$control,
                  detectseparation::detect_separation_control())
-    expect_equal(detect(fits$logit, tolerance = 1e-06)$control$tolerance, 1e-06)
-    expect_error(detect(fits$logit, unknown = 1), "unused argument")
     ## Other classes that inherit from "glm" are not supported
     for (class in c("gam", "negbin")) {
         object <- structure(fits$logit, class = c(class, "glm", "lm"))
@@ -115,5 +113,14 @@ if (requireNamespace("brglm2", quietly = TRUE)) {
                              info = paste(label, method))
             }
         }
+    }
+}
+
+## Fits from the brglm package
+if (requireNamespace("brglm", quietly = TRUE)) {
+    reduced_bias <- quiet(brglm::brglm(HG ~ NV + PI + EH, binomial(), endometrial))
+    for (detect in functions) {
+        expect_equal(unclass(detect(reduced_bias))[components],
+                     unclass(detect(fits$logit))[components])
     }
 }

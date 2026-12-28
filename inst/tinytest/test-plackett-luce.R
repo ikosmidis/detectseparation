@@ -128,14 +128,14 @@ for (name in names(functions)) {
     expect_identical(result$family$family, "Plackett-Luce")
     expect_identical(result$family$link, "log")
     expect_null(detect(fit, control = list(classify = FALSE))$coefficients)
-    expect_equal(detect(fit, tolerance = 1e-06)$control$tolerance, 1e-06)
-    ## Not supported
-    expect_error(detect(structure(fit, class = c("other", "PlackettLuce"))),
-                 "'other' are not supported")
-    adherence <- fit
-    adherence$gamma <- list(shape = 10, rate = 10)
-    expect_error(detect(adherence), "estimated adherence are not supported")
 }
+expect_equal(detect_separation(fit, tolerance = 1e-06)$control$tolerance, 1e-06)
+## Not supported
+expect_error(detect_separation(structure(fit, class = c("other", "PlackettLuce"))),
+             "'other' are not supported")
+adherence <- fit
+adherence$gamma <- list(shape = 10, rate = 10)
+expect_error(detect_separation(adherence), "estimated adherence are not supported")
 expect_stdout(print(result), "Family: Plackett-Luce \\| Link: log")
 expect_stdout(print(classify(result, c(b = 1))), "Family: Plackett-Luce \\| Link: log")
 

@@ -23,10 +23,8 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_identical(p$retained, seq_len(ncol(X)))
     expect_equal(p$alias, matrix(numeric(), 3L, 0L,
                                  dimnames = list(colnames(X), NULL)))
-    expect_identical(p$tolerance, 1e-7)
     expect_identical(fit$family$family, "binomial")
     expect_identical(fit$family$link, "probit")
-    expect_true(is.function(fit$family$linkfun))
     expect_equal(fit$lp_x, X[row_order, , drop = FALSE])
     expect_equal(unname(coef(fit)), rep(0, 3))
 

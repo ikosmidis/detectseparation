@@ -52,12 +52,12 @@ for (name in names(functions)) {
     expect_true(all(abs(coef(reduced_bias)) < 10))
     expect_equal(unclass(detect(reduced_bias))[components],
                  unclass(detect(fits$logit))[components], info = name)
-    ## Not supported
-    expect_error(detect(quiet(update(fits$logit, model = FALSE))),
-                 "`model = FALSE` are not supported", info = name)
-    expect_error(detect(structure(fits$logit, class = c("other", class(fits$logit)))),
-                 "'other' are not supported", info = name)
 }
+## Not supported
+expect_error(functions[[1]](quiet(update(fits$logit, model = FALSE))),
+             "`model = FALSE` are not supported")
+expect_error(functions[[1]](structure(fits$logit, class = c("other", class(fits$logit)))),
+             "'other' are not supported")
 
 ## The difference between two players that are not the reference
 expect_equal(coef(classify(functions[[1]](fits$logit), c(..b = 1, ..c = -1))), 0)
@@ -80,13 +80,3 @@ for (detect in functions) {
 random <- quiet(BTm(1, winner, loser, ~ SVL[..] + (1 | ..), data = flatlizards))
 expect_error(functions[[1]](random), "random effects are not supported")
 expect_error(functions[[2]](random), "random effects are not supported")
-
-## Fits from the brglm package
-if (requireNamespace("brglm", quietly = TRUE)) {
-    data("endometrial", package = "detectseparation")
-    ml <- quiet(glm(HG ~ NV + PI + EH, binomial(), endometrial))
-    rb <- brglm::brglm(HG ~ NV + PI + EH, binomial(), endometrial)
-    for (detect in functions) {
-        expect_equal(unclass(detect(rb))[components], unclass(detect(ml))[components])
-    }
-}

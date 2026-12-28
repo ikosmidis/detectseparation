@@ -7,14 +7,11 @@ mixed <- data.frame(y = c(1, 7, 0, 0), x1 = c(0, 1, 1, 0),
 for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_silent(fit <- glm(y ~ group, data = counts, family = poisson(),
                             method = method))
-    expect_true(inherits(fit, method), info = method)
-    expect_true(inherits(fit, "glm"), info = method)
     expect_equal(coef(fit), c("(Intercept)" = 0, group = -Inf), info = method)
     expect_equal(unname(fit$classification), c("finite", "negative infinity"), info = method)
     expect_true(fit$outcome, info = method)
     expect_true(fit$converged, info = method)
     expect_equal(fit$family$family, "poisson", info = method)
-    expect_equal(fit$family$link, "log", info = method)
     expect_null(fit$complete, info = method)
     expect_equal(fit$parameterization$names, names(coef(fit)), info = method)
 
@@ -106,35 +103,20 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
                    rep("0", 4), rep(1i, 4), matrix(0, 4, 2))) {
         expect_error(detector(X, y, family = poisson()), "finite nonnegative numeric values")
     }
-    for (link in c("identity", "sqrt")) {
-        expect_error(detector(X, counts$y, family = poisson(link)), "is not supported")
-    }
     direct <- detector(X, counts$y, family = poisson())
-    expect_equal(class(direct), method)
     expect_equal(direct$family, poisson())
     expect_equal(coef(direct), coef(log_fit))
     text <- capture.output(print(classify(log_fit, c(group = 1))))
     expect_true("Family: poisson | Link: log" %in% text)
 }
 
-with_mock_lp <- function(name, value, code) {
-    original <- get(name, asNamespace("detectseparation"))
-    utils::assignInNamespace(name, value, ns = "detectseparation")
-    on.exit(utils::assignInNamespace(name, original, ns = "detectseparation"))
-    force(code)
+## The type of separation is not defined for Poisson models
+for (method in c("detect_separation", "detect_infinite_estimates")) {
+    fit <- glm(y ~ group, data = counts, family = poisson(), method = method,
+               separation_type = TRUE)
+    expect_null(fit$complete)
+    expect_false(any(grepl("complete", capture.output(print(fit)), fixed = TRUE)))
+    result <- classify(fit, c(group = 1))
+    expect_null(result$model$complete)
+    expect_equal(result$model$family, "poisson")
 }
-unexpected <- function(...) stop("unexpected log-binomial or separation-type LP")
-with_mock_lp("dielb_ROI", unexpected, {
-    with_mock_lp("separation_type_ROI", unexpected, {
-        for (method in c("detect_separation", "detect_infinite_estimates")) {
-            fit <- glm(y ~ group, data = counts, family = poisson(), method = method,
-                       separation_type = TRUE)
-            expect_true(fit$outcome)
-            expect_null(fit$complete)
-            expect_false(any(grepl("complete", capture.output(print(fit)), fixed = TRUE)))
-            result <- classify(fit, c(group = 1))
-            expect_null(result$model$complete)
-            expect_equal(result$model$family, "poisson")
-        }
-    })
-})

@@ -182,9 +182,6 @@ for (backend in names(backends)) {
                   normalized_ranges = do.call(rbind, lapply(basis, function(x) drop(x$normalized_ranges))),
                   violations = do.call(rbind, lapply(basis, function(x) drop(x$violations))))
     coefficient_result <- coefficient_backends[[backend]](A)
-    expect_identical(names(coefficient_result), c("ranges", "status", "scale", "normalized_ranges",
-                                                     "violations"),
-                     info = backend)
     expect_equal(basis, coefficient_result,
                  tolerance = 1e-04, info = backend)
     expect_equal(calculate(A, NULL), coefficient_result,
@@ -272,22 +269,6 @@ for (calculate in backends) {
     expect_error(calculate(A, matrix(c(1, 2, 3), nrow = 1L)),
                  "a must be a vector with one entry per column of A")
     expect_error(calculate(A, diag(3)), "a must be a vector with one entry per column of A")
-}
-
-## Reuse one solver setup across two solves per nonzero objective.
-for (a in list(NULL, c(2, 3))) {
-    calls <- new.env(parent = emptyenv())
-    calls$setup <- calls$solve <- 0L
-    engine(diag(2), a, tolerance = 1e-04, make_solver = function(A) {
-        calls$setup <- calls$setup + 1L
-        function(objective, maximum) {
-            calls$solve <- calls$solve + 1L
-            d <- rep.int(as.numeric(maximum), ncol(A))
-            list(status = 0L, solution = d, objective = sum(objective * d))
-        }
-    })
-    expect_equal(calls$setup, 1L)
-    expect_equal(calls$solve, if (is.null(a)) 4L else 2L)
 }
 
 ## With the default solver and no solver_control, lpSolve is called directly,

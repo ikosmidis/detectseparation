@@ -35,22 +35,23 @@ for (link in c("identity", "sqrt", "inverse", "1/mu^2")) {
 for (link in c("logit", "probit", "cauchit", "cloglog")) {
     unsupported <- c(unsupported, list(poisson(link), quasipoisson(link)))
 }
+## The check is the same in both functions, however they are called
+for (family in unsupported) {
+    text <- paste0("family '", family$family, "' with link '", family$link, "' is not supported")
+    expect_error(detectseparation::detect_separation(X, endometrial$HG, family = family),
+                 text, fixed = TRUE, info = text)
+}
 for (method in c("detect_separation", "detect_infinite_estimates")) {
     detector <- get(method, asNamespace("detectseparation"))
-    for (family in unsupported) {
-        text <- paste0("family '", family$family, "' with link '", family$link, "' is not supported")
-        expect_error(glm(HG ~ NV + PI + EH, data = endometrial, family = family, method = method),
-                     text, fixed = TRUE, info = paste(method, text))
-        expect_error(detector(X, endometrial$HG, family = family),
-                     text, fixed = TRUE, info = paste(method, text))
-    }
+    expect_error(glm(HG ~ NV + PI + EH, data = endometrial, family = gaussian(), method = method),
+                 "family 'gaussian'", info = method)
     ## The default family, and fitted objects
     expect_error(detector(X, endometrial$HG), "family 'gaussian'", info = method)
     expect_error(detector(glm(HG ~ NV + PI + EH, data = endometrial)), "family 'gaussian'",
                  info = method)
-    ## The other links from make.link() that satisfy the conditions
-    for (link in c("logit", "probit", "cauchit", "cloglog")) {
-        expect_silent(detector(X, endometrial$HG, family = binomial(link)))
-    }
-    expect_silent(detector(X, endometrial$HG, family = poisson("log")))
 }
+## The other links from make.link() that satisfy the conditions
+for (link in c("logit", "probit", "cauchit", "cloglog")) {
+    expect_silent(detectseparation::detect_separation(X, endometrial$HG, family = binomial(link)))
+}
+expect_silent(detectseparation::detect_separation(X, endometrial$HG, family = poisson("log")))

@@ -214,20 +214,21 @@ expect_stdout(print(classify(two, c(NV = 1))), "multinomial \\| Link: continuati
 
 ## Control settings, and errors
 fit <- vglm(y ~ x, sratio(), overlap, weights = w)
-for (detect in functions) {
-    expect_equal(detect(fit, tolerance = 1e-06)$control$tolerance, 1e-06)
-    expect_error(detect(vglm(y ~ x, VGAM::cumulative(parallel = TRUE), overlap, weights = w)),
-                 "family 'cumulative' are not supported")
-    expect_error(detect(vglm(w ~ x, VGAM::poissonff(), overlap)),
-                 "family 'poissonff' are not supported")
-    expect_error(detect(vglm(y ~ x, sratio(link = "logclink"), overlap, weights = w)),
-                 "family 'sratio' and link 'logclink' are not supported")
-    expect_error(detect(vglm(y ~ 1, acat(link = "identitylink"), overlap, weights = w)),
-                 "family 'acat' and link 'identitylink' are not supported")
-    expect_error(detect(suppressWarnings(VGAM::vgam(y ~ x, sratio(), overlap, weights = w))),
-                 "'vgam' are not supported")
-    expect_error(detect(vglm(y ~ x, sratio(), overlap, weights = w, y.arg = FALSE)),
-                 "`y.arg = FALSE` are not supported")
-    expect_error(detect(vglm(y ~ x, sratio(), overlap, weights = w, x.arg = FALSE)),
-                 "`x.arg = FALSE`")
-}
+## These are from the set-up that the two functions share, so they are run
+## for one of them
+detect <- detect_separation
+expect_equal(detect(fit, tolerance = 1e-06)$control$tolerance, 1e-06)
+expect_error(detect(vglm(y ~ x, VGAM::cumulative(parallel = TRUE), overlap, weights = w)),
+             "family 'cumulative' are not supported")
+expect_error(detect(vglm(w ~ x, VGAM::poissonff(), overlap)),
+             "family 'poissonff' are not supported")
+expect_error(detect(vglm(y ~ x, sratio(link = "logclink"), overlap, weights = w)),
+             "family 'sratio' and link 'logclink' are not supported")
+expect_error(detect(vglm(y ~ 1, acat(link = "identitylink"), overlap, weights = w)),
+             "family 'acat' and link 'identitylink' are not supported")
+expect_error(detect(suppressWarnings(VGAM::vgam(y ~ x, sratio(), overlap, weights = w))),
+             "'vgam' are not supported")
+expect_error(detect(vglm(y ~ x, sratio(), overlap, weights = w, y.arg = FALSE)),
+             "`y.arg = FALSE` are not supported")
+expect_error(detect(vglm(y ~ x, sratio(), overlap, weights = w, x.arg = FALSE)),
+             "`x.arg = FALSE`")
