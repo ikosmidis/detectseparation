@@ -17,7 +17,7 @@ Poisson-response generalized linear models. The *pre-fit* methods can
 also be applied to fitted model objects, including those of multinomial
 logit models (baseline-category logit models), discrete choice models,
 sequential models for ordinal responses, models for paired comparisons,
-and Plackett-Luce models for rankings.
+Plackett-Luce models for rankings, and Cox proportional hazards models.
 
 The key methods are `detect_infinite_estimates()`,
 `detect_separation()`, `check_infinite_estimates()` and
