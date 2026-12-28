@@ -1017,8 +1017,8 @@ detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
     if (!is.null(purpose)) {
         ## Deprecated. .detect_infinite_estimates() uses it as in version 0.5.
         control$purpose <- match.arg(purpose, c("find", "test"))
-        warning("`purpose` is deprecated; use `classify = FALSE` instead of `purpose = \"test\"`",
-                call. = FALSE)
+        warning("`purpose` is deprecated and will be removed; to skip the classification ",
+                "use `classify = FALSE`", call. = FALSE)
     }
     control
 }
