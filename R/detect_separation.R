@@ -834,7 +834,9 @@ detect_separation.default <- function(x, y, weights = NULL,
         out$complete <- complete$outcome
         out$checks$values <- c(out$checks$values, complete$minimum_margin)
         if (is.na(complete$outcome)) {
-            warning("unexpected result from `separation_type_ROI` with solver: ", out$control$solver, "\n")
+            warning("The LP calculation for the type of separation failed (solver: ",
+                    out$control$solver, "). The type of separation is unresolved.",
+                    call. = FALSE)
         }
     }
     if (log_link && out$control$classify) {
@@ -989,7 +991,7 @@ detect_separation_control <- function(solver = "lpsolve",
                                       solver_control = list(),
                                       separation_type = FALSE,
                                       classify = TRUE) {
-    if (!is.numeric(tolerance) || is.complex(tolerance) || length(tolerance) != 1L ||
+    if (!is.numeric(tolerance) || length(tolerance) != 1L ||
         !is.finite(tolerance) || tolerance < 0) {
         stop("tolerance must be a finite nonnegative number")
     }

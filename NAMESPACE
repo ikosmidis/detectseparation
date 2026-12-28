@@ -43,7 +43,6 @@ importFrom(stats,
   model.matrix,
   model.response,
   model.weights,
-  nobs,
   sd,
   update,
   vcov

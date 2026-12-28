@@ -117,6 +117,6 @@
         }
     }
     link <- if (is_bracl) "adjacent-category logit" else "logit"
-    list(x = A, y = rep.int(1, nrow(A)),
+    list(x = A,
          family = structure(list(family = "multinomial", link = link), class = "family"))
 }

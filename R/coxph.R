@@ -100,7 +100,7 @@
     A <- unique(do.call(rbind, A))
     rownames(A) <- NULL
     is_clogit <- inherits(object, "clogit")
-    list(x = A, y = rep.int(1, nrow(A)),
+    list(x = A,
          family = structure(list(family = if (is_clogit) "conditional logistic" else "Cox",
                                  link = if (is_clogit) "logit" else "log"),
                             class = "family"))

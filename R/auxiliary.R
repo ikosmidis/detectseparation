@@ -52,10 +52,11 @@ check_ROI_solver <- function(solver) {
 
 ## Detection for the fitted models other than GLMs, where `detect` is one
 ## of the default detection methods. `inputs` has the constraint matrix `x`
-## and the all-ones response `y`, for which the binomial separation cone is
-## the separation cone of the model, and the family to report.
+## and the family to report. The binomial separation cone for `x` and an
+## all-ones response is the separation cone of the model.
 .detect_from_inputs <- function(detect, inputs, control) {
-    out <- detect(x = inputs$x, y = inputs$y, family = binomial(), control = control)
+    out <- detect(x = inputs$x, y = rep.int(1, nrow(inputs$x)), family = binomial(),
+                  control = control)
     out$family <- inputs$family
     out
 }
@@ -103,7 +104,7 @@ check_ROI_solver <- function(solver) {
     if (is.null(complete)) {
         cat("\n")
     } else if (is.na(complete)) {
-        cat(" (type indeterminate)\n")
+        cat(" (type unresolved)\n")
     } else if (complete) {
         cat(" (complete)\n")
     } else {
@@ -125,7 +126,7 @@ check_ROI_solver <- function(solver) {
 
 ## Preserve the original Poisson family while preparing binomial cone inputs.
 .poisson_pseudo_response <- function(y) {
-    if (!is.numeric(y) || is.complex(y) || NCOL(y) != 1L || length(y) != NROW(y) ||
+    if (!is.numeric(y) || NCOL(y) != 1L || length(y) != NROW(y) ||
         any(!is.finite(y)) || any(y < 0)) {
         stop("Poisson responses must be finite nonnegative numeric values, with one response per observation")
     }

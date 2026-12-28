@@ -190,7 +190,7 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
     if (is.null(object$lp_x) || is.null(object$lp_y)) {
         stop("`object` does not have the components `lp_x` and `lp_y`. If it is from an earlier version of detectseparation, recreate it")
     }
-    if (!is.numeric(a) || is.complex(a) || !is.null(dim(a)) || any(!is.finite(a))) {
+    if (!is.numeric(a) || !is.null(dim(a)) || any(!is.finite(a))) {
         stop("`a` must be a finite real numeric vector")
     }
     a_names <- names(a)
@@ -245,7 +245,6 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
     classified <- .classify_lp_ranges(out$lp, tolerance = control$tolerance)
     out$coefficients <- unname(classified$flags)
     out$classification <- unname(classified$classification)
-    # Objects from earlier versions do not have the relative residuals
     .warn_collinear(p$relative_residuals[p$retained], out$lp$normalized_ranges,
                     out$lp$violations, control$tolerance)
     out

@@ -73,7 +73,7 @@
              call. = FALSE)
     }
     A <- .choice_set_matrix(x, chosen, set)
-    list(x = A, y = rep.int(1, nrow(A)),
+    list(x = A,
          family = structure(list(family = "multinomial", link = if (is_probit) "probit" else "logit"),
                             class = "family"))
 }

@@ -69,7 +69,7 @@ expect_true("Separation: TRUE (complete)" %in%
                 capture.output(print(positive)))
 unknown_type <- finite
 unknown_type$model$complete <- NA
-expect_true("Separation: TRUE (type indeterminate)" %in%
+expect_true("Separation: TRUE (type unresolved)" %in%
                 capture.output(print(unknown_type)))
 unknown_decision <- finite
 unknown_decision$model$outcome <- NA

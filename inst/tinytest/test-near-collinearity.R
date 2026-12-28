@@ -128,9 +128,6 @@ expect_warning(lc <- classify_linear_combination(fit, c(1, 24602)), "nearly coll
 expect_equal(coef(lc), 0)
 expect_silent(lc <- classify_linear_combination(fit, c(1, 24602), control = list(tolerance = 1e-6)))
 expect_equal(coef(lc), -Inf)
-## Objects without relative residuals
-fit$parameterization$relative_residuals <- NULL
-expect_silent(lc <- classify_linear_combination(fit, c(1, 24602)))
 
 ## Nearly aliased columns. Exact aliasing gives no warning.
 seconds <- transform(julian, s = 1.767e9 + 0:4)

@@ -88,6 +88,6 @@
         object$adherence[object$ranker]
     A <- .choice_matrix(rankings, object$ties, adherence)
     colnames(A) <- names(object$coefficients)
-    list(x = A[, -1L, drop = FALSE], y = rep.int(1, nrow(A)),
+    list(x = A[, -1L, drop = FALSE],
          family = structure(list(family = "Plackett-Luce", link = "log"), class = "family"))
 }
