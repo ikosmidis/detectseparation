@@ -77,9 +77,9 @@
 + The print methods for the output of `detect_separation()` and
   `detect_infinite_estimates()` show the family and link.
 
-+ The lines with the implementation and the decision in the output
-  of the print methods for `detect_separation()` and
-  `detect_infinite_estimates()` no longer end with a space.
++ The line with the decision in the output of the print methods for
+  `detect_separation()` and `detect_infinite_estimates()` no longer
+  ends with a space.
 
 + `detect_separation()`, `detect_infinite_estimates()`, and
   `classify_linear_combination()` warn if there are nearly
@@ -102,22 +102,17 @@
 + The default `tolerance` in `detect_separation_control()` is `1e-07`
   instead of `1e-04`.
 
-+ `implementation = "lpSolveAPI"` and the `linear_program` argument
-  of `detect_separation_control()` are deprecated, and give a warning
-  if they are specified. The port of `separator()` from the
-  **safeBinaryRegression** R package is removed. With `implementation
-  = "lpSolveAPI"`, the `"ROI"` implementation is used, so `solver` and
-  `solver_control` have the same effect as with `implementation =
-  "ROI"`, and `linear_program` has no effect. The results and the
-  print methods show `"ROI"` as the implementation, and the output of
-  `detect_separation_control()` does not have `linear_program`.
-
-+ The `purpose` argument of `detect_separation_control()` is
-  deprecated, and gives a warning if it is specified. As before, with
-  `implementation = "lpSolveAPI"`, `purpose = "test"` skips the
-  classification of the estimates, except for log-binomial models.
-  Use `classify = FALSE` instead. The print methods no longer show
-  the purpose.
++ The `implementation`, `linear_program` and `purpose` arguments of
+  `detect_separation_control()` are removed, along with the
+  `"lpSolveAPI"` implementation, which was a port of `separator()`
+  from the **safeBinaryRegression** R package. Specifying any of
+  these arguments is an error. Separation is detected with the linear
+  program of what was the `"ROI"` implementation, using the solver in
+  `solver`. Use `classify = FALSE` in place of `purpose = "test"` to
+  skip the classification of the estimates. The output of
+  `detect_separation_control()` and the `control` component of the
+  results do not have these settings, and the first line in the
+  output of the print methods shows only the solver.
 
 + `detect_separation_control()` gives an error if `separation_type` is
   not `TRUE` or `FALSE`. 

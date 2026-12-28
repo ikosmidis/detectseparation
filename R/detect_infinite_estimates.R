@@ -281,7 +281,7 @@ detect_infinite_estimates.coxph <- function(x, control = list(...), ...) {
 #' @method print detect_infinite_estimates
 #' @export
 print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digits") - 3L), ...) {
-    .print_implementation(x$control)
+    cat("Solver: ", x$control$solver, "\n", sep = "")
     .print_family(x$family)
     cat("Infinite estimates: ", x$outcome, "\n", sep = "")
     if (!is.null(x$coefficients)) {
@@ -301,15 +301,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     #
     nobs <- NROW(y)
     nvars <- ncol(x)
-    # `implementation = "lpSolveAPI"` and `purpose` are deprecated. As in
-    # version 0.5, `purpose = "test"` skips the classification with
-    # lpSolveAPI, except for the log link. They are not kept in the output,
-    # so that later calls with the stored settings do not warn.
-    test_only <- !log_link && control$implementation == "lpSolveAPI" &&
-        identical(control$purpose, "test")
-    control$implementation <- "ROI"
-    control$purpose <- NULL
-    find_coefficients <- nvars > 0L && coefficient_lps && control$classify && !test_only
+    find_coefficients <- nvars > 0L && coefficient_lps && control$classify
     if (is.null(weights)) {
         weights <- rep.int(1, nobs)
     }

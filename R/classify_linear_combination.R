@@ -140,7 +140,7 @@
 #'
 #' }
 #'
-#' The print method displays the implementation, model context,
+#' The print method displays the solver, model context,
 #' nonzero combination weights, and classification flag. The zero
 #' combination is displayed as zero. The print method returns its
 #' input invisibly and performs no LP calculations.
@@ -221,9 +221,6 @@ classify_linear_combination.detect_infinite_estimates <- function(object, a, con
         stored$solver_control <- NULL
     }
     control <- do.call("detect_separation_control", c(control, stored))
-    # `implementation = "lpSolveAPI"` is deprecated, and is not kept in the
-    # output
-    control$implementation <- "ROI"
     response_family <- .response_family(object$family)
     log_link <- isTRUE(response_family == "binomial") && isTRUE(object$family$link == "log")
     model <- list(family = object$family$family, link = object$family$link,
@@ -263,7 +260,7 @@ classify_linear_combination.detect_separation <- classify_linear_combination.det
 #' @param digits number of significant digits used to display the combination weights.
 #' @export
 print.linear_combination <- function(x, digits = max(5L, getOption("digits") - 3L), ...) {
-    .print_implementation(x$control)
+    cat("Solver: ", x$control$solver, "\n", sep = "")
     .print_family(x$model)
     if (identical(x$model$method, "detect_separation")) {
         .print_separation(x$model$outcome, x$model$complete)

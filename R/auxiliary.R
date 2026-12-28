@@ -96,11 +96,6 @@ check_ROI_solver <- function(solver) {
     }
 }
 
-## Line with the implementation and the solver for the print methods
-.print_implementation <- function(control) {
-    cat("Implementation: ", control$implementation, " | Solver: ", control$solver, "\n", sep = "")
-}
-
 ## Line with the decision of detect_separation() for the print methods,
 ## with the type of separation if it was computed
 .print_separation <- function(outcome, complete) {

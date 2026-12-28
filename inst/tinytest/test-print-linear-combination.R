@@ -16,7 +16,7 @@ expect_identical(finite$model,
 ## The original model is separated, while this particular combination is
 ## finite. Only the nonzero weights are displayed.
 text <- capture.output(print(finite))
-expect_equal(text[1L], "Implementation: ROI | Solver: lpsolve")
+expect_equal(text[1L], "Solver: lpsolve")
 expect_true("Family: binomial | Link: logit" %in% text)
 expect_true("Separation: TRUE (quasi-complete)" %in% text)
 expect_true("Linear combination weights" %in% text)
@@ -80,7 +80,7 @@ expect_true("Separation: NA" %in% capture.output(print(unknown_decision)))
 if (requireNamespace("ROI.plugin.glpk", quietly = TRUE)) {
     glpk <- classify(fit, a, control = list(solver = "glpk"))
     expect_identical(glpk$control$solver, "glpk")
-    expect_equal(capture.output(print(glpk))[1L], "Implementation: ROI | Solver: glpk")
+    expect_equal(capture.output(print(glpk))[1L], "Solver: glpk")
 }
 
 ## For log-binomial models, the global decision of
@@ -88,14 +88,14 @@ if (requireNamespace("ROI.plugin.glpk", quietly = TRUE)) {
 log_fit <- glm(y ~ ghqs, data = silvapulle1981, family = binomial("log"),
                method = "detect_infinite_estimates")
 text <- capture.output(print(log_fit))
-expect_equal(text[1L], "Implementation: ROI | Solver: lpsolve")
+expect_equal(text[1L], "Solver: lpsolve")
 expect_true("Infinite estimates: FALSE" %in% text)
 log_result <- classify(log_fit, c(ghqs = 1))
 expect_identical(log_result$model,
                  list(family = "binomial", link = "log", method = "detect_infinite_estimates",
                       outcome = FALSE, complete = NULL))
 text <- capture.output(print(log_result))
-expect_equal(text[1L], "Implementation: ROI | Solver: lpsolve")
+expect_equal(text[1L], "Solver: lpsolve")
 expect_true("Family: binomial | Link: log" %in% text)
 expect_true("Infinite estimates: FALSE" %in% text)
 expect_false(any(grepl("Separation:", text, fixed = TRUE)))

@@ -904,7 +904,7 @@ detect_separation.coxph <- function(x, control = list(...), ...) {
 #' @method print detect_separation
 #' @export
 print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L), ...) {
-    .print_implementation(x$control)
+    cat("Solver: ", x$control$solver, "\n", sep = "")
     .print_family(x$family)
     .print_separation(x$outcome, x$complete)
     if (!is.null(x$coefficients)) {
@@ -920,9 +920,6 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #' [detect_infinite_estimates()], and [classify_linear_combination()].
 #'
 #' @aliases detectSeparationControl
-#' @param implementation the implementation to use. The only one is
-#'     `"ROI"`. `"lpSolveAPI"` is deprecated; it gives a warning, and
-#'     `"ROI"` is used.
 #' @param tolerance finite nonnegative threshold for interpreting linear
 #'     program solutions. It is used in comparisons with zero when detecting
 #'     separation, determining its type, and classifying estimates, and in
@@ -934,13 +931,6 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     columns; see [detect_separation()].
 #'     Default is `1e-07`. Solver-specific accuracy settings can be supplied
 #'     through `solver_control`.
-#' @param linear_program deprecated, and gives a warning if it is
-#'     specified. It has no effect.
-#' @param purpose deprecated, and gives a warning if it is specified.
-#'     As in version 0.5, with `implementation = "lpSolveAPI"`,
-#'     `purpose = "test"` skips the classification of the estimates,
-#'     except for log-binomial models. Otherwise, `purpose` has no
-#'     effect. Use `classify = FALSE` to skip the classification.
 #' @param solver the solver to use. The default is
 #'     `"lpsolve"`, which uses the `ROI.plugin.lpsolve` package, or calls
 #'     lpSolve directly when detecting separation or classifying estimates
@@ -970,8 +960,7 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #' @return
 #'
 #' A list with the supplied `solver`, `solver_control`, `tolerance`,
-#' `separation_type`, `implementation`, and `classify`, and with
-#' `purpose` if it is specified. Pass this list to the `control`
+#' `separation_type`, and `classify`. Pass this list to the `control`
 #' argument of [detect_separation()] and
 #' [detect_infinite_estimates()].
 #'
@@ -995,15 +984,11 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     method = "detect_separation")
 #'
 #' @export
-detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
-                                      solver = "lpsolve",
-                                      linear_program = NULL,
-                                      purpose = NULL,
+detect_separation_control <- function(solver = "lpsolve",
                                       tolerance = 1e-07,
                                       solver_control = list(),
                                       separation_type = FALSE,
                                       classify = TRUE) {
-    implementation <- match.arg(implementation)
     if (!is.numeric(tolerance) || is.complex(tolerance) || length(tolerance) != 1L ||
         !is.finite(tolerance) || tolerance < 0) {
         stop("tolerance must be a finite nonnegative number")
@@ -1015,28 +1000,9 @@ detect_separation_control <- function(implementation = c("ROI", "lpSolveAPI"),
         stop("classify must be TRUE or FALSE")
     }
     check_ROI_solver(solver)
-    control <- list(solver = solver,
-                    solver_control = solver_control,
-                    tolerance = tolerance,
-                    separation_type = separation_type,
-                    implementation = implementation,
-                    classify = classify)
-    ## `implementation = "lpSolveAPI"`, `linear_program` and `purpose` are
-    ## deprecated
-    if (implementation == "lpSolveAPI") {
-        warning("`implementation = \"lpSolveAPI\"` is deprecated and will be removed; ",
-                "the \"ROI\" implementation is used", call. = FALSE)
-    }
-    if (!is.null(linear_program)) {
-        match.arg(linear_program, c("primal", "dual"))
-        warning("`linear_program` is deprecated and will be removed; it has no effect",
-                call. = FALSE)
-    }
-    if (!is.null(purpose)) {
-        ## .detect_infinite_estimates() uses it as in version 0.5.
-        control$purpose <- match.arg(purpose, c("find", "test"))
-        warning("`purpose` is deprecated and will be removed; to skip the classification ",
-                "use `classify = FALSE`", call. = FALSE)
-    }
-    control
+    list(solver = solver,
+         solver_control = solver_control,
+         tolerance = tolerance,
+         separation_type = separation_type,
+         classify = classify)
 }

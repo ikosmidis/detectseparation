@@ -15,14 +15,14 @@ expect_equal(coef(endometrial_separation), c(0L, -Inf, 0L, 0L), check.attributes
 expect_equal(coef(lizards_separation), rep(0L, 6), check.attributes = FALSE)
 
 ## test output
-expect_stdout(print(endometrial_separation), "ROI \\| Solver: lpsolve")
+expect_stdout(print(endometrial_separation), "^Solver: lpsolve")
 expect_stdout(print(endometrial_separation), "0: finite value, Inf: infinity, -Inf: -infinity")
 expect_stdout(print(endometrial_separation), "Separation: TRUE")
-expect_stdout(print(lizards_separation), "ROI \\| Solver: lpsolve")
+expect_stdout(print(lizards_separation), "^Solver: lpsolve")
 expect_stdout(print(lizards_separation), "0: finite value, Inf: infinity, -Inf: -infinity")
 ## Without the classification, the output ends with the decision
 expect_stdout(print(update(endometrial_separation, classify = FALSE)),
-              "Implementation: ROI \\| Solver: lpsolve\\nFamily: binomial \\| Link: cloglog\\nSeparation: TRUE$")
+              "^Solver: lpsolve\\nFamily: binomial \\| Link: cloglog\\nSeparation: TRUE$")
 
 ## Test separation type detection
 counterexample_x <- rbind(c(1, -1, 2),

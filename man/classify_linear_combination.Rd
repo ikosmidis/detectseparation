@@ -79,7 +79,7 @@ determines the meaning of \code{outcome}.}
 
 }
 
-The print method displays the implementation, model context,
+The print method displays the solver, model context,
 nonzero combination weights, and classification flag. The zero
 combination is displayed as zero. The print method returns its
 input invisibly and performs no LP calculations.

@@ -88,5 +88,3 @@ for (backend in backends) {
 
 expect_error(cone(X_two, 1), "initialized binomial response")
 expect_error(cone(X_two, c(-1, 1)), "initialized binomial response")
-
-expect_error(coefficient_ranges(diag(2), implementation = "unknown"), "arg")

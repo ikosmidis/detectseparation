@@ -88,7 +88,7 @@ infinite estimates. For example,
                     family = binomial("logit"),
                     method = "detect_separation")
     endo_sep
-    #> Implementation: ROI | Solver: lpsolve
+    #> Solver: lpsolve
     #> Family: binomial | Link: logit
     #> Separation: TRUE
     #> Existence of maximum likelihood estimates
@@ -126,7 +126,7 @@ or quasi-complete. We do this by setting `separation_type = TRUE` in the
 
     glm(HG ~ NV * PI + EH, data = endometrial, family = binomial("logit"),
         method = "detect_separation", separation_type = TRUE)
-    #> Implementation: ROI | Solver: lpsolve
+    #> Solver: lpsolve
     #> Family: binomial | Link: logit
     #> Separation: TRUE (quasi-complete)
     #> Existence of maximum likelihood estimates
@@ -139,7 +139,7 @@ that is available, and change the `method` argument with any extra
 options. For example,
 
     update(endo_glm, method = "detect_separation", separation_type = TRUE)
-    #> Implementation: ROI | Solver: lpsolve
+    #> Solver: lpsolve
     #> Family: binomial | Link: logit
     #> Separation: TRUE (quasi-complete)
     #> Existence of maximum likelihood estimates
@@ -201,7 +201,7 @@ neovascularization and 0 denotes presence:
     endo_sep_absent <- update(endo_sep,
                               data = transform(endometrial, NV = 1 - NV))
     endo_sep_absent
-    #> Implementation: ROI | Solver: lpsolve
+    #> Solver: lpsolve
     #> Family: binomial | Link: logit
     #> Separation: TRUE
     #> Existence of maximum likelihood estimates
@@ -215,7 +215,7 @@ adjusted for `EH`. We can classify this effect directly using
 `classify_linear_combination()`:
 
     classify_linear_combination(endo_sep_absent, c(PI = 1, "NV:PI" = 1))
-    #> Implementation: ROI | Solver: lpsolve
+    #> Solver: lpsolve
     #> Family: binomial | Link: logit
     #> Separation: TRUE
     #> 

@@ -7,10 +7,10 @@ overlap <- data.frame(y = rep(c(0, 1), 3), x = rep(c(-1, 0, 1), each = 2))
 weighted <- data.frame(y = c(0, 1, 0, 1, 1), x = c(-1, -1, 1, 1, 0),
                         duplicate = c(-2, -2, 2, 2, 3), w = c(1, 1, 1, 1, 0),
                         success = c(0, 2, 0, 1, 0), failure = c(2, 0, 1, 2, 0))
-controls <- list(ROI_lpsolve = list(implementation = "ROI"))
+controls <- list(ROI_lpsolve = list())
 for (solver in c("glpk", "ecos")) {
     if (requireNamespace(paste0("ROI.plugin.", solver), quietly = TRUE)) {
-        controls[[paste0("ROI_", solver)]] <- list(implementation = "ROI", solver = solver)
+        controls[[paste0("ROI_", solver)]] <- list(solver = solver)
     }
 }
 

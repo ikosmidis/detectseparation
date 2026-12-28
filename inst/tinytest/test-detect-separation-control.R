@@ -3,21 +3,8 @@ out0 <- detect_separation_control()
 
 expect_equal(out0$solver, "lpsolve")
 expect_equal(out0$tolerance, 1e-07)
-expect_equal(out0$implementation, "ROI")
 expect_true(out0$classify)
 expect_false(detect_separation_control(classify = FALSE)$classify)
-
-## `implementation = "lpSolveAPI"`, `linear_program` and `purpose` are
-## deprecated. `linear_program` is not in the list, and `purpose` is only if
-## it is specified
-expect_warning(api <- detect_separation_control(implementation = "lpSolveAPI"),
-               "`implementation = \"lpSolveAPI\"` is deprecated", fixed = TRUE)
-expect_identical(api, replace(out0, "implementation", "lpSolveAPI"))
-expect_warning(dual <- detect_separation_control(linear_program = "dual"),
-               "`linear_program` is deprecated")
-expect_identical(dual, out0)
-expect_warning(test <- detect_separation_control(purpose = "test"), "`purpose` is deprecated")
-expect_identical(test, c(out0, list(purpose = "test")))
 
 ## A solver other than the default needs its ROI plugin
 if (requireNamespace("ROI.plugin.alabama", quietly = TRUE)) {

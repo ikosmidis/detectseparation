@@ -6,10 +6,7 @@
 \title{Controls for separation detection and parameter estimate classification}
 \usage{
 detect_separation_control(
-  implementation = c("ROI", "lpSolveAPI"),
   solver = "lpsolve",
-  linear_program = NULL,
-  purpose = NULL,
   tolerance = 1e-07,
   solver_control = list(),
   separation_type = FALSE,
@@ -17,10 +14,7 @@ detect_separation_control(
 )
 
 detectSeparationControl(
-  implementation = c("ROI", "lpSolveAPI"),
   solver = "lpsolve",
-  linear_program = NULL,
-  purpose = NULL,
   tolerance = 1e-07,
   solver_control = list(),
   separation_type = FALSE,
@@ -28,10 +22,6 @@ detectSeparationControl(
 )
 }
 \arguments{
-\item{implementation}{the implementation to use. The only one is
-\code{"ROI"}. \code{"lpSolveAPI"} is deprecated; it gives a warning, and
-\code{"ROI"} is used.}
-
 \item{solver}{the solver to use. The default is
 \code{"lpsolve"}, which uses the \code{ROI.plugin.lpsolve} package, or calls
 lpSolve directly when detecting separation or classifying estimates
@@ -40,15 +30,6 @@ without \code{solver_control}. Alternative solvers are \code{"glpk"}, \code{"cbc
 \code{"symphony"}. If the corresponding package
 \code{ROI.plugin.[solver]} is not installed, an error names the
 package to install.}
-
-\item{linear_program}{deprecated, and gives a warning if it is
-specified. It has no effect.}
-
-\item{purpose}{deprecated, and gives a warning if it is specified.
-As in version 0.5, with \code{implementation = "lpSolveAPI"},
-\code{purpose = "test"} skips the classification of the estimates,
-except for log-binomial models. Otherwise, \code{purpose} has no
-effect. Use \code{classify = FALSE} to skip the classification.}
 
 \item{tolerance}{finite nonnegative threshold for interpreting linear
 program solutions. It is used in comparisons with zero when detecting
@@ -83,8 +64,7 @@ to classify a coefficient or linear combination on demand.}
 }
 \value{
 A list with the supplied \code{solver}, \code{solver_control}, \code{tolerance},
-\code{separation_type}, \code{implementation}, and \code{classify}, and with
-\code{purpose} if it is specified. Pass this list to the \code{control}
+\code{separation_type}, and \code{classify}. Pass this list to the \code{control}
 argument of \code{\link[=detect_separation]{detect_separation()}} and
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}.
 }
