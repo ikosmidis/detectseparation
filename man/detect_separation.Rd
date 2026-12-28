@@ -133,9 +133,7 @@ status. With \code{classify = FALSE}, \code{coefficients}, \code{classification}
 skips the additional finiteness check used by \code{\link[=detect_separation]{detect_separation()}} to
 classify coefficients. \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} uses that check
 for its global decision.
-Empty models and, except for log-binomial models, fits with
-\code{implementation = "lpSolveAPI"} and \code{purpose = "test"} also return no
-coefficient classifications.
+Empty models also return no coefficient classifications.
 
 For multinomial logit models, \code{lp_x} contains the distinct comparisons
 between categories, or alternatives, that define the separation cone, with

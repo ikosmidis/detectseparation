@@ -49,8 +49,7 @@ detection? Only relevant if \code{implementation = "lpSolveAPI"}.}
 \item{purpose}{for separation linear programs using \code{"lpSolveAPI"},
 use the formulation that returns a separating direction (\code{"find"},
 the default) or the formulation that uses solver status (\code{"test"}).
-With \code{"test"}, coefficient classification is available only for
-log-binomial models, through ROI.}
+The estimates are classified with either, unless \code{classify = FALSE}.}
 
 \item{tolerance}{finite nonnegative threshold for interpreting linear
 program solutions. It is used in comparisons with zero when detecting

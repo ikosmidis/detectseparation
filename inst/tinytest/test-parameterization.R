@@ -73,18 +73,14 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     expect_equal(unname(grouped$lp_y), c(1, 0, 0, 0, 1))
     expect_equal(coef(grouped), coef(fit))
 
-    ## Test-only fits retain the original names and dependencies even though
-    ## no coefficient flags or statuses are requested.
-    for (linear_program in c("primal", "dual")) {
-        test_only <- glm(y ~ x + duplicate, data = weighted, weights = w,
-                         family = binomial(), method = method,
-                         implementation = "lpSolveAPI", linear_program = linear_program,
-                         purpose = "test")
-        expect_null(coef(test_only))
-        expect_null(test_only$classification)
-        expect_equal(test_only$parameterization, p)
-        expect_identical(test_only$family$link, "logit")
-    }
+    ## Fits without classifications retain the original names and
+    ## dependencies.
+    unclassified <- glm(y ~ x + duplicate, data = weighted, weights = w,
+                        family = binomial(), method = method, classify = FALSE)
+    expect_null(coef(unclassified))
+    expect_null(unclassified$classification)
+    expect_equal(unclassified$parameterization, p)
+    expect_identical(unclassified$family$link, "logit")
 
     ## A rank-zero model retains its original names and an empty-row alias map.
     zero <- glm(y ~ 0 + zero, data = d, family = binomial(), method = method)

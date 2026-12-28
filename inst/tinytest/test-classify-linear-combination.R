@@ -101,15 +101,15 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
         expect_equal(classify(object, c(x = 1))$classification, "aliased")
     }
 
-    ## Test-only objects retain enough metadata for a subsequent explicit
-    ## classification, even though no coefficient flags were calculated.
+    ## Objects without classifications retain enough metadata for a
+    ## subsequent explicit classification.
     for (linear_program in c("primal", "dual")) {
-        test_only <- update(fit, implementation = "lpSolveAPI",
-                            linear_program = linear_program, purpose = "test")
-        expect_null(coef(test_only))
-        expect_equal(classify(test_only, c(PI = 1, "NVabsent:PI" = 1))$classification,
+        unclassified <- update(fit, implementation = "lpSolveAPI",
+                               linear_program = linear_program, classify = FALSE)
+        expect_null(coef(unclassified))
+        expect_equal(classify(unclassified, c(PI = 1, "NVabsent:PI" = 1))$classification,
                      "finite")
-        expect_equal(classify(test_only, c("(Intercept)" = 1))$coefficients, Inf)
+        expect_equal(classify(unclassified, c("(Intercept)" = 1))$coefficients, Inf)
     }
 
     ## Zero contrasts and zero-rank designs keep aliasing and finiteness
@@ -235,7 +235,7 @@ with_mock_lp(".ROI_solver", function(...) {
     roi$calls <- roi$calls + 1L
     roi_solver(...)
 }, {
-    expect_equal(classify(test_only, c("(Intercept)" = 1),
+    expect_equal(classify(unclassified, c("(Intercept)" = 1),
                           control = list(implementation = "ROI"))$coefficients, Inf)
     expect_equal(roi$calls, 1L)
     expect_equal(classify(log_fit, c(x = 1),

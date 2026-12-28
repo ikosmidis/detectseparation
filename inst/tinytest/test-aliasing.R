@@ -57,16 +57,6 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
     }
 }
 
-## Preserve the coefficient-free lpSolveAPI test mode when rank is zero.
-for (linear_program in c("primal", "dual")) {
-    fit_test <- glm(y ~ 0 + x, data = weighted, weights = w,
-                    family = binomial(), method = "detect_separation",
-                    implementation = "lpSolveAPI", linear_program = linear_program,
-                    purpose = "test")
-    expect_null(coef(fit_test))
-    expect_false(fit_test$outcome)
-}
-
 ## The log-binomial LP uses the same effective design and alias handling.
 fit_log <- glm(cbind(success, failure) ~ x, data = grouped,
                family = binomial("log"), method = "detect_infinite_estimates")

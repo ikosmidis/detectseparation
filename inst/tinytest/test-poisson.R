@@ -104,11 +104,9 @@ for (method in c("detect_separation", "detect_infinite_estimates")) {
                      info = info)
 
         if (control$implementation == "lpSolveAPI") {
-            test_only <- update(fit, control = utils::modifyList(control, list(purpose = "test")))
-            expect_true(test_only$outcome, info = info)
-            expect_null(coef(test_only), info = info)
-            expect_null(test_only$coordinate_lp, info = info)
-            expect_equal(classify(test_only, c(group = 1))$coefficients, -Inf, info = info)
+            status_based <- update(fit, control = utils::modifyList(control, list(purpose = "test")))
+            expect_true(status_based$outcome, info = info)
+            expect_equal(coef(status_based), coef(fit), info = info)
         }
     }
 }

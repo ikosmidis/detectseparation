@@ -18,10 +18,10 @@ if (requireNamespace("AER", quietly = TRUE)) {
     }
     names(murder_sep) <- apply(settings, 1, paste, collapse = "-")
     ## test that lpSolveAPI implementation returns the same result across linear_program and purpose settings [MurderRates]"
-    expect_equal(coef(murder_sep[["dual-find"]]), coef(murder_sep[["primal-find"]]))
-    expect_equal(murder_sep[["dual-find"]]$outcome, murder_sep[["primal-find"]]$outcome)
-    expect_equal(murder_sep[["dual-find"]]$outcome, murder_sep[["primal-test"]]$outcome)
-    expect_equal(murder_sep[["dual-find"]]$outcome, murder_sep[["dual-test"]]$outcome)
+    for (setting in names(murder_sep)) {
+        expect_equal(coef(murder_sep[[setting]]), coef(murder_sep[["dual-find"]]), info = setting)
+        expect_equal(murder_sep[[setting]]$outcome, murder_sep[["dual-find"]]$outcome, info = setting)
+    }
 }
 
 data("endometrial", package = "detectseparation")
@@ -37,10 +37,10 @@ for (j in seq.int(nrow(settings))) {
 }
 names(endo_sep) <- apply(settings, 1, paste, collapse = "-")
 ## test that lpSolveAPI implementation returns the same result across linear_program and purpose settings [endometrial]
-expect_equal(coef(endo_sep[["dual-find"]]), coef(endo_sep[["primal-find"]]))
-expect_equal(endo_sep[["dual-find"]]$outcome, endo_sep[["primal-find"]]$outcome)
-expect_equal(endo_sep[["dual-find"]]$outcome, endo_sep[["primal-test"]]$outcome)
-expect_equal(endo_sep[["dual-find"]]$outcome, endo_sep[["dual-test"]]$outcome)
+for (setting in names(endo_sep)) {
+    expect_equal(coef(endo_sep[[setting]]), coef(endo_sep[["dual-find"]]), info = setting)
+    expect_equal(endo_sep[[setting]]$outcome, endo_sep[["dual-find"]]$outcome, info = setting)
+}
 
 data("lizards", package = "detectseparation")
 lizo_sep <- as.list(numeric(4))
@@ -56,8 +56,8 @@ for (j in seq.int(nrow(settings))) {
 }
 names(lizo_sep) <- apply(settings, 1, paste, collapse = "-")
 ## test that lpSolveAPI implementation returns the same result across linear_program and purpose settings [lizards]
-expect_equal(coef(lizo_sep[["dual-find"]]), coef(lizo_sep[["primal-find"]]))
-expect_equal(lizo_sep[["dual-find"]]$outcome, lizo_sep[["primal-find"]]$outcome)
-expect_equal(lizo_sep[["dual-find"]]$outcome, lizo_sep[["primal-test"]]$outcome)
-expect_equal(lizo_sep[["dual-find"]]$outcome, lizo_sep[["dual-test"]]$outcome)
+for (setting in names(lizo_sep)) {
+    expect_equal(coef(lizo_sep[[setting]]), coef(lizo_sep[["dual-find"]]), info = setting)
+    expect_equal(lizo_sep[[setting]]$outcome, lizo_sep[["dual-find"]]$outcome, info = setting)
+}
 

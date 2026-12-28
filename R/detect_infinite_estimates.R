@@ -306,8 +306,7 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     #
     nobs <- NROW(y)
     nvars <- ncol(x)
-    find_coefficients <- nvars > 0L && coefficient_lps && control$classify &&
-        (control$implementation == "ROI" || control$purpose == "find")
+    find_coefficients <- nvars > 0L && coefficient_lps && control$classify
     if (is.null(weights)) {
         weights <- rep.int(1, nobs)
     }

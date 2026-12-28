@@ -153,24 +153,13 @@ with_mock_lp <- function(name, value, code, package = "detectseparation") {
     force(code)
 }
 
-## No coefficient-wise LP solves after overlap, or in the lpSolveAPI test-only mode.
+## No coefficient-wise LP solves after overlap.
 unexpected <- function(...) stop("unexpected coefficient-wise LP")
 with_mock_lp(".lp_ranges", unexpected, {
     fit_shortcut <- glm(y ~ x, data = overlap, family = binomial(),
                         method = "detect_infinite_estimates")
     expect_false(fit_shortcut$outcome)
     expect_equal(unname(coef(fit_shortcut)), c(0, 0))
-})
-with_mock_lp(".lp_ranges", unexpected, {
-    for (linear_program in c("primal", "dual")) {
-        fit_test <- glm(y ~ x, data = two, family = binomial(),
-                       method = "detect_infinite_estimates", implementation = "lpSolveAPI",
-                       linear_program = linear_program, purpose = "test")
-        expect_true(fit_test$outcome)
-        expect_null(coef(fit_test))
-        expect_null(fit_test$classification)
-        expect_null(fit_test$coordinate_lp)
-    }
 })
 
 ## The opt-out keeps the selected global LP and supports later classification.

@@ -23,7 +23,8 @@ endometrial_separation_lpsolve <- glm(HG ~ I(-NV) + PI + EH, data = endometrial,
 ## testing lpSolveAPI implementation options
 endometrial_separation_lpsolve2 <- update(endometrial_separation_lpsolve,
                                           linear_program = "dual",
-                                          purpose = "test")
+                                          purpose = "test",
+                                          classify = FALSE)
 
 ## test output
 expect_stdout(print(endometrial_separation), "ROI \\| Solver: lpsolve")

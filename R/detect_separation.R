@@ -503,9 +503,7 @@
 #' skips the additional finiteness check used by [detect_separation()] to
 #' classify coefficients. [detect_infinite_estimates()] uses that check
 #' for its global decision.
-#' Empty models and, except for log-binomial models, fits with
-#' `implementation = "lpSolveAPI"` and `purpose = "test"` also return no
-#' coefficient classifications.
+#' Empty models also return no coefficient classifications.
 #'
 #' For multinomial logit models, `lp_x` contains the distinct comparisons
 #' between categories, or alternatives, that define the separation cone, with
@@ -929,8 +927,8 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #' @param purpose for separation linear programs using `"lpSolveAPI"`,
 #'     use the formulation that returns a separating direction (`"find"`,
 #'     the default) or the formulation that uses solver status (`"test"`).
-#'     With `"test"`, coefficient classification is available only for
-#'     log-binomial models, through ROI.
+#'     The estimates are classified with either, unless `classify =
+#'     FALSE`.
 #' @param solver the solver for the `ROI` implementation. The default is
 #'     `"lpsolve"`, which uses the `ROI.plugin.lpsolve` package, or calls
 #'     lpSolve directly when detecting separation or classifying estimates

@@ -95,6 +95,10 @@
 + The default `tolerance` in `detect_separation_control()` is `1e-07`
   instead of `1e-04`.
 
++ `detect_separation()` and `detect_infinite_estimates()` classify the
+  estimates also with `implementation = "lpSolveAPI"` and `purpose =
+  "test"`. Use `classify = FALSE` to skip the classification.
+
 + `detect_separation_control()` gives an error if `separation_type` is
   not `TRUE` or `FALSE`. 
 
