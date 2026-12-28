@@ -20,8 +20,8 @@
 #' models, and in models with related likelihoods, such as multinomial
 #' logit models (baseline-category logit models), discrete choice models,
 #' sequential models for ordinal responses, models for paired
-#' comparisons, and Plackett-Luce models for
-#' rankings. [detect_separation()] can be used as a pre-fit method for
+#' comparisons, Plackett-Luce models for rankings, and Cox proportional
+#' hazards models. [detect_separation()] can be used as a pre-fit method for
 #' [glm()] or applied to a fitted model object. Separation detection uses
 #' the linear programming methods developed in Konis (2007). Individual
 #' parameter estimates are classified as finite, diverging to positive or
@@ -31,7 +31,7 @@
 #'
 #' @param x a design matrix of dimension `n * p`, or an object of class
 #'     `"glm"`, `"multinom"`, `"brmultinom"`, `"bracl"`, `"vglm"`,
-#'     `"mlogit"`, or `"PlackettLuce"`.
+#'     `"mlogit"`, `"PlackettLuce"`, or `"coxph"`.
 #' @param y a response vector of length `n`, or for binomial models a
 #'     two-column matrix of success and failure counts.
 #' @param weights an optional numeric vector of prior observation weights.
@@ -299,6 +299,43 @@
 #' reference item, and the classifications for the other items in that
 #' cluster are for their log-worths relative to the aliased item.
 #'
+#' ## Cox proportional hazards models
+#'
+#' The method for objects of class `"coxph"` from [survival::coxph()]
+#' uses only the model matrix, the times, the event indicators, the
+#' strata, and the method for tied event times. The partial likelihood
+#' is a product of probabilities, one for each event, that the event
+#' happens to the observation that had it and not to another
+#' observation at risk at that time. The separation cone consists of
+#' the directions along which the change in the predictor of each
+#' observation with an event is at least as large as that of every
+#' other observation at risk at the time of the event, in the same
+#' stratum. Separation is also known as monotone likelihood for these
+#' models.
+#'
+#' Tied event times are handled as set by the `ties` argument of
+#' [survival::coxph()]. With `"efron"` and `"breslow"`, the predictors of
+#' the observations with an event at the same time must also change
+#' equally along the directions of the cone. With `"exact"`, the
+#' comparisons are only with the observations at risk that do not have
+#' an event at that time.
+#'
+#' The linear programs use only a subset of these comparisons that
+#' implies the others. Stratified models, `(start, stop]` data with late
+#' entry or covariates that change over time, weights, offsets, and
+#' `cluster()` terms are supported. Fits with `frailty()`, `ridge()`,
+#' `pspline()`, or `tt()` terms, and multi-state models are an error. The
+#' estimates are not used, so models can be set up with `control =
+#' survival::coxph.control(iter.max = 0)`.
+#'
+#' Conditional logistic regression models fitted with
+#' [survival::clogit()] are supported through the same method, because
+#' [survival::clogit()] fits them using [survival::coxph()] with one stratum for
+#' each matched set. With its default `method = "exact"`, the separation
+#' cone consists of the directions along which the change in the
+#' predictor of each case is at least as large as that of every control
+#' in its matched set.
+#'
 #' ## Coefficient classification
 #'
 #' Coefficient classification first checks finiteness using
@@ -490,6 +527,7 @@
 #' @seealso [glm()], [BradleyTerry2::BTm()], [nnet::multinom()],
 #'     [brglm2::brmultinom()], [brglm2::bracl()], [VGAM::vglm()],
 #'     [mlogit::mlogit()], [PlackettLuce::PlackettLuce()],
+#'     [survival::coxph()], [survival::clogit()],
 #'     [detect_infinite_estimates()], [classify_linear_combination()],
 #'     [check_infinite_estimates()], [brglm2::brglm_fit()]
 #'
@@ -676,6 +714,20 @@
 #'                                                  "groupboth:car" = -1))
 #' }
 #'
+#' # Cox proportional hazards model for the time to tumour in rats, by
+#' # treatment and sex. No treated male has a tumour, so the interaction
+#' # has infinite estimate. The model is only set up, because the
+#' # estimates are not used
+#' if (requireNamespace("survival", quietly = TRUE)) {
+#'     tumours <- survival::coxph(survival::Surv(time, status) ~ rx * sex,
+#'                                data = survival::rats,
+#'                                control = survival::coxph.control(iter.max = 0))
+#'     tumours_sep <- detect_separation(tumours)
+#'     print(tumours_sep)
+#'     # The effect of the treatment for males has infinite estimate
+#'     classify_linear_combination(tumours_sep, c("rx" = 1, "rx:sexm" = 1))
+#' }
+#'
 #' # Bradley-Terry model for contests between flat lizards, with
 #' # separate abilities for the two lizards with missing covariate values.
 #' # The ability of lizard 96 has infinite estimate
@@ -822,6 +874,13 @@ detect_separation.vglm <- function(x, control = list(...), ...) {
 #' @export
 detect_separation.mlogit <- function(x, control = list(...), ...) {
     inputs <- .mlogit_inputs(x)
+    .detect_from_inputs(detect_separation.default, inputs, control)
+}
+
+#' @rdname detect_separation
+#' @export
+detect_separation.coxph <- function(x, control = list(...), ...) {
+    inputs <- .coxph_inputs(x)
     .detect_from_inputs(detect_separation.default, inputs, control)
 }
 

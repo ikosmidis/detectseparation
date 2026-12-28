@@ -11,6 +11,7 @@
 \alias{detect_separation.PlackettLuce}
 \alias{detect_separation.vglm}
 \alias{detect_separation.mlogit}
+\alias{detect_separation.coxph}
 \title{Detect separation and classify maximum likelihood estimates of
 regression parameters}
 \usage{
@@ -43,12 +44,14 @@ detect_separation(x, ...)
 
 \method{detect_separation}{mlogit}(x, control = list(...), ...)
 
+\method{detect_separation}{coxph}(x, control = list(...), ...)
+
 detectSeparation(x, ...)
 }
 \arguments{
 \item{x}{a design matrix of dimension \code{n * p}, or an object of class
 \code{"glm"}, \code{"multinom"}, \code{"brmultinom"}, \code{"bracl"}, \code{"vglm"},
-\code{"mlogit"}, or \code{"PlackettLuce"}.}
+\code{"mlogit"}, \code{"PlackettLuce"}, or \code{"coxph"}.}
 
 \item{...}{arguments used to form the default \code{control} argument, if
 it is not supplied. They are ignored otherwise.}
@@ -155,8 +158,8 @@ Detect separation in binomial- and Poisson-response generalized linear
 models, and in models with related likelihoods, such as multinomial
 logit models (baseline-category logit models), discrete choice models,
 sequential models for ordinal responses, models for paired
-comparisons, and Plackett-Luce models for
-rankings. \code{\link[=detect_separation]{detect_separation()}} can be used as a pre-fit method for
+comparisons, Plackett-Luce models for rankings, and Cox proportional
+hazards models. \code{\link[=detect_separation]{detect_separation()}} can be used as a pre-fit method for
 \code{\link[=glm]{glm()}} or applied to a fitted model object. Separation detection uses
 the linear programming methods developed in Konis (2007). Individual
 parameter estimates are classified as finite, diverging to positive or
@@ -414,6 +417,43 @@ reference item, and the classifications for the other items in that
 cluster are for their log-worths relative to the aliased item.
 }
 
+\subsection{Cox proportional hazards models}{
+
+The method for objects of class \code{"coxph"} from \code{\link[survival:coxph]{survival::coxph()}}
+uses only the model matrix, the times, the event indicators, the
+strata, and the method for tied event times. The partial likelihood
+is a product of probabilities, one for each event, that the event
+happens to the observation that had it and not to another
+observation at risk at that time. The separation cone consists of
+the directions along which the change in the predictor of each
+observation with an event is at least as large as that of every
+other observation at risk at the time of the event, in the same
+stratum. Separation is also known as monotone likelihood for these
+models.
+
+Tied event times are handled as set by the \code{ties} argument of
+\code{\link[survival:coxph]{survival::coxph()}}. With \code{"efron"} and \code{"breslow"}, the predictors of
+the observations with an event at the same time must also change
+equally along the directions of the cone. With \code{"exact"}, the
+comparisons are only with the observations at risk that do not have
+an event at that time.
+
+The linear programs use only a subset of these comparisons that
+implies the others. Stratified models, \verb{(start, stop]} data with late
+entry or covariates that change over time, weights, offsets, and
+\code{cluster()} terms are supported. Fits with \code{frailty()}, \code{ridge()},
+\code{pspline()}, or \code{tt()} terms, and multi-state models are an error. The
+estimates are not used, so models can be set up with \code{control = survival::coxph.control(iter.max = 0)}.
+
+Conditional logistic regression models fitted with
+\code{\link[survival:clogit]{survival::clogit()}} are supported through the same method, because
+\code{\link[survival:clogit]{survival::clogit()}} fits them using \code{\link[survival:coxph]{survival::coxph()}} with one stratum for
+each matched set. With its default \code{method = "exact"}, the separation
+cone consists of the directions along which the change in the
+predictor of each case is at least as large as that of every control
+in its matched set.
+}
+
 \subsection{Coefficient classification}{
 
 Coefficient classification first checks finiteness using
@@ -663,6 +703,20 @@ if (requireNamespace("mlogit", quietly = TRUE)) {
                                                  "groupboth:car" = -1))
 }
 
+# Cox proportional hazards model for the time to tumour in rats, by
+# treatment and sex. No treated male has a tumour, so the interaction
+# has infinite estimate. The model is only set up, because the
+# estimates are not used
+if (requireNamespace("survival", quietly = TRUE)) {
+    tumours <- survival::coxph(survival::Surv(time, status) ~ rx * sex,
+                               data = survival::rats,
+                               control = survival::coxph.control(iter.max = 0))
+    tumours_sep <- detect_separation(tumours)
+    print(tumours_sep)
+    # The effect of the treatment for males has infinite estimate
+    classify_linear_combination(tumours_sep, c("rx" = 1, "rx:sexm" = 1))
+}
+
 # Bradley-Terry model for contests between flat lizards, with
 # separate abilities for the two lizards with missing covariate values.
 # The ability of lizard 96 has infinite estimate
@@ -769,6 +823,7 @@ analysis. \emph{Journal of Statistical Software}, \strong{32}(10),
 \code{\link[=glm]{glm()}}, \code{\link[BradleyTerry2:BTm]{BradleyTerry2::BTm()}}, \code{\link[nnet:multinom]{nnet::multinom()}},
 \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}},
 \code{\link[mlogit:mlogit]{mlogit::mlogit()}}, \code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}},
+\code{\link[survival:coxph]{survival::coxph()}}, \code{\link[survival:clogit]{survival::clogit()}},
 \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, \code{\link[=classify_linear_combination]{classify_linear_combination()}},
 \code{\link[=check_infinite_estimates]{check_infinite_estimates()}}, \code{\link[brglm2:brglm_fit]{brglm2::brglm_fit()}}
 }

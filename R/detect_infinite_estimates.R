@@ -272,6 +272,13 @@ detect_infinite_estimates.mlogit <- function(x, control = list(...), ...) {
     .detect_from_inputs(detect_infinite_estimates.default, inputs, control)
 }
 
+#' @rdname detect_infinite_estimates
+#' @export
+detect_infinite_estimates.coxph <- function(x, control = list(...), ...) {
+    inputs <- .coxph_inputs(x)
+    .detect_from_inputs(detect_infinite_estimates.default, inputs, control)
+}
+
 #' @method print detect_infinite_estimates
 #' @export
 print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digits") - 3L), ...) {

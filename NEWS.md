@@ -31,6 +31,12 @@
     - Plackett-Luce models fitted with `PlackettLuce::PlackettLuce()`,
       including ties of any order.
 
+    - Cox proportional hazards models fitted with `survival::coxph()`,
+      including stratified models, `(start, stop]` data, and the
+      Breslow, Efron and exact methods for tied event times, and
+      conditional logistic regression models fitted with
+      `survival::clogit()`.
+
 ## Other improvements, updates and additions
 
 + `detect_separation()` and `detect_infinite_estimates()` are S3

@@ -11,6 +11,7 @@
 \alias{detect_infinite_estimates.PlackettLuce}
 \alias{detect_infinite_estimates.vglm}
 \alias{detect_infinite_estimates.mlogit}
+\alias{detect_infinite_estimates.coxph}
 \title{Classify maximum likelihood estimates of regression parameters}
 \usage{
 detect_infinite_estimates(x, ...)
@@ -41,6 +42,8 @@ detect_infinite_estimates(x, ...)
 \method{detect_infinite_estimates}{vglm}(x, control = list(...), ...)
 
 \method{detect_infinite_estimates}{mlogit}(x, control = list(...), ...)
+
+\method{detect_infinite_estimates}{coxph}(x, control = list(...), ...)
 
 detectInfiniteEstimates(x, ...)
 }
