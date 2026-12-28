@@ -59,6 +59,8 @@ for (name in names(functions)) {
     expect_error(detect(structure(list(), class = c("one", "two"))),
                  "'one', 'two' are not supported", info = name)
     expect_error(detect(HG ~ NV, data = endometrial), "'formula' are not supported", info = name)
+    ## Lists without a class, which some fitting functions return
+    expect_error(detect(list(coefficients = 1)), "'list' are not supported", info = name)
 
     ## Other ways of giving the design matrix
     expect_equal(detect(as.data.frame(X), y, family = binomial()), direct, info = name)

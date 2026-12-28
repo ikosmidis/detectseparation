@@ -21,9 +21,10 @@ check_ROI_solver <- function(solver) {
 }
 
 ## The default detection methods take a model matrix, so they are also
-## called for objects, such as fitted models, that have no method.
+## called for objects that have no method, such as fitted models and lists
+## without a class.
 .stop_no_method <- function(x) {
-    if (is.object(x) && !is.atomic(x) && length(dim(x)) != 2L) {
+    if (!is.atomic(x) && length(dim(x)) != 2L) {
         .stop_unsupported_class(x, character())
     }
 }

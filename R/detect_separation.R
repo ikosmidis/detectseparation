@@ -321,12 +321,14 @@
 #' an event at that time.
 #'
 #' The linear programs use only a subset of these comparisons that
-#' implies the others. Stratified models, `(start, stop]` data with late
-#' entry or covariates that change over time, weights, offsets, and
-#' `cluster()` terms are supported. Fits with `frailty()`, `ridge()`,
-#' `pspline()`, or `tt()` terms, and multi-state models are an error. The
-#' estimates are not used, so models can be set up with `control =
-#' survival::coxph.control(iter.max = 0)`.
+#' implies the others. Stratified models, `(start, stop]` data with
+#' late entry or covariates that change over time, weights, offsets,
+#' and `cluster()` terms are supported. Fits with `frailty()`,
+#' `ridge()`, `pspline()`, or `tt()` terms, and multi-state models are
+#' an error. So are fits with `ties = "exact"` for `(start, stop]`
+#' data, because [survival::coxph()] currently returns them without
+#' the class `"coxph"`. The estimates are not used, so models can be
+#' set up with `control = survival::coxph.control(iter.max = 0)`.
 #'
 #' Conditional logistic regression models fitted with
 #' [survival::clogit()] are supported through the same method, because
