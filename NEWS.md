@@ -44,47 +44,34 @@
   generics. Their default methods provide the existing functionality,
   directly or through the `method` argument of `glm()`.
 
-+ The components `x` and `y` in the output of `detect_separation()` and
-  `detect_infinite_estimates()` are called `lp_x` and `lp_y`. As a
-  result, `model.matrix()` returns the model matrix in the original
-  order of the observations for results from the `method` argument of
-  `glm()`.
++ The components `x` and `y` in the output of `detect_separation()`
+  and `detect_infinite_estimates()` are called `lp_x` and `lp_y`.
 
 + `detect_separation()` and `detect_infinite_estimates()` give an
-  error for families other than `binomial()`, `quasibinomial()`,
-  `poisson()`, and `quasipoisson()`, and for links other than
-  `"logit"`, `"probit"`, `"cauchit"`, `"cloglog"`, and `"log"` in
-  binomial models, and `"log"` in Poisson models.
+  error:
 
-+ `detect_separation()` and `detect_infinite_estimates()` give an
-  error if the number of responses or weights differs from the number
-  of rows of the design matrix. 
+  - for families other than `binomial()`, `quasibinomial()`,
+    `poisson()`, and `quasipoisson()`, and for links other than
+    `"logit"`, `"probit"`, `"cauchit"`, `"cloglog"`, and `"log"` in
+    binomial models, and `"log"` in Poisson models.
 
-+ `check_infinite_estimates()` gives an informative error for fits
-  with `brglm::brglm()`, which it cannot refit.
-
-+ `check_infinite_estimates()` gives an error that names `nsteps` if
-  `nsteps` is less than 1.
+  - if the number of responses or weights differs from the number of
+    rows of the design matrix.
 
 + `classify_linear_combination()` accepts control settings directly,
-  for example `classify_linear_combination(object, a, tolerance = 1e-06)`.
+  for example `classify_linear_combination(object, a, tolerance =
+  1e-06)`.
 
 + In `classify_linear_combination()`, a `solver_control` that is
-  specified replaces the one stored in the object, instead of being
-  merged with it. So, `solver_control = list()` resets it. The stored
-  `solver_control` is not used if `solver` is specified, because its
-  settings are for the stored solver.
+  specified replaces the one stored in the object.
 
 + The print methods for the output of `detect_separation()` and
-  `detect_infinite_estimates()` show the family and link.
-
-+ The line with the decision in the output of the print methods for
-  `detect_separation()` and `detect_infinite_estimates()` no longer
-  ends with a space.
+  `detect_infinite_estimates()` show the family and link. The first
+  line in the output of the print methods shows only the solver.
 
 + `detect_separation()`, `detect_infinite_estimates()`, and
-  `classify_linear_combination()` warn if there are nearly
-  collinear columns in the model matrix and the results depend on
+  `classify_linear_combination()` warn if there are nearly collinear
+  columns in the model matrix and the results depend on
   `tolerance`. Thanks to [Aleksei
   Sadovnikov](https://github.com/alekssad83) for providing an example.
 
@@ -92,13 +79,9 @@
   columns that are only nearly collinear with the others are dropped
   as aliased.
 
-+ The linear program that detects separation uses an orthonormal
-  basis of the columns of the model matrix in place of the columns,
-  and so does the linear program for the type of separation. With
-  nearly collinear columns, for example with a covariate that varies
-  little relative to its distance from zero, the solvers could fail
-  or report separation where there is none, and complete separation
-  could be reported as quasi-complete.
++ The linear program that detects separation uses an orthonormal basis
+  of the columns of the model matrix in place of the columns, and so
+  does the linear program for the type of separation.
 
 + The default `tolerance` in `detect_separation_control()` is `1e-07`
   instead of `1e-04`.
@@ -106,20 +89,9 @@
 + The `implementation`, `linear_program` and `purpose` arguments of
   `detect_separation_control()` are removed, along with the
   `"lpSolveAPI"` implementation, which was a port of `separator()`
-  from the **safeBinaryRegression** R package. Specifying any of
-  these arguments is an error. Separation is detected with the linear
-  program of what was the `"ROI"` implementation, using the solver in
-  `solver`. Use `classify = FALSE` in place of `purpose = "test"` to
-  skip the classification of the estimates. The output of
-  `detect_separation_control()` and the `control` component of the
-  results do not have these settings, and the first line in the
-  output of the print methods shows only the solver.
-
-+ `detect_separation_control()` gives an error if `separation_type` is
-  not `TRUE` or `FALSE`. 
-
-+ The linear programs are solved by calling lpSolve directly, instead
-  of through **ROI**, unless `solver_control` is specified.
+  from the **safeBinaryRegression** R package. Specifying any of these
+  arguments is an error. Use `classify = FALSE` in place of `purpose =
+  "test"` to skip the classification of the estimates.
 
 ## Bug fixes
 
@@ -134,13 +106,6 @@
 
 + `detect_separation()` with `separation_type = TRUE` no longer fails
   with the `"alabama"` solver.
-
-+ `classify_linear_combination()` no longer fails with `solver =
-  "alabama"` for results computed using another solver, and no longer
-  warns about starting values when another solver is used for results
-  computed using `"alabama"`. The default starting values for
-  `"alabama"` are no longer stored in the control settings of the
-  results.
 
 + `check_infinite_estimates()` returns the correct column names for
   fits with `brglm2::brmultinom()`, always refits the model using
