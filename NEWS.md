@@ -1,4 +1,4 @@
-# detectseparation v1.0
+# detectseparation 1.0
 
 ## New functionality
 
