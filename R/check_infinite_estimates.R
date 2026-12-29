@@ -179,5 +179,5 @@ plot.inf_check <- function(x, tol = 1e+02, ...) {
         stop("No finite standard-error ratios to plot", call. = FALSE)
     }
     matplot(x, type = "l", lty = 1, ylim = range(axis_values) * c(1, 1.5),
-            ylab = "Standard error ratio", xlab = "Iteration budget")
+            ylab = "Standard error ratio", xlab = "Iteration budget", ...)
 }
