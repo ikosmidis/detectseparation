@@ -881,41 +881,38 @@ detect_separation.default <- function(x, y, weights = NULL,
     }
     ## glm() also passes `start`, `etastart`, `mustart`, `offset` and
     ## `intercept` to its fitting method. They are not used.
-    out <- .detect_infinite_estimates(x = x, y = y, weights = weights, family = family,
-                                      control = control, singular.ok = singular.ok,
-                                      log_link = FALSE, coefficient_lps = !log_link)
-    out$complete <- NULL
-    if (!poisson_family && isTRUE(out$control$separation_type) && isTRUE(out$outcome)) {
+    control <- do.call("detect_separation_control", control)
+    data <- .lp_data(x, y, weights, family, singular.ok)
+    out <- .separation_decision(data, control)
+    if (control$classify && !log_link) {
+        out <- .classify_coefficients(out, data, log_link = FALSE, control)
+    }
+    if (!poisson_family && control$separation_type && isTRUE(out$outcome)) {
         ## The type of separation depends only on the column space
-        x_scaled <- sweep(out$lp_x, 2L, .column_scales(out$lp_x), "/")
-        complete <- separation_type_ROI(x = .orthonormal_basis(x_scaled),
-                                        y = out$lp_y,
-                                        solver = out$control$solver,
-                                        tolerance = out$control$tolerance,
-                                        solver_control = out$control$solver_control)
+        complete <- separation_type_ROI(x = .orthonormal_basis(data$x_scaled),
+                                        y = data$lp_y,
+                                        solver = control$solver,
+                                        tolerance = control$tolerance,
+                                        solver_control = control$solver_control)
         out$complete <- complete$outcome
         out$checks$values <- c(out$checks$values, complete$minimum_margin)
         if (is.na(complete$outcome)) {
             warning("The LP calculation for the type of separation failed (solver: ",
-                    out$control$solver, "). The type of separation is unresolved.",
+                    control$solver, "). The type of separation is unresolved.",
                     call. = FALSE)
         }
     }
-    if (log_link && out$control$classify) {
-        # test for existence using the linear program in Schwendinger et al (2021)
-        limits <- .detect_infinite_estimates(x = x, y = y, weights = weights, family = family,
-                                             control = out$control, singular.ok = singular.ok,
-                                             log_link = TRUE)
+    if (control$classify && log_link) {
+        ## Log-binomial models can have finite estimates under separation, so
+        ## the classifications are from the cone for finiteness
+        limits <- .classify_coefficients(.finiteness_decision(data, control), data,
+                                         log_link = TRUE, control)
         out$coefficients <- limits$coefficients
         out$classification <- limits$classification
         out$coordinate_lp <- limits$coordinate_lp
         out$checks <- Map(c, out$checks, limits$checks)
     }
-    .warn_collinearity(out$parameterization, out$checks, out$control$tolerance)
-    out$checks <- NULL
-    out$converged <- !is.na(out$outcome)
-    class(out) <- out$class <- "detect_separation"
-    out
+    .detection(out, data, family, control, class = "detect_separation")
 }
 
 #' @rdname detect_separation

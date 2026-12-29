@@ -22,7 +22,7 @@
 
 ## Linear programs for the global decision. separator_ROI() returns a
 ## direction as `beta`, with `outcome = NA`, and
-## .detect_infinite_estimates() makes the decision from the direction. If
+## .separation_decision() makes the decision from the direction. If
 ## the solver fails, there is no direction and the decision stays NA.
 ## dielb_ROI() returns the decision as `outcome`.
 

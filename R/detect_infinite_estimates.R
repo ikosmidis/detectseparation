@@ -216,19 +216,19 @@ detect_infinite_estimates.default <- function(x, y, weights = NULL,
                                               ...) {
     .stop_no_method(x)
     poisson_family <- .supported_response_family(family) == "poisson"
+    log_link <- !poisson_family && isTRUE(family$link == "log")
     if (poisson_family) {
         y <- .poisson_pseudo_response(y)
     }
     ## glm() also passes `start`, `etastart`, `mustart`, `offset` and
     ## `intercept` to its fitting method. They are not used.
-    out <- .detect_infinite_estimates(x = x, y = y, weights = weights, family = family,
-                                      control = control, singular.ok = singular.ok,
-                                      log_link = !poisson_family && isTRUE(family$link == "log"))
-    .warn_collinearity(out$parameterization, out$checks, out$control$tolerance)
-    out$checks <- NULL
-    out$converged <- !is.na(out$outcome)
-    class(out) <- out$class <- "detect_infinite_estimates"
-    out
+    control <- do.call("detect_separation_control", control)
+    data <- .lp_data(x, y, weights, family, singular.ok)
+    out <- if (log_link) .finiteness_decision(data, control) else .separation_decision(data, control)
+    if (control$classify) {
+        out <- .classify_coefficients(out, data, log_link, control)
+    }
+    .detection(out, data, family, control, class = "detect_infinite_estimates")
 }
 
 #' @rdname detect_infinite_estimates
@@ -291,17 +291,20 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     invisible(x)
 }
 
-## Workhorse function
-.detect_infinite_estimates <- function(x, y, weights, family, control, singular.ok,
-                                       log_link, coefficient_lps = TRUE) {
-    control <- do.call("detect_separation_control", control)
+## The default detection methods have three steps. .lp_data() prepares the
+## model matrix and the responses for the linear programs,
+## .separation_decision() or .finiteness_decision() makes the global
+## decision, and .classify_coefficients() classifies the estimates.
+## .detection() returns the result.
+
+## Model matrix and responses that the linear programs use. Observations
+## with zero effective weight and aliased columns are dropped, and a
+## response in (0, 1) is replaced by a zero and a one.
+.lp_data <- function(x, y, weights, family, singular.ok) {
     # ensure x is a matrix
     x <- as.matrix(x)
-    betas_names_all <- if (is.null(colnames(x))) make.names(seq_len(NCOL(x))) else colnames(x)
-    #
+    coefficient_names <- if (is.null(colnames(x))) make.names(seq_len(NCOL(x))) else colnames(x)
     nobs <- NROW(y)
-    nvars <- ncol(x)
-    find_coefficients <- nvars > 0L && coefficient_lps && control$classify
     if (is.null(weights)) {
         weights <- rep.int(1, nobs)
     }
@@ -322,113 +325,138 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
     column_scale <- .column_scales(x)
     x_scaled <- sweep(x, 2L, column_scale, "/")
     qrx <- qr(x_scaled, tol = rank_tolerance)
-    rank <- qrx$rank
-    if (!singular.ok && rank < nvars) {
+    if (!singular.ok && qrx$rank < ncol(x)) {
         stop("singular fit encountered")
     }
-    if (log_link) {
-        intercept_residuals <- qr.resid(qrx, rep.int(1, nrow(x)))
-        has_intercept <- isTRUE(all(abs(intercept_residuals) <= rank_tolerance))
-        if (!has_intercept) {
-            warning("The finiteness check and classifications for a log-binomial ",
-                    "model without an intercept assume a finite ",
-                    "log-likelihood at some finite coefficient vector.",
-                    call. = FALSE)
-        }
-    }
+    intercept_residuals <- qr.resid(qrx, rep.int(1, nrow(x)))
     parameterization <- .parameterization(x_scaled, qrx, column_scale,
-                                          coefficient_names = betas_names_all,
+                                          coefficient_names = coefficient_names,
                                           tolerance = rank_tolerance)
     # The linear programs use only the columns that are not aliased
-    estimable <- parameterization$retained
-    x <- x[, estimable, drop = FALSE]
-    x_scaled <- x_scaled[, estimable, drop = FALSE]
-    betas_all <- structure(rep(NA_real_, length(betas_names_all)), names = betas_names_all)
-    classification <- structure(rep("aliased", nvars), names = betas_names_all)
-    classification[estimable] <- "unresolved"
+    retained <- parameterization$retained
     # Reshape data set: keep 0 and 1, and replace anything in (0,
     # 1) with one zero and one 1
     ones <- y == 1
     zeros <- y == 0
     non_boundary <- !(ones | zeros)
     rows <- c(which(ones), which(zeros), rep(which(non_boundary), 2))
-    x <- x[rows, , drop = FALSE]
-    x_scaled <- x_scaled[rows, , drop = FALSE]
-    y <- c(y[ones], y[zeros], rep(c(0., 1.), each = sum(non_boundary)))
-    # Decision values and constraint violations, for checking whether the
-    # results depend on the tolerance
+    # glm() can replace `x` and remove `y` in the output of its method
+    list(lp_x = x[rows, retained, drop = FALSE],
+         lp_y = c(y[ones], y[zeros], rep(c(0., 1.), each = sum(non_boundary))),
+         x_scaled = x_scaled[rows, retained, drop = FALSE],
+         parameterization = parameterization,
+         has_intercept = isTRUE(all(abs(intercept_residuals) <= rank_tolerance)))
+}
+
+## Global decision on separation, which is whether the separation cone has
+## nonzero directions. `checks` has the decision values and constraint
+## violations, for checking whether the results depend on the tolerance.
+.separation_decision <- function(data, control) {
     checks <- list(values = numeric(), violations = numeric())
-    # Run the linear program for the global decision
-    if (rank == 0) {
+    if (ncol(data$lp_x) == 0L) {
         # No nonzero fitted direction remains after removing aliased columns.
-        out <- list(outcome = FALSE, status = 0L)
-    } else if (log_link) {
-        out <- dielb_ROI(x_scaled, y, solver = control$solver, tolerance = control$tolerance,
-                         solver_control = control$solver_control)
-    } else {
-        # The decision depends only on the column space, so the columns are
-        # replaced by an orthonormal basis of it
-        x_scaled <- .orthonormal_basis(x_scaled)
-        out <- separator_ROI(x_scaled, y, solver = control$solver,
-                             solver_control = control$solver_control)
+        return(list(outcome = FALSE, status = 0L, checks = checks))
     }
-    if (!is.null(out$beta)) {
-        # The linear program returned a direction, in the coordinates of
-        # x_scaled, and left the decision for here. Use the strict-margin
-        # objective for the global decision, and reject an infeasible
-        # direction rather than interpreting its signs.
-        A_scaled <- binomial_cone_constraints(x_scaled, y)
-        d <- out$beta
-        if (length(d) != rank || any(!is.finite(d))) {
-            out$outcome <- NA
-        } else {
-            margins <- drop(A_scaled %*% d)
-            violation <- .direction_violation(d, margins, pmax(1, rowSums(abs(A_scaled))))
-            checks <- list(values = sum(margins), violations = violation)
-            out$outcome <- if (violation > control$tolerance) NA else
-                sum(margins) > control$tolerance
+    # The decision depends only on the column space, so the columns are
+    # replaced by an orthonormal basis of it
+    basis <- .orthonormal_basis(data$x_scaled)
+    lp <- separator_ROI(basis, data$lp_y, solver = control$solver,
+                        solver_control = control$solver_control)
+    # The linear program returns a direction, in the coordinates of the
+    # basis. Use the strict-margin objective for the decision, and reject an
+    # infeasible direction rather than interpreting its signs.
+    outcome <- NA
+    d <- lp$beta
+    if (length(d) == ncol(basis) && all(is.finite(d))) {
+        A <- binomial_cone_constraints(basis, data$lp_y)
+        margins <- drop(A %*% d)
+        violation <- .direction_violation(d, margins, pmax(1, rowSums(abs(A))))
+        checks <- list(values = sum(margins), violations = violation)
+        if (violation <= control$tolerance) {
+            outcome <- sum(margins) > control$tolerance
         }
     }
-    coefficient_lp <- NULL
-    if (!find_coefficients) {
-        betas_all <- NULL
-        classification <- NULL
-    } else if (identical(out$outcome, FALSE)) {
+    list(outcome = outcome, status = lp$status, checks = checks)
+}
+
+## Global decision on the finiteness of the estimates in log-binomial
+## models, from the linear program in Schwendinger et al (2021)
+.finiteness_decision <- function(data, control) {
+    if (!data$has_intercept) {
+        warning("The finiteness check and classifications for a log-binomial ",
+                "model without an intercept assume a finite ",
+                "log-likelihood at some finite coefficient vector.",
+                call. = FALSE)
+    }
+    out <- list(outcome = FALSE, status = 0L)
+    if (ncol(data$lp_x) > 0L) {
+        out <- dielb_ROI(data$x_scaled, data$lp_y, solver = control$solver,
+                         tolerance = control$tolerance,
+                         solver_control = control$solver_control)
+    }
+    out$checks <- list(values = numeric(), violations = numeric())
+    out
+}
+
+## Add the classifications of the estimates to the global decision for the
+## same cone, which is the separation cone or, with `log_link`, the cone
+## for finiteness in log-binomial models. The coefficient-wise linear
+## programs can resolve an unresolved global decision.
+.classify_coefficients <- function(decision, data, log_link, control) {
+    coefficient_names <- data$parameterization$names
+    retained <- data$parameterization$retained
+    if (length(coefficient_names) == 0L) {
+        return(decision)
+    }
+    coefficients <- structure(rep(NA_real_, length(coefficient_names)), names = coefficient_names)
+    classification <- structure(rep("aliased", length(coefficient_names)), names = coefficient_names)
+    if (identical(decision$outcome, FALSE)) {
         # A successful global finiteness check needs no coefficient-wise LPs.
-        betas_all[estimable] <- 0
-        classification[estimable] <- "finite"
+        coefficients[retained] <- 0
+        classification[retained] <- "finite"
     } else {
-        A <- binomial_cone_constraints(x, y, log_link = log_link)
-        coefficient_lp <- .lp_ranges(A, a = NULL, control = control)
-        checks$values <- c(checks$values, coefficient_lp$normalized_ranges)
-        checks$violations <- c(checks$violations, coefficient_lp$violations)
-        classified <- .classify_lp_ranges(coefficient_lp, tolerance = control$tolerance)
-        betas_all[estimable] <- classified$flags
-        classification[estimable] <- classified$classification
-        if (is.na(out$outcome)) {
+        A <- binomial_cone_constraints(data$lp_x, data$lp_y, log_link = log_link)
+        lp <- .lp_ranges(A, a = NULL, control = control)
+        decision$checks$values <- c(decision$checks$values, lp$normalized_ranges)
+        decision$checks$violations <- c(decision$checks$violations, lp$violations)
+        classified <- .classify_lp_ranges(lp, tolerance = control$tolerance)
+        coefficients[retained] <- classified$flags
+        classification[retained] <- classified$classification
+        decision$coordinate_lp <- lp
+        if (is.na(decision$outcome)) {
             # Any nonzero bound certifies an improving direction; the bounds
             # that are not usable are NA. A negative global decision needs
             # every bound resolved.
-            ranges <- coefficient_lp$normalized_ranges
+            ranges <- lp$normalized_ranges
             if (any(ranges[, "upper"] > control$tolerance | ranges[, "lower"] < -control$tolerance,
                     na.rm = TRUE)) {
-                out$outcome <- TRUE
+                decision$outcome <- TRUE
             } else if (all(classified$classification == "finite")) {
-                out$outcome <- FALSE
+                decision$outcome <- FALSE
             }
         }
     }
-    # glm() can replace `x` and remove `y` in the output of its method
-    out <- list(lp_x = x,
-                lp_y = y,
+    decision$coefficients <- coefficients
+    decision$classification <- classification
+    decision
+}
+
+## The result of the default detection methods, from the global decision
+## with any classifications, after the warnings about collinear columns
+.detection <- function(decision, data, family, control, class) {
+    .warn_collinearity(data$parameterization, decision$checks, control$tolerance)
+    out <- list(lp_x = data$lp_x,
+                lp_y = data$lp_y,
                 family = family,
-                parameterization = parameterization,
-                coefficients = betas_all,
-                classification = classification,
-                coordinate_lp = coefficient_lp,
-                outcome = out$outcome,
-                lp_status = out$status,
-                control = control,
-                checks = checks)
-    return(out)
+                parameterization = data$parameterization,
+                coefficients = decision$coefficients,
+                classification = decision$classification,
+                coordinate_lp = decision$coordinate_lp,
+                outcome = decision$outcome,
+                lp_status = decision$status,
+                control = control)
+    out$complete <- decision$complete
+    out$converged <- !is.na(out$outcome)
+    class(out) <- out$class <- class
+    out
 }
