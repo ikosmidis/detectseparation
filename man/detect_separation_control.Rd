@@ -25,9 +25,9 @@ detectSeparationControl(
 \item{solver}{the solver to use. The default is
 \code{"lpsolve"}, which uses the \code{ROI.plugin.lpsolve} package, or calls
 lpSolve directly when detecting separation or classifying estimates
-without \code{solver_control}. Alternative solvers are \code{"glpk"}, \code{"cbc"},
-\code{"clp"}, \code{"cplex"}, \code{"ecos"}, \code{"gurobi"}, \code{"scs"},
-\code{"symphony"}. If the corresponding package
+without \code{solver_control}. Alternative solvers are \code{"glpk"},
+\code{"alabama"}, \code{"cbc"}, \code{"clp"}, \code{"cplex"}, \code{"ecos"}, \code{"gurobi"},
+\code{"scs"}, \code{"symphony"}. If the corresponding package
 \code{ROI.plugin.[solver]} is not installed, an error names the
 package to install.}
 

@@ -7,9 +7,9 @@
 \format{
 A data frame with 35 rows and 2 variables:
 \itemize{
-\item \code{y}: a factor with the levels \code{case} and \code{none-case}, giving the
-outcome of a standardized psychiatric interview
-\item \code{ghqs}: an integer giving the general health questionnaire score.
+\item \code{y}: outcome of a standardized psychiatric interview, with coding
+1 for case and 0 for non-case
+\item \code{ghqs}: general health questionnaire score
 }
 }
 \usage{

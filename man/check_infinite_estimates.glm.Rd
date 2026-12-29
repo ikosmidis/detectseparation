@@ -42,7 +42,9 @@ ratios can indicate separation.
 The refits always use maximum likelihood, whatever the estimation
 method of \code{object}. Hence, a bias-reduced fit gives the same ratios as
 the corresponding maximum likelihood fit. Fits from the \pkg{brglm} R
-package are an error.
+package are an error. So are the results of \code{\link[=detect_separation]{detect_separation()}} and
+\code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} used as \code{\link[=glm]{glm()}} methods, which have
+classifications in place of estimates.
 
 The dispersion is fixed at one when computing the standard errors.
 Hence, fits with the \code{\link[=quasibinomial]{quasibinomial()}} and \code{\link[=quasipoisson]{quasipoisson()}} families

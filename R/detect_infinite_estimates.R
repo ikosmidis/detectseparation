@@ -352,31 +352,18 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
 ## nonzero directions. `checks` has the decision values and constraint
 ## violations, for checking whether the results depend on the tolerance.
 .separation_decision <- function(data, control) {
-    checks <- list(values = numeric(), violations = numeric())
     if (ncol(data$lp_x) == 0L) {
         # No nonzero fitted direction remains after removing aliased columns.
-        return(list(outcome = FALSE, status = 0L, checks = checks))
+        return(list(outcome = FALSE, status = 0L,
+                    checks = list(values = numeric(), violations = numeric())))
     }
     # The decision depends only on the column space, so the columns are
     # replaced by an orthonormal basis of it
-    basis <- .orthonormal_basis(data$x_scaled)
-    lp <- separator_ROI(basis, data$lp_y, solver = control$solver,
+    lp <- separator_ROI(.orthonormal_basis(data$x_scaled), data$lp_y,
+                        solver = control$solver, tolerance = control$tolerance,
                         solver_control = control$solver_control)
-    # The linear program returns a direction, in the coordinates of the
-    # basis. Use the strict-margin objective for the decision, and reject an
-    # infeasible direction rather than interpreting its signs.
-    outcome <- NA
-    d <- lp$beta
-    if (length(d) == ncol(basis) && all(is.finite(d))) {
-        A <- binomial_cone_constraints(basis, data$lp_y)
-        margins <- drop(A %*% d)
-        violation <- .direction_violation(d, margins, pmax(1, rowSums(abs(A))))
-        checks <- list(values = sum(margins), violations = violation)
-        if (violation <= control$tolerance) {
-            outcome <- sum(margins) > control$tolerance
-        }
-    }
-    list(outcome = outcome, status = lp$status, checks = checks)
+    list(outcome = lp$outcome, status = lp$status,
+         checks = list(values = lp$sum_of_margins, violations = lp$violation))
 }
 
 ## Global decision on the finiteness of the estimates in log-binomial

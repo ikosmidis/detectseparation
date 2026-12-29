@@ -191,7 +191,9 @@ with_mock_lp(".lp_ranges", partial_lp, {
 })
 
 ## A failed global LP can be resolved by coefficient-wise LP evidence, not by its status.
-failed_global <- function(...) list(outcome = NA, beta = NULL, status = 1L)
+failed_global <- function(...) {
+    list(outcome = NA, status = 1L, sum_of_margins = NA_real_, violation = NA_real_)
+}
 with_mock_lp("separator_ROI", failed_global, {
     for (method in c("detect_infinite_estimates", "detect_separation")) {
         detection <- glm(y ~ x, data = two, family = binomial(), method = method,
@@ -263,6 +265,25 @@ with_mock_lp(".lp_ranges", unusable_coefficient_lps, {
     expect_true(all(is.na(coef(unusable_fit))))
     expect_equal(unname(unusable_fit$classification), c("unresolved", "unresolved"))
 })
+
+## The decision on separation is NA if the solver fails, or if its solution is
+## not usable or violates the constraints. `two` is separated along c(0, 1).
+solver_results <- list(failed = list(status = 2L),
+                       unusable = list(status = 0L, solution = c(NA_real_, 1)),
+                       outside_bounds = list(status = 0L, solution = c(0, 2)),
+                       negative_margins = list(status = 0L, solution = c(0, -1)))
+for (case in names(solver_results)) {
+    result <- solver_results[[case]]
+    with_mock_lp(".ROI_solver", function(...) function(...) result, {
+        decision <- detectseparation:::separator_ROI(model.matrix(y ~ x, two), two$y,
+                                                     tolerance = 1e-07)
+        expect_identical(decision$outcome, NA, info = case)
+        expect_identical(decision$status, result$status, info = case)
+        usable <- !(case %in% c("failed", "unusable"))
+        expect_identical(is.na(decision$sum_of_margins), !usable, info = case)
+        expect_identical(isTRUE(decision$violation > 1e-07), usable, info = case)
+    })
+}
 
 ## A nonoptimal log-binomial status other than unboundedness is unresolved.
 op <- ROI::OP(objective = c(0, 1), constraints = ROI::L_constraint(diag(2), c(">=", ">="), c(0, 0)),

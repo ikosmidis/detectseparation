@@ -7,7 +7,7 @@ lp_ranges <- function(A, a, ...) {
     detectseparation:::.lp_ranges(A, a = a, control = control)
 }
 coefficient_ranges <- function(A, ...) lp_ranges(A, NULL, ...)
-separator <- detectseparation:::separator_ROI
+separator <- with_tolerance(detectseparation:::separator_ROI, 1e-03)
 separation_type <- with_tolerance(detectseparation:::separation_type_ROI, 1e-03)
 engine <- detectseparation:::.linear_combination_ranges
 classify <- with_tolerance(detectseparation:::.classify_lp_ranges, 1e-04)
@@ -296,16 +296,16 @@ for (i in 1:10) {
         }
         expect_true(all(direct$status == 0) && all(through_roi$status == 0))
     }
-    ## The direction for the check for separation, from which the decision is
-    ## made elsewhere. All margins are nonnegative if y is one
+    ## The decision on separation, which is from the sum of the margins. All
+    ## margins are nonnegative along one direction if y is one
     for (y in list(rep(1, 20), rbinom(20, 1, 0.5))) {
         direct <- separator(A, y)
         through_roi <- separator(A, y, solver_control = list(verbose = 0))
-        expect_equal(direct$status, through_roi$status)
-        expect_true(is.na(direct$outcome) && is.na(through_roi$outcome))
-        expect_equal(sum((2 * y - 1) * A %*% direct$beta), sum((2 * y - 1) * A %*% through_roi$beta))
-        expect_identical(names(direct$beta), colnames(A))
-        if (all(y == 1)) expect_true(sum(A %*% direct$beta) > 1e-03)
+        expect_equal(direct, through_roi)
+        expect_identical(names(direct), c("outcome", "status", "sum_of_margins", "violation"))
+        expect_identical(direct$outcome, direct$sum_of_margins > 1e-03)
+        expect_true(direct$violation <= 1e-03)
+        if (all(y == 1)) expect_true(direct$outcome)
     }
     ## The type of separation, with columns scaled by their largest absolute entry
     X <- sweep(A, 2, apply(abs(A), 2, max), "/")
@@ -316,6 +316,10 @@ for (i in 1:10) {
 X <- cbind(1, c(-1, 0, 0, 1))
 for (solver in c("lpsolve", "glpk", "ecos")) {
     if (requireNamespace(paste0("ROI.plugin.", solver), quietly = TRUE)) {
+        ## Overlap, quasi-complete separation, and complete separation
+        expect_false(separator(X, c(1, 0, 0, 1), solver = solver)$outcome, info = solver)
+        expect_true(separator(X, c(0, 0, 1, 1), solver = solver)$outcome, info = solver)
+        expect_true(separator(X, c(0, 1, 1, 1), solver = solver)$outcome, info = solver)
         expect_false(separation_type(X, c(0, 0, 1, 1), solver = solver)$outcome, info = solver)
         expect_true(separation_type(X, c(0, 1, 1, 1), solver = solver)$outcome, info = solver)
     }

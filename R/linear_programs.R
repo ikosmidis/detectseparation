@@ -20,14 +20,13 @@
 #  A copy of the GNU General Public License is available at
 #  http://www.r-project.org/Licenses/
 
-## Linear programs for the global decision. separator_ROI() returns a
-## direction as `beta`, with `outcome = NA`, and
-## .separation_decision() makes the decision from the direction. If
-## the solver fails, there is no direction and the decision stays NA.
-## dielb_ROI() returns the decision as `outcome`.
+## Linear programs for the global decisions. separator_ROI() and
+## dielb_ROI() return the decision as `outcome`, which is NA if the solver
+## fails or its solution is not usable.
 
 separator_ROI <- function(x, y,
                           solver = "lpsolve",
+                          tolerance,
                           solver_control = list()) {
     ## The model here is based on Konis (2007), chapter 4. In particular
     ## sections 4.2, 4.4.3 and 4.4.4
@@ -38,13 +37,22 @@ separator_ROI <- function(x, y,
     y[y == 0] <- -1
     X_bar <- x * y
     result <- .ROI_solver(X_bar, solver, solver_control)(colSums(X_bar), maximum = TRUE)
+    out <- list(outcome = NA, status = result$status,
+                sum_of_margins = NA_real_, violation = NA_real_)
+    d <- result$solution
     ## an optimal solution should always exist
-    if (!isTRUE(result$status == 0L)) {
-        return(list(outcome = NA, status = result$status))
+    if (isTRUE(result$status == 0L) && length(d) == ncol(x) && all(is.finite(d))) {
+        margins <- drop(X_bar %*% d)
+        out$sum_of_margins <- sum(margins)
+        out$violation <- .direction_violation(d, margins, pmax(1, rowSums(abs(X_bar))))
+        ## There is separation if the sum of the margins is positive. A
+        ## direction that violates the constraints is rejected, rather than
+        ## interpreting its signs.
+        if (out$violation <= tolerance) {
+            out$outcome <- out$sum_of_margins > tolerance
+        }
     }
-    beta <- result$solution
-    names(beta) <- colnames(x)
-    list(outcome = NA, beta = beta, status = result$status)
+    out
 }
 
 ## detect infinite estimates log binomial (dielb)
