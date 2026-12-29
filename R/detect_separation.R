@@ -105,9 +105,9 @@
 #' the separation conditions of Albert and Anderson (1984).
 #'
 #' When separation is detected in a binomial model and
-#' `separation_type = TRUE`, an additional linear program solved via
-#' ROI maximizes the minimum signed margin \eqn{\min_i (Ad)_i},
-#' subject to \eqn{|d_j| \le 1/s_j} for each retained coefficient.
+#' `separation_type = TRUE`, an additional linear program maximizes
+#' the minimum signed margin \eqn{\min_i (Ad)_i}, subject to unit
+#' bounds in the coordinates of the orthonormal basis described above.
 #'
 #' For binomial models with a continuous, strictly increasing inverse
 #' link \eqn{G(t)} from the real line onto \eqn{(0,1)} and fixed finite
