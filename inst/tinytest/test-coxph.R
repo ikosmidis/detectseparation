@@ -18,7 +18,7 @@ setup <- function(formula, data, ...) {
 flags <- function(object) object$classification
 ## The cone, one comparison at a time: every event against everyone else at
 ## risk in its stratum. If exact, against those without an event at that time
-by_hand <- function(d, exact, strata = FALSE, ...) {
+by_hand <- function(d, exact, strata = FALSE) {
     x <- as.matrix(d[c("a", "b")])
     stratum <- if (strata) d$g else rep(1, nrow(d))
     A <- NULL
@@ -30,7 +30,7 @@ by_hand <- function(d, exact, strata = FALSE, ...) {
             A <- rbind(A, x[i, ] - x[j, ])
         }
     }
-    detect_separation(A, rep(1, nrow(A)), family = binomial(), ...)
+    detect_separation(A, rep(1, nrow(A)), family = binomial())
 }
 
 ## Survival data with tied event times and two strata. If counting, some
@@ -81,10 +81,6 @@ for (counting in c(FALSE, TRUE)) {
                     expect_identical(names(coef(result)), names(coef(fit)), info = info)
                     expect_identical(result$outcome, expected$outcome, info = info)
                 }
-                result <- detect_separation(fit, control = list(separation_type = TRUE))
-                expected <- by_hand(d, ties == "exact", strata, control = list(separation_type = TRUE))
-                expect_identical(flags(result), flags(expected), info = info)
-                expect_identical(result$complete, expected$complete, info = info)
             }
         }
     }
@@ -98,6 +94,10 @@ expect_identical(flags(detect_separation(setup(Surv(time, status) ~ x, ordered))
                  c(x = "positive infinity"))
 expect_identical(flags(detect_separation(setup(Surv(time, status) ~ I(-x), ordered))),
                  c("I(-x)" = "negative infinity"))
+## The type of separation is not reported for these models
+typed <- detect_separation(setup(Surv(time, status) ~ x, ordered), separation_type = TRUE)
+expect_true(typed$outcome)
+expect_null(typed$complete)
 ## One with x = 0 has an event early
 overlap <- transform(ordered, x = c(1, 0, 1, 1, 0, 0))
 expect_identical(flags(detect_separation(setup(Surv(time, status) ~ x, overlap))),
@@ -168,6 +168,7 @@ for (detect in functions) {
     expect_identical(flags(result), flags(by_hand(sets, exact = FALSE, strata = TRUE)))
 }
 expect_stdout(print(detect_separation(matched)), "Family: conditional logistic \\| Link: logit")
+expect_null(detect_separation(matched, separation_type = TRUE)$complete)
 
 ## Without ties and with one row per subject, there is one constraint for
 ## each event but the last, and one for each subject censored after the

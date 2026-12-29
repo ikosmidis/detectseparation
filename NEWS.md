@@ -35,7 +35,8 @@
       including stratified models, `(start, stop]` data, and the
       Breslow, Efron and exact methods for tied event times, and
       conditional logistic regression models fitted with
-      `survival::clogit()`.
+      `survival::clogit()`. For these models, `separation_type` is
+      ignored.
 
 ## Other improvements, updates and additions
 

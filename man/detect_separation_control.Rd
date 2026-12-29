@@ -53,7 +53,8 @@ documentation. Default is \code{list()}. The solver
 attempt to distinguish complete from quasi-complete separation
 after separation has been detected? If \code{TRUE} and separation is
 detected, then an additional linear program is solved. Default
-is \code{FALSE}. Ignored for Poisson models.}
+is \code{FALSE}. Ignored for Poisson models, and for fits from
+\code{\link[survival:coxph]{survival::coxph()}} and \code{\link[survival:clogit]{survival::clogit()}}.}
 
 \item{classify}{logical, default \code{TRUE}. Set to \code{FALSE} to skip
 coefficient classification in \code{\link[=detect_separation]{detect_separation()}} and

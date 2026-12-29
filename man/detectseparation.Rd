@@ -19,8 +19,8 @@ post-fit diagnostics for separation.
 \itemize{
 \item \code{\link[=detect_separation]{detect_separation()}} detects separation and classifies maximum
 likelihood estimates of individual regression parameters. For
-models other than Poisson models, it can also distinguish complete
-from quasi-complete separation.
+models other than Poisson and Cox proportional hazards models, it
+can also distinguish complete from quasi-complete separation.
 \item \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} checks whether a finite likelihood
 maximizer exists and classifies individual parameter
 estimates. In log-binomial models, geometric separation and the

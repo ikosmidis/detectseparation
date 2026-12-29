@@ -11,8 +11,8 @@
 #'
 #' * [detect_separation()] detects separation and classifies maximum
 #'   likelihood estimates of individual regression parameters. For
-#'   models other than Poisson models, it can also distinguish complete
-#'   from quasi-complete separation.
+#'   models other than Poisson and Cox proportional hazards models, it
+#'   can also distinguish complete from quasi-complete separation.
 #'
 #' * [detect_infinite_estimates()] checks whether a finite likelihood
 #'   maximizer exists and classifies individual parameter

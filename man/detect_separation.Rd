@@ -99,10 +99,11 @@ absence of a finite maximizing parameter vector in the retained
 parameterization.}
 
 \item{complete}{If \code{separation_type = TRUE} and separation is
-detected in a model other than a Poisson model, \code{TRUE} for
-complete separation, \code{FALSE} for quasi-complete separation, or
-\code{NA} if the type remains unresolved. In all other cases,
-\code{complete} is \code{NULL}.}
+detected, \code{TRUE} for complete separation, \code{FALSE} for
+quasi-complete separation, or \code{NA} if the type remains
+unresolved. In all other cases, \code{complete} is \code{NULL}, as it is
+for Poisson models and for fits from \code{\link[survival:coxph]{survival::coxph()}} and
+\code{\link[survival:clogit]{survival::clogit()}}.}
 
 \item{coefficients}{The named vector of numeric flags that \code{\link[=coef]{coef()}}
 extracts, with \code{0}, \code{Inf}, \code{-Inf}, or \code{NA} for each
@@ -489,13 +490,10 @@ comparisons are only with the observations at risk that do not have
 an event at that time.
 
 The linear programs above apply with these comparisons as the signed
-margins. Hence, separation is complete if, along some direction, the
-change in the predictor of each observation with an event is strictly
-larger than that of every observation it is compared with, and
-quasi-complete otherwise. Separation is complete exactly when the
-partial likelihood can get arbitrarily close to one. With \code{"efron"}
-and \code{"breslow"}, separation is always quasi-complete if two or more
-observations in a stratum have an event at the same time.
+margins. The type of separation is not reported for fits from
+\code{\link[survival:coxph]{survival::coxph()}} and \code{\link[survival:clogit]{survival::clogit()}}, and \code{separation_type} is
+ignored. Whether all signed margins can be strictly positive depends
+on the method for tied event times, and not only on the data.
 
 The linear programs use only a subset of these comparisons that
 implies the others. Stratified models, \verb{(start, stop]} data with

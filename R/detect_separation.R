@@ -328,13 +328,10 @@
 #' an event at that time.
 #'
 #' The linear programs above apply with these comparisons as the signed
-#' margins. Hence, separation is complete if, along some direction, the
-#' change in the predictor of each observation with an event is strictly
-#' larger than that of every observation it is compared with, and
-#' quasi-complete otherwise. Separation is complete exactly when the
-#' partial likelihood can get arbitrarily close to one. With `"efron"`
-#' and `"breslow"`, separation is always quasi-complete if two or more
-#' observations in a stratum have an event at the same time.
+#' margins. The type of separation is not reported for fits from
+#' [survival::coxph()] and [survival::clogit()], and `separation_type` is
+#' ignored. Whether all signed margins can be strictly positive depends
+#' on the method for tied event times, and not only on the data.
 #'
 #' The linear programs use only a subset of these comparisons that
 #' implies the others. Stratified models, `(start, stop]` data with
@@ -490,10 +487,11 @@
 #'     parameterization.}
 #'
 #' \item{complete}{If `separation_type = TRUE` and separation is
-#'     detected in a model other than a Poisson model, `TRUE` for
-#'     complete separation, `FALSE` for quasi-complete separation, or
-#'     `NA` if the type remains unresolved. In all other cases,
-#'     `complete` is `NULL`.}
+#'     detected, `TRUE` for complete separation, `FALSE` for
+#'     quasi-complete separation, or `NA` if the type remains
+#'     unresolved. In all other cases, `complete` is `NULL`, as it is
+#'     for Poisson models and for fits from [survival::coxph()] and
+#'     [survival::clogit()].}
 #'
 #' \item{coefficients}{The named vector of numeric flags that [coef()]
 #'     extracts, with `0`, `Inf`, `-Inf`, or `NA` for each
@@ -959,6 +957,8 @@ detect_separation.mlogit <- function(x, control = list(...), ...) {
 #' @export
 detect_separation.coxph <- function(x, control = list(...), ...) {
     inputs <- .coxph_inputs(x)
+    ## The type of separation is not reported for these models
+    control$separation_type <- FALSE
     .detect_from_inputs(detect_separation.default, inputs, control)
 }
 
@@ -1009,7 +1009,8 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #'     attempt to distinguish complete from quasi-complete separation
 #'     after separation has been detected? If `TRUE` and separation is
 #'     detected, then an additional linear program is solved. Default
-#'     is `FALSE`. Ignored for Poisson models.
+#'     is `FALSE`. Ignored for Poisson models, and for fits from
+#'     [survival::coxph()] and [survival::clogit()].
 #' @param classify logical, default `TRUE`. Set to `FALSE` to skip
 #'     coefficient classification in [detect_separation()] and
 #'     [detect_infinite_estimates()]. In this mode, an inconclusive global
