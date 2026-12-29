@@ -3,25 +3,20 @@
 with_tolerance <- function(f, default) function(..., tolerance = default) f(..., tolerance = tolerance)
 classify <- with_tolerance(detectseparation:::.classify_lp_ranges, 1e-04)
 
-## Exact ranges distinguish all four classifications. Both bounds must be
-## usable: a failed solve is unresolved even if it returned a finite value.
+## Exact ranges distinguish all four classifications. Both bounds are
+## needed: a bound that is not usable is NA, and the classification is then
+## unresolved.
 ranges <- rbind(finite = c(0, 0), positive = c(0, 2), negative = c(-3, 0),
-                indeterminate = c(-1, 1), failed_minimum = c(0, 1),
-                failed_maximum = c(-1, 0), missing_status = c(0, 0),
-                missing_bound = c(NA, 1), nonfinite_bound = c(-Inf, 0),
-                invalid_minimum = c(1, 1), invalid_maximum = c(-1, -1))
+                indeterminate = c(-1, 1), missing_minimum = c(NA, 1),
+                missing_maximum = c(-1, NA), missing_both = c(NA, NA))
 colnames(ranges) <- c("lower", "upper")
-status <- matrix(0L, nrow(ranges), 2L, dimnames = dimnames(ranges))
-status["failed_minimum", "lower"] <- 2L
-status["failed_maximum", "upper"] <- 2L
-status["missing_status", "lower"] <- NA_integer_
-lp <- list(normalized_ranges = ranges, status = status)
+lp <- list(normalized_ranges = ranges)
 expect_silent(out <- classify(lp))
 expect_identical(names(out), c("flags", "classification"))
-expect_equal(out$flags, setNames(c(0, Inf, -Inf, rep(NA_real_, 8)), rownames(ranges)))
+expect_equal(out$flags, setNames(c(0, Inf, -Inf, rep(NA_real_, 4)), rownames(ranges)))
 expect_equal(out$classification,
              setNames(c("finite", "positive infinity", "negative infinity",
-                        "indeterminate", rep("unresolved", 7)), rownames(ranges)))
+                        "indeterminate", rep("unresolved", 3)), rownames(ranges)))
 
 ## Tolerance is applied to normalized bounds, including at the threshold.
 thresholds <- list(normalized_ranges = rbind(small = c(-1e-6, 1e-6),

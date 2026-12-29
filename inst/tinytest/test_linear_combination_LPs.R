@@ -63,6 +63,15 @@ for (reason in names(invalid_results)) {
     expect_true(all(invalid$status == 0L), info = reason)
 }
 
+## Zero is feasible, so a positive minimum or a negative maximum is not usable.
+wrong_sign <- capture_warnings(engine(matrix(0, 1L, 2L), a = NULL,
+    make_solver = function(A) function(objective, maximum) {
+    d <- if (maximum) -objective else objective
+    list(status = 0L, solution = d, objective = sum(objective * d))
+}, tolerance = 1e-04))
+expect_true(grepl("solution failed numerical checks", wrong_sign$warnings, fixed = TRUE))
+expect_true(all(is.na(wrong_sign$value$ranges)))
+
 ## A small equality residual is rejected when it exceeds the chosen tolerance.
 equality <- matrix(c(1, -1), ncol = 1L)
 residual <- function(...) list(status = 0L, solution = 1e-10, objective = 1e-10)

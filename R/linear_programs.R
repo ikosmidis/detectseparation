@@ -298,34 +298,20 @@ binomial_cone_constraints <- function(x, y, log_link = FALSE) {
                                make_solver = make_solver)
 }
 
-# Convert successful normalized directional bounds to flags and classifications.
-# Aliasing is handled before this calculation; numerical failures remain
-# unresolved, rather than being interpreted as indeterminate limits.
+# Convert normalized directional bounds to flags and classifications.
+# .linear_combination_ranges() decides which bounds are usable, and the
+# others are NA. A classification needs both bounds, and is unresolved
+# otherwise, rather than being interpreted as an indeterminate limit.
+# Aliasing is handled before this calculation.
 .classify_lp_ranges <- function(lp, tolerance) {
     ranges <- lp$normalized_ranges
-    status <- lp$status
-    n <- nrow(ranges)
-    valid <- is.finite(ranges) & !is.na(status) & status == 0L
-    # Zero is feasible, so a minimum above tolerance or a maximum below
-    # minus tolerance cannot be used as evidence for a classification.
-    valid[, "lower"] <- valid[, "lower"] & ranges[, "lower"] <= tolerance
-    valid[, "upper"] <- valid[, "upper"] & ranges[, "upper"] >= -tolerance
-    resolved <- rowSums(valid) == 2L
-    positive <- ranges[, "upper"] > tolerance
     negative <- ranges[, "lower"] < -tolerance
-    finite <- which(resolved & !positive & !negative)
-    pos_inf <- which(resolved & positive & !negative)
-    neg_inf <- which(resolved & negative & !positive)
-    indeterminate <- which(resolved & positive & negative)
-    flags <- rep(NA_real_, n)
-    classification <- rep("unresolved", n)
-    flags[finite] <- 0
-    flags[pos_inf] <- Inf
-    flags[neg_inf] <- -Inf
-    classification[finite] <- "finite"
-    classification[pos_inf] <- "positive infinity"
-    classification[neg_inf] <- "negative infinity"
-    classification[indeterminate] <- "indeterminate"
+    positive <- ranges[, "upper"] > tolerance
+    classification <- ifelse(negative,
+                             ifelse(positive, "indeterminate", "negative infinity"),
+                             ifelse(positive, "positive infinity", "finite"))
+    classification[is.na(classification)] <- "unresolved"
+    flags <- c(finite = 0, "positive infinity" = Inf, "negative infinity" = -Inf)[classification]
     names(flags) <- names(classification) <- rownames(ranges)
     list(flags = flags, classification = classification)
 }

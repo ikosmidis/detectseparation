@@ -406,12 +406,12 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         betas_all[estimable] <- classified$flags
         classification[estimable] <- classified$classification
         if (is.na(out$outcome)) {
-            # Any successfully established nonzero range certifies an improving
-            # direction. A negative global decision needs every bound resolved.
+            # Any nonzero bound certifies an improving direction; the bounds
+            # that are not usable are NA. A negative global decision needs
+            # every bound resolved.
             ranges <- coefficient_lp$normalized_ranges
-            valid <- is.finite(ranges) & !is.na(coefficient_lp$status) & coefficient_lp$status == 0L
-            if (any(valid[, "upper"] & ranges[, "upper"] > control$tolerance, na.rm = TRUE) ||
-                any(valid[, "lower"] & ranges[, "lower"] < -control$tolerance, na.rm = TRUE)) {
+            if (any(ranges[, "upper"] > control$tolerance | ranges[, "lower"] < -control$tolerance,
+                    na.rm = TRUE)) {
                 out$outcome <- TRUE
             } else if (all(classified$classification == "finite")) {
                 out$outcome <- FALSE
