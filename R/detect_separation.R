@@ -995,9 +995,9 @@ print.detect_separation <- function(x, digits = max(5L, getOption("digits") - 3L
 #' @param solver the solver to use. The default is
 #'     `"lpsolve"`, which uses the `ROI.plugin.lpsolve` package, or calls
 #'     lpSolve directly when detecting separation or classifying estimates
-#'     without `solver_control`. Alternative solvers are `"glpk"`, `"cbc"`,
-#'     `"clp"`, `"cplex"`, `"ecos"`, `"gurobi"`, `"scs"`,
-#'     `"symphony"`. If the corresponding package
+#'     without `solver_control`. Alternative solvers are `"glpk"`,
+#'     `"alabama"`, `"cbc"`, `"clp"`, `"cplex"`, `"ecos"`, `"gurobi"`,
+#'     `"scs"`, `"symphony"`. If the corresponding package
 #'     `ROI.plugin.[solver]` is not installed, an error names the
 #'     package to install.
 #' @param solver_control a list with additional control parameters for

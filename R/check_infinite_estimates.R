@@ -39,7 +39,9 @@
 #' The refits always use maximum likelihood, whatever the estimation
 #' method of `object`. Hence, a bias-reduced fit gives the same ratios as
 #' the corresponding maximum likelihood fit. Fits from the \pkg{brglm} R
-#' package are an error.
+#' package are an error. So are the results of [detect_separation()] and
+#' [detect_infinite_estimates()] used as [glm()] methods, which have
+#' classifications in place of estimates.
 #'
 #' The dispersion is fixed at one when computing the standard errors.
 #' Hence, fits with the [quasibinomial()] and [quasipoisson()] families
@@ -120,6 +122,11 @@ check_infinite_estimates.glm <- function(object, nsteps = 20, ...) {
     if (inherits(object, "brglm")) {
         ## The refits set `control`, which matches two arguments of brglm()
         stop("objects of class 'brglm' are not supported", call. = FALSE)
+    }
+    if (inherits(object, c("detect_separation", "detect_infinite_estimates"))) {
+        ## These have classifications in place of estimates
+        stop("objects of class ", sQuote(class(object)[1L], FALSE), " are not supported",
+             call. = FALSE)
     }
     if (!(.response_family(object$family) %in% c("binomial", "poisson")) && !is_brmultinom) {
         warning("`check_infinite_estimates()` has been designed for binomial-, Poisson-, or multinomial-response models")

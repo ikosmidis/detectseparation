@@ -87,6 +87,13 @@ if (requireNamespace("brglm", quietly = TRUE)) {
                  "objects of class 'brglm' are not supported", fixed = TRUE)
 }
 
+## The results of the detection methods have classifications in place of
+## estimates
+for (method in c("detect_separation", "detect_infinite_estimates")) {
+    expect_error(check_infinite_estimates(update(endometrial_ml, method = method)),
+                 paste0("objects of class '", method, "' are not supported"), fixed = TRUE)
+}
+
 ## Separation is about the maximum likelihood estimates, so the ratios do not
 ## depend on how the original model was fitted
 if (requireNamespace("brglm2", quietly = TRUE)) {

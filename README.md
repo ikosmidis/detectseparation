@@ -35,7 +35,7 @@ and the development version from [GitHub](https://github.com/) with:
     # install.packages("devtools")
     devtools::install_github("ikosmidis/detectseparation", ref = "develop")
 
-## Detecting and checking for Infinite maximum likelihood estimates
+## Detecting and checking for infinite maximum likelihood estimates
 
 Heinze and Schemper (2002) used a logistic regression model to analyze
 data from a study on endometrial cancer (see, Agresti 2015, sec. 5.7 or
@@ -154,7 +154,7 @@ the occurrence of infinite estimates. In particular, the model is
 successively refitted, by increasing the maximum number of allowed
 iteratively re-weighted least squares iterations at each step. The
 estimated asymptotic standard errors from each step are, then, divided
-to the corresponding ones from the first fit. Growth in these ratios can
+by the corresponding ones from the first fit. Growth in these ratios can
 indicate separation. They do not determine the sign of an infinite
 coefficient limit or distinguish it from an indeterminate coefficient
 limit. The following code chunk applies this process to `endo_glm`.
@@ -191,7 +191,7 @@ The ratios grow for both `NV` and `NV:PI`, although only `NV` is
 classified as positive infinity; `NV:PI` has an indeterminate
 coefficient limit.
 
-## `classify_linear_combination()`
+### `classify_linear_combination()`
 
 Individual coefficients can have indeterminate limits while a linear
 combination of them has a finite limit. To illustrate, we update
@@ -262,7 +262,7 @@ ratios:
 Growing ratios can indicate separation; they do not distinguish infinite
 limits from indeterminate limits.
 
-# References
+## References
 
 Agresti, A. 2015. *Foundations of Linear and Generalized Linear Models*.
 Wiley Series in Probability and Statistics. Wiley.

@@ -80,9 +80,9 @@
 #'
 #' A data frame with 35 rows and 2 variables:
 #'
-#' * `y`: a factor with the levels `case` and `none-case`, giving the
-#'        outcome of a standardized psychiatric interview
-#' * `ghqs`: an integer giving the general health questionnaire score.
+#' * `y`: outcome of a standardized psychiatric interview, with coding
+#'        1 for case and 0 for non-case
+#' * `ghqs`: general health questionnaire score
 #'
 #' @seealso
 #'
