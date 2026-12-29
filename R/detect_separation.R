@@ -59,10 +59,11 @@
 #' aliased columns. Separation detection and classification use the
 #' full-rank parameterization defined by the remaining columns.
 #'
-#' The bounded direction LPs use \eqn{|d_j| \le 1/s_j} in the original
-#' units, where \eqn{s_j} is the largest absolute entry of the
-#' corresponding retained column. Equivalently, they use unit bounds
-#' in the scaled coordinates.
+#' The linear programs that classify the estimates use the bounds
+#' \eqn{|d_j| \le 1/s_j} in the original units, where \eqn{s_j} is the
+#' largest absolute entry of the corresponding retained
+#' column. Equivalently, they use unit bounds in the scaled
+#' coordinates.
 #'
 #' Separation and its type depend only on the column space of the
 #' model matrix. The linear program that detects separation and the
