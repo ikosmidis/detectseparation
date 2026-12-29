@@ -227,7 +227,8 @@
 #' differ between choices. The separation cone consists of the directions
 #' along which the change in the predictor of each chosen alternative is
 #' at least as large as that of every other alternative that was available
-#' for the same choice.
+#' for the same choice. The linear programs above apply with these
+#' comparisons as the signed margins.
 #'
 #' Multinomial probit models are supported only if all covariance
 #' parameters are held fixed, through the `constPar` argument of
@@ -317,7 +318,7 @@
 #' observation with an event is at least as large as that of every
 #' other observation at risk at the time of the event, in the same
 #' stratum. Separation is also known as monotone likelihood for these
-#' models.
+#' models (Bryson and Johnson, 1981; Heinze and Schemper, 2001).
 #'
 #' Tied event times are handled as set by the `ties` argument of
 #' [survival::coxph()]. With `"efron"` and `"breslow"`, the predictors of
@@ -325,6 +326,15 @@
 #' equally along the directions of the cone. With `"exact"`, the
 #' comparisons are only with the observations at risk that do not have
 #' an event at that time.
+#'
+#' The linear programs above apply with these comparisons as the signed
+#' margins. Hence, separation is complete if, along some direction, the
+#' change in the predictor of each observation with an event is strictly
+#' larger than that of every observation it is compared with, and
+#' quasi-complete otherwise. Separation is complete exactly when the
+#' partial likelihood can get arbitrarily close to one. With `"efron"`
+#' and `"breslow"`, separation is always quasi-complete if two or more
+#' observations in a stratum have an event at the same time.
 #'
 #' The linear programs use only a subset of these comparisons that
 #' implies the others. Stratified models, `(start, stop]` data with
@@ -464,78 +474,118 @@
 #'
 #' @return
 #'
-#' A list of class `"detect_separation"`, also inheriting from `"glm"` and
-#' `"lm"` when used as a [glm()] method. A `print` method is provided.
-#' Here `outcome` is `TRUE` for separation, `FALSE` for overlap,
-#' and `NA` if the decision remains unresolved. Geometric separation need
-#' not imply infinite estimates for the binomial log link. For supported
-#' Poisson models, separation is equivalent to the absence of a finite
-#' maximizing parameter vector in the retained parameterization.
-#' The `converged` component indicates whether the global detection decision
-#' is resolved. It supports the [glm()] interface, including models with
-#' offsets, and does not indicate convergence of a likelihood fit.
+#' A list of class `"detect_separation"`, also inheriting from `"glm"`
+#' and `"lm"` when used as a [glm()] method. A `print` method is
+#' provided. [detect_infinite_estimates()] returns a list with the same
+#' components other than `complete`, and with the meaning of `outcome`
+#' that its help page gives.
 #'
-#' The common components returned by both [detect_separation()] and
-#' [detect_infinite_estimates()] are `coefficients`, `classification`,
-#' `lp_x`, `lp_y`, `family`, `parameterization`, `control`, and the LP
-#' diagnostics. `lp_x` and `lp_y` are the model matrix and the
-#' corresponding responses used in the linear programs. Their rows can
-#' differ from those of the data in number and order, and `lp_x` has
-#' only the retained columns. The `parameterization` list records the
-#' original coefficient `names`, the `retained` column indices in the
-#' order used by `lp_x`, the `alias` matrix, the QR rank
-#' `tolerance`, and `relative_residuals`. The latter are the norms of the
-#' residuals from the regression of each column of the model matrix on
-#' the other retained columns, divided by the norm of the column. The
-#' alias matrix expresses dropped columns as linear combinations of retained columns: its rows correspond to the
-#' retained columns and its columns to the dropped columns in their
-#' original order. Its dimension is rank by the number of dropped
-#' columns, including zero dimensions when there are no retained or no
-#' dropped columns. For rank-deficient designs, `scaled_alias` and
-#' `column_scale` record the dependencies and column divisors used for
-#' numerical estimability checks. These components are also retained when no
-#' coefficient classifications are returned.  Linear combinations in
-#' the original parameterization can be classified using
-#' [classify_linear_combination()].  The named character vector
-#' `classification` is aligned with `coefficients`.  It uses
-#' `"finite"`, `"positive infinity"`, `"negative infinity"`,
-#' `"indeterminate"`, `"aliased"`, and `"unresolved"`.  When
-#' coefficient-wise linear programs are run, `coordinate_lp`
-#' contains their `ranges` and backend-specific `status` matrices,
-#' the vector `scale`, the `normalized_ranges` matrix, and the matrix
-#' `violations` with the largest violation of the constraints by the
-#' solution of each linear program. Otherwise, `coordinate_lp` is
-#' `NULL`. Classification uses `normalized_ranges`.
-#' The `ranges` are the bounds converted back to the coefficient units
-#' using the factors \eqn{1/s_j} recorded in `scale`. That conversion can
-#' round a bound to zero or overflow. `lp_status` records the global LP
-#' status. With `classify = FALSE`, `coefficients`, `classification`, and
+#' \describe{
+#'
+#' \item{outcome}{`TRUE` for separation, `FALSE` for overlap, and `NA`
+#'     if the decision remains unresolved. Geometric separation need
+#'     not imply infinite estimates for the binomial log link. For
+#'     supported Poisson models, separation is equivalent to the
+#'     absence of a finite maximizing parameter vector in the retained
+#'     parameterization.}
+#'
+#' \item{complete}{If `separation_type = TRUE` and separation is
+#'     detected in a model other than a Poisson model, `TRUE` for
+#'     complete separation, `FALSE` for quasi-complete separation, or
+#'     `NA` if the type remains unresolved. In all other cases,
+#'     `complete` is `NULL`.}
+#'
+#' \item{coefficients}{The named vector of numeric flags that [coef()]
+#'     extracts, with `0`, `Inf`, `-Inf`, or `NA` for each
+#'     coefficient. See the section on interpreting the flags.}
+#'
+#' \item{classification}{A named character vector aligned with
+#'     `coefficients`. It uses `"finite"`, `"positive infinity"`,
+#'     `"negative infinity"`, `"indeterminate"`, `"aliased"`, and
+#'     `"unresolved"`.}
+#'
+#' \item{coordinate_lp}{When coefficient-wise linear programs are run,
+#'     a list with their `ranges` and backend-specific `status`
+#'     matrices, the vector `scale`, the `normalized_ranges` matrix,
+#'     and the matrix `violations` with the largest violation of the
+#'     constraints by the solution of each linear program. Otherwise,
+#'     `NULL`. Classification uses `normalized_ranges`. The `ranges`
+#'     are the bounds converted back to the coefficient units using
+#'     the factors \eqn{1/s_j} recorded in `scale`. That conversion
+#'     can round a bound to zero or overflow.}
+#'
+#' \item{lp_x, lp_y}{The model matrix and the corresponding responses
+#'     used in the linear programs. Their rows can differ from those
+#'     of the data in number and order, and `lp_x` has only the
+#'     retained columns.}
+#'
+#' \item{family}{The family of the model. For fitted models other than
+#'     generalized linear models, it has the labels `family` and
+#'     `link` in the table below.}
+#'
+#' \item{parameterization}{A list with the original coefficient
+#'     `names`, the `retained` column indices in the order used by
+#'     `lp_x`, the `alias` matrix, the QR rank `tolerance`, and
+#'     `relative_residuals`. The latter are the norms of the residuals
+#'     from the regression of each column of the model matrix on the
+#'     other retained columns, divided by the norm of the column. The
+#'     alias matrix expresses dropped columns as linear combinations
+#'     of retained columns: its rows correspond to the retained
+#'     columns and its columns to the dropped columns in their
+#'     original order. Its dimension is rank by the number of dropped
+#'     columns, including zero dimensions when there are no retained
+#'     or no dropped columns. For rank-deficient designs,
+#'     `scaled_alias` and `column_scale` record the dependencies and
+#'     column divisors used for numerical estimability checks. These
+#'     components are also retained when no coefficient
+#'     classifications are returned. Linear combinations in the
+#'     original parameterization can be classified using
+#'     [classify_linear_combination()].}
+#'
+#' \item{control}{The settings used, as [detect_separation_control()]
+#'     returns them.}
+#'
+#' \item{lp_status}{The status that the solver returned for the linear
+#'     program of the global decision. Zero means that an optimal
+#'     solution was found.}
+#'
+#' \item{converged}{Whether the global decision is resolved, that is
+#'     whether `outcome` is not `NA`. It supports the [glm()]
+#'     interface, including models with offsets, and does not indicate
+#'     convergence of a likelihood fit.}
+#'
+#' }
+#'
+#' With `classify = FALSE`, `coefficients`, `classification`, and
 #' `coordinate_lp` are `NULL`. For log-binomial models, this option also
 #' skips the additional finiteness check used by [detect_separation()] to
 #' classify coefficients. [detect_infinite_estimates()] uses that check
-#' for its global decision.
-#' Empty models also return no coefficient classifications.
+#' for its global decision. Empty models also return no coefficient
+#' classifications.
 #'
-#' For multinomial logit models, `lp_x` contains the distinct comparisons
-#' between categories, or alternatives, that define the separation cone, with
-#' one column for each retained parameter, and all elements of `lp_y` are one. The
-#' `family` component records the family `"multinomial"` and the link.
-#' The same holds for Plackett-Luce models, with comparisons between
-#' each choice and its alternatives, family `"Plackett-Luce"` and link `"log"`,
-#' and for Cox proportional hazards models, with comparisons between the
-#' observations with an event and the others at risk, family `"Cox"` and
-#' link `"log"`. For fits from [survival::clogit()], the family is
-#' `"conditional logistic"` and the link is `"logit"`.
-#' For sequential models, the rows of `lp_x` are the distinct rows of the
-#' matrix \eqn{A} of the binomial representation, all elements of `lp_y`
-#' are one, and `family` records the family `"multinomial"` and the type of
-#' the model and link, for example `"continuation-ratio logit"`.
+#' For fitted models other than generalized linear models, `lp_x` has
+#' the distinct rows of the matrix that defines the separation cone, with
+#' one column for each retained parameter, and all elements of `lp_y` are
+#' one. The rows are the comparisons in the section for each model, and
+#' for sequential models the rows of the matrix \eqn{A} of the binomial
+#' representation. The `family` component has the following labels.
 #'
-#' If `separation_type = TRUE` and separation is detected in a model
-#' other than a Poisson model, `complete` is `TRUE` for complete
-#' separation, `FALSE` for quasi-complete separation, or `NA` if the type
-#' remains unresolved. In all other cases, `complete` is `NULL`.
+#' | Fitted model | `family` | `link` |
+#' | --- | --- | --- |
+#' | `multinom()` | `"multinomial"` | `"logit"` |
+#' | `brmultinom()` | `"multinomial"` | `"logit"` |
+#' | `bracl()` | `"multinomial"` | `"adjacent-category logit"` |
+#' | `vglm()`, `multinomial()` | `"multinomial"` | `"logit"` |
+#' | `vglm()`, `acat()` | `"multinomial"` | `"adjacent-category logit"` |
+#' | `vglm()`, `sratio()` | `"multinomial"` | `"stopping-ratio logit"` |
+#' | `vglm()`, `cratio()` | `"multinomial"` | `"continuation-ratio logit"` |
+#' | `mlogit()` | `"multinomial"` | `"logit"` or `"probit"` |
+#' | `PlackettLuce()` | `"Plackett-Luce"` | `"log"` |
+#' | `coxph()` | `"Cox"` | `"log"` |
+#' | `clogit()` | `"conditional logistic"` | `"logit"` |
 #'
+#' For `sratio()` and `cratio()`, the label ends with the link of the fit,
+#' which can also be `"probit"`, `"cloglog"`, or `"cauchit"`.
 #'
 #' @author Ioannis Kosmidis \[aut, cre\] \email{ioannis.kosmidis@warwick.ac.uk}, Dirk Schumacher \[aut\] \email{mail@dirk-schumacher.net}, Florian Schwendinger \[aut\] \email{FlorianSchwendinger@gmx.at}, Kjell Konis \[ctb\] \email{kjell.konis@me.com}
 #'
@@ -548,6 +598,14 @@
 #'
 #' @references
 #'
+#' Albert A. and Anderson J. A. (1984). On the existence of maximum
+#' likelihood estimates in logistic regression models. *Biometrika*,
+#' **71**, 1–10. \doi{10.1093/biomet/71.1.1}
+#'
+#' Bryson M. C. and Johnson M. E. (1981). The incidence of monotone
+#' likelihood in the Cox model. *Technometrics*, **23**,
+#' 381–383. \doi{10.1080/00401706.1981.10487683}
+#'
 #' Croissant Y. (2020). Estimation of random utility models in R: The
 #' mlogit package. *Journal of Statistical Software*, **95**(11),
 #' 1–41. \doi{10.18637/jss.v095.i11}
@@ -555,6 +613,10 @@
 #' Firth D., Kosmidis I. and Turner H. (2019). Davidson-Luce model for
 #' multi-item choice with ties. *arXiv*:1909.07123,
 #' \url{https://arxiv.org/abs/1909.07123}.
+#'
+#' Heinze G. and Schemper M. (2001). A solution to the problem of
+#' monotone likelihood in Cox regression. *Biometrics*, **57**,
+#' 114–119. \doi{10.1111/j.0006-341X.2001.00114.x}
 #'
 #' Hunter D. R. (2004). MM algorithms for generalized Bradley-Terry
 #' models. *The Annals of Statistics*, **32**,

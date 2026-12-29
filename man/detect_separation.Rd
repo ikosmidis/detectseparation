@@ -83,77 +83,118 @@ detection. See \code{detect_separation_control()} for details.}
 error.}
 }
 \value{
-A list of class \code{"detect_separation"}, also inheriting from \code{"glm"} and
-\code{"lm"} when used as a \code{\link[=glm]{glm()}} method. A \code{print} method is provided.
-Here \code{outcome} is \code{TRUE} for separation, \code{FALSE} for overlap,
-and \code{NA} if the decision remains unresolved. Geometric separation need
-not imply infinite estimates for the binomial log link. For supported
-Poisson models, separation is equivalent to the absence of a finite
-maximizing parameter vector in the retained parameterization.
-The \code{converged} component indicates whether the global detection decision
-is resolved. It supports the \code{\link[=glm]{glm()}} interface, including models with
-offsets, and does not indicate convergence of a likelihood fit.
+A list of class \code{"detect_separation"}, also inheriting from \code{"glm"}
+and \code{"lm"} when used as a \code{\link[=glm]{glm()}} method. A \code{print} method is
+provided. \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} returns a list with the same
+components other than \code{complete}, and with the meaning of \code{outcome}
+that its help page gives.
 
-The common components returned by both \code{\link[=detect_separation]{detect_separation()}} and
-\code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} are \code{coefficients}, \code{classification},
-\code{lp_x}, \code{lp_y}, \code{family}, \code{parameterization}, \code{control}, and the LP
-diagnostics. \code{lp_x} and \code{lp_y} are the model matrix and the
-corresponding responses used in the linear programs. Their rows can
-differ from those of the data in number and order, and \code{lp_x} has
-only the retained columns. The \code{parameterization} list records the
-original coefficient \code{names}, the \code{retained} column indices in the
-order used by \code{lp_x}, the \code{alias} matrix, the QR rank
-\code{tolerance}, and \code{relative_residuals}. The latter are the norms of the
-residuals from the regression of each column of the model matrix on
-the other retained columns, divided by the norm of the column. The
-alias matrix expresses dropped columns as linear combinations of retained columns: its rows correspond to the
-retained columns and its columns to the dropped columns in their
+\describe{
+
+\item{outcome}{\code{TRUE} for separation, \code{FALSE} for overlap, and \code{NA}
+if the decision remains unresolved. Geometric separation need
+not imply infinite estimates for the binomial log link. For
+supported Poisson models, separation is equivalent to the
+absence of a finite maximizing parameter vector in the retained
+parameterization.}
+
+\item{complete}{If \code{separation_type = TRUE} and separation is
+detected in a model other than a Poisson model, \code{TRUE} for
+complete separation, \code{FALSE} for quasi-complete separation, or
+\code{NA} if the type remains unresolved. In all other cases,
+\code{complete} is \code{NULL}.}
+
+\item{coefficients}{The named vector of numeric flags that \code{\link[=coef]{coef()}}
+extracts, with \code{0}, \code{Inf}, \code{-Inf}, or \code{NA} for each
+coefficient. See the section on interpreting the flags.}
+
+\item{classification}{A named character vector aligned with
+\code{coefficients}. It uses \code{"finite"}, \code{"positive infinity"},
+\code{"negative infinity"}, \code{"indeterminate"}, \code{"aliased"}, and
+\code{"unresolved"}.}
+
+\item{coordinate_lp}{When coefficient-wise linear programs are run,
+a list with their \code{ranges} and backend-specific \code{status}
+matrices, the vector \code{scale}, the \code{normalized_ranges} matrix,
+and the matrix \code{violations} with the largest violation of the
+constraints by the solution of each linear program. Otherwise,
+\code{NULL}. Classification uses \code{normalized_ranges}. The \code{ranges}
+are the bounds converted back to the coefficient units using
+the factors \eqn{1/s_j} recorded in \code{scale}. That conversion
+can round a bound to zero or overflow.}
+
+\item{lp_x, lp_y}{The model matrix and the corresponding responses
+used in the linear programs. Their rows can differ from those
+of the data in number and order, and \code{lp_x} has only the
+retained columns.}
+
+\item{family}{The family of the model. For fitted models other than
+generalized linear models, it has the labels \code{family} and
+\code{link} in the table below.}
+
+\item{parameterization}{A list with the original coefficient
+\code{names}, the \code{retained} column indices in the order used by
+\code{lp_x}, the \code{alias} matrix, the QR rank \code{tolerance}, and
+\code{relative_residuals}. The latter are the norms of the residuals
+from the regression of each column of the model matrix on the
+other retained columns, divided by the norm of the column. The
+alias matrix expresses dropped columns as linear combinations
+of retained columns: its rows correspond to the retained
+columns and its columns to the dropped columns in their
 original order. Its dimension is rank by the number of dropped
-columns, including zero dimensions when there are no retained or no
-dropped columns. For rank-deficient designs, \code{scaled_alias} and
-\code{column_scale} record the dependencies and column divisors used for
-numerical estimability checks. These components are also retained when no
-coefficient classifications are returned.  Linear combinations in
-the original parameterization can be classified using
-\code{\link[=classify_linear_combination]{classify_linear_combination()}}.  The named character vector
-\code{classification} is aligned with \code{coefficients}.  It uses
-\code{"finite"}, \code{"positive infinity"}, \code{"negative infinity"},
-\code{"indeterminate"}, \code{"aliased"}, and \code{"unresolved"}.  When
-coefficient-wise linear programs are run, \code{coordinate_lp}
-contains their \code{ranges} and backend-specific \code{status} matrices,
-the vector \code{scale}, the \code{normalized_ranges} matrix, and the matrix
-\code{violations} with the largest violation of the constraints by the
-solution of each linear program. Otherwise, \code{coordinate_lp} is
-\code{NULL}. Classification uses \code{normalized_ranges}.
-The \code{ranges} are the bounds converted back to the coefficient units
-using the factors \eqn{1/s_j} recorded in \code{scale}. That conversion can
-round a bound to zero or overflow. \code{lp_status} records the global LP
-status. With \code{classify = FALSE}, \code{coefficients}, \code{classification}, and
+columns, including zero dimensions when there are no retained
+or no dropped columns. For rank-deficient designs,
+\code{scaled_alias} and \code{column_scale} record the dependencies and
+column divisors used for numerical estimability checks. These
+components are also retained when no coefficient
+classifications are returned. Linear combinations in the
+original parameterization can be classified using
+\code{\link[=classify_linear_combination]{classify_linear_combination()}}.}
+
+\item{control}{The settings used, as \code{\link[=detect_separation_control]{detect_separation_control()}}
+returns them.}
+
+\item{lp_status}{The status that the solver returned for the linear
+program of the global decision. Zero means that an optimal
+solution was found.}
+
+\item{converged}{Whether the global decision is resolved, that is
+whether \code{outcome} is not \code{NA}. It supports the \code{\link[=glm]{glm()}}
+interface, including models with offsets, and does not indicate
+convergence of a likelihood fit.}
+
+}
+
+With \code{classify = FALSE}, \code{coefficients}, \code{classification}, and
 \code{coordinate_lp} are \code{NULL}. For log-binomial models, this option also
 skips the additional finiteness check used by \code{\link[=detect_separation]{detect_separation()}} to
 classify coefficients. \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}} uses that check
-for its global decision.
-Empty models also return no coefficient classifications.
+for its global decision. Empty models also return no coefficient
+classifications.
 
-For multinomial logit models, \code{lp_x} contains the distinct comparisons
-between categories, or alternatives, that define the separation cone, with
-one column for each retained parameter, and all elements of \code{lp_y} are one. The
-\code{family} component records the family \code{"multinomial"} and the link.
-The same holds for Plackett-Luce models, with comparisons between
-each choice and its alternatives, family \code{"Plackett-Luce"} and link \code{"log"},
-and for Cox proportional hazards models, with comparisons between the
-observations with an event and the others at risk, family \code{"Cox"} and
-link \code{"log"}. For fits from \code{\link[survival:clogit]{survival::clogit()}}, the family is
-\code{"conditional logistic"} and the link is \code{"logit"}.
-For sequential models, the rows of \code{lp_x} are the distinct rows of the
-matrix \eqn{A} of the binomial representation, all elements of \code{lp_y}
-are one, and \code{family} records the family \code{"multinomial"} and the type of
-the model and link, for example \code{"continuation-ratio logit"}.
+For fitted models other than generalized linear models, \code{lp_x} has
+the distinct rows of the matrix that defines the separation cone, with
+one column for each retained parameter, and all elements of \code{lp_y} are
+one. The rows are the comparisons in the section for each model, and
+for sequential models the rows of the matrix \eqn{A} of the binomial
+representation. The \code{family} component has the following labels.\tabular{lll}{
+   Fitted model \tab \code{family} \tab \code{link} \cr
+   \code{multinom()} \tab \code{"multinomial"} \tab \code{"logit"} \cr
+   \code{brmultinom()} \tab \code{"multinomial"} \tab \code{"logit"} \cr
+   \code{bracl()} \tab \code{"multinomial"} \tab \code{"adjacent-category logit"} \cr
+   \code{vglm()}, \code{multinomial()} \tab \code{"multinomial"} \tab \code{"logit"} \cr
+   \code{vglm()}, \code{acat()} \tab \code{"multinomial"} \tab \code{"adjacent-category logit"} \cr
+   \code{vglm()}, \code{sratio()} \tab \code{"multinomial"} \tab \code{"stopping-ratio logit"} \cr
+   \code{vglm()}, \code{cratio()} \tab \code{"multinomial"} \tab \code{"continuation-ratio logit"} \cr
+   \code{mlogit()} \tab \code{"multinomial"} \tab \code{"logit"} or \code{"probit"} \cr
+   \code{PlackettLuce()} \tab \code{"Plackett-Luce"} \tab \code{"log"} \cr
+   \code{coxph()} \tab \code{"Cox"} \tab \code{"log"} \cr
+   \code{clogit()} \tab \code{"conditional logistic"} \tab \code{"logit"} \cr
+}
 
-If \code{separation_type = TRUE} and separation is detected in a model
-other than a Poisson model, \code{complete} is \code{TRUE} for complete
-separation, \code{FALSE} for quasi-complete separation, or \code{NA} if the type
-remains unresolved. In all other cases, \code{complete} is \code{NULL}.
+
+For \code{sratio()} and \code{cratio()}, the label ends with the link of the fit,
+which can also be \code{"probit"}, \code{"cloglog"}, or \code{"cauchit"}.
 }
 \description{
 Detect separation in binomial- and Poisson-response generalized linear
@@ -345,7 +386,8 @@ individual-specific covariates, where the available alternatives can
 differ between choices. The separation cone consists of the directions
 along which the change in the predictor of each chosen alternative is
 at least as large as that of every other alternative that was available
-for the same choice.
+for the same choice. The linear programs above apply with these
+comparisons as the signed margins.
 
 Multinomial probit models are supported only if all covariance
 parameters are held fixed, through the \code{constPar} argument of
@@ -437,7 +479,7 @@ the directions along which the change in the predictor of each
 observation with an event is at least as large as that of every
 other observation at risk at the time of the event, in the same
 stratum. Separation is also known as monotone likelihood for these
-models.
+models (Bryson and Johnson, 1981; Heinze and Schemper, 2001).
 
 Tied event times are handled as set by the \code{ties} argument of
 \code{\link[survival:coxph]{survival::coxph()}}. With \code{"efron"} and \code{"breslow"}, the predictors of
@@ -445,6 +487,15 @@ the observations with an event at the same time must also change
 equally along the directions of the cone. With \code{"exact"}, the
 comparisons are only with the observations at risk that do not have
 an event at that time.
+
+The linear programs above apply with these comparisons as the signed
+margins. Hence, separation is complete if, along some direction, the
+change in the predictor of each observation with an event is strictly
+larger than that of every observation it is compared with, and
+quasi-complete otherwise. Separation is complete exactly when the
+partial likelihood can get arbitrarily close to one. With \code{"efron"}
+and \code{"breslow"}, separation is always quasi-complete if two or more
+observations in a stratum have an event at the same time.
 
 The linear programs use only a subset of these comparisons that
 implies the others. Stratified models, \verb{(start, stop]} data with
@@ -788,6 +839,14 @@ if (requireNamespace("AER", quietly = TRUE)) {
 }
 }
 \references{
+Albert A. and Anderson J. A. (1984). On the existence of maximum
+likelihood estimates in logistic regression models. \emph{Biometrika},
+\strong{71}, 1–10. \doi{10.1093/biomet/71.1.1}
+
+Bryson M. C. and Johnson M. E. (1981). The incidence of monotone
+likelihood in the Cox model. \emph{Technometrics}, \strong{23},
+381–383. \doi{10.1080/00401706.1981.10487683}
+
 Croissant Y. (2020). Estimation of random utility models in R: The
 mlogit package. \emph{Journal of Statistical Software}, \strong{95}(11),
 1–41. \doi{10.18637/jss.v095.i11}
@@ -795,6 +854,10 @@ mlogit package. \emph{Journal of Statistical Software}, \strong{95}(11),
 Firth D., Kosmidis I. and Turner H. (2019). Davidson-Luce model for
 multi-item choice with ties. \emph{arXiv}:1909.07123,
 \url{https://arxiv.org/abs/1909.07123}.
+
+Heinze G. and Schemper M. (2001). A solution to the problem of
+monotone likelihood in Cox regression. \emph{Biometrics}, \strong{57},
+114–119. \doi{10.1111/j.0006-341X.2001.00114.x}
 
 Hunter D. R. (2004). MM algorithms for generalized Bradley-Terry
 models. \emph{The Annals of Statistics}, \strong{32},

@@ -90,6 +90,10 @@ if (requireNamespace("brglm2", quietly = TRUE)) {
 }
 }
 \references{
+Albert A. and Anderson J. A. (1984). On the existence of maximum
+likelihood estimates in logistic regression models. \emph{Biometrika},
+\strong{71}, 1–10. \doi{10.1093/biomet/71.1.1}
+
 Lesaffre, E., & Albert, A. (1989). Partial Separation in Logistic
 Discrimination. \emph{Journal of the Royal Statistical Society. Series B
 (Methodological)}, \strong{51}, 109-116
