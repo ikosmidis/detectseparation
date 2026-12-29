@@ -9,7 +9,7 @@
 
     - binomial- and Poisson-response models fitted with `glm()`,
       including fits with `brglm2::brglm_fit()` and
-      `brglm2::mdyplFit()`, and fits from the **brglm** R package. 
+      `brglm2::mdyplFit()`, or with `brglm::brglm()`.
 
     - multinomial logit models (baseline-category logit models) fitted
       with `nnet::multinom()` and `brglm2::brmultinom()`, and
@@ -61,7 +61,7 @@
   of rows of the design matrix. 
 
 + `check_infinite_estimates()` gives an informative error for fits
-  from the **brglm** R package, which it cannot refit.
+  with `brglm::brglm()`, which it cannot refit.
 
 + `check_infinite_estimates()` gives an error that names `nsteps` if
   `nsteps` is less than 1.
