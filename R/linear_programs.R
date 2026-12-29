@@ -342,10 +342,20 @@ separation_type_ROI <- function(x, y,
     }
     solve_lp <- .ROI_solver(cbind(X_bar, -m), solver, solver_control)
     result <- solve_lp(c(numeric(m), 1), maximum = TRUE)
+    out <- list(outcome = NA, minimum_margin = NA_real_, violation = NA_real_)
+    d <- result$solution[seq_len(m)]
     ## an optimal solution should always exist
-    if (!isTRUE(result$status == 0L)) {
-        return(list(outcome = NA, minimum_margin = NA_real_))
+    if (isTRUE(result$status == 0L) && length(d) == m && all(is.finite(d))) {
+        ## The minimum margin is that of the direction, and not the t that
+        ## the solver returns. The zero direction has minimum margin zero, so
+        ## the direction of an optimal solution has nonnegative margins. A
+        ## direction that violates the constraints is rejected.
+        margins <- drop(X_bar %*% d)
+        out$minimum_margin <- min(margins)
+        out$violation <- .direction_violation(d, margins, pmax(1, rowSums(abs(X_bar))))
+        if (out$violation <= tolerance) {
+            out$outcome <- out$minimum_margin > tolerance
+        }
     }
-    minimum_margin <- m * result$solution[m + 1]
-    list(outcome = minimum_margin > tolerance, minimum_margin = minimum_margin)
+    out
 }

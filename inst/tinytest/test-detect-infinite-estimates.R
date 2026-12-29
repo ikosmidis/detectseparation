@@ -285,6 +285,41 @@ for (case in names(solver_results)) {
     })
 }
 
+## So is the type of separation, which is from the minimum margin along the
+## direction, and not from the value that the solver returns for it. That
+## value is twice the last element of the solution here.
+type_results <- list(failed = list(status = 2L),
+                     unusable = list(status = 0L, solution = c(NA_real_, 1, 0.5)),
+                     outside_bounds = list(status = 0L, solution = c(0, 2, 0.5)),
+                     negative_margins = list(status = 0L, solution = c(0, -1, 0.5)),
+                     overstated = list(status = 0L, solution = c(1, 1, 0.5)),
+                     understated = list(status = 0L, solution = c(0, 1, 0)))
+expected_outcome <- c(failed = NA, unusable = NA, outside_bounds = NA, negative_margins = NA,
+                      overstated = FALSE, understated = TRUE)
+expected_margin <- c(failed = NA, unusable = NA, outside_bounds = 2, negative_margins = -1,
+                     overstated = 0, understated = 1)
+for (case in names(type_results)) {
+    result <- type_results[[case]]
+    with_mock_lp(".ROI_solver", function(...) function(...) result, {
+        type <- detectseparation:::separation_type_ROI(model.matrix(y ~ x, two), two$y,
+                                                       tolerance = 1e-07)
+        expect_identical(names(type), c("outcome", "minimum_margin", "violation"), info = case)
+        expect_identical(type$outcome, expected_outcome[[case]], info = case)
+        expect_equal(type$minimum_margin, expected_margin[[case]], info = case)
+    })
+}
+
+## An unresolved type of separation is a warning, and is reported as unresolved
+unresolved_type <- function(...) list(outcome = NA, minimum_margin = NA_real_, violation = NA_real_)
+with_mock_lp("separation_type_ROI", unresolved_type, {
+    expect_warning(typed <- glm(y ~ x, data = two, family = binomial(),
+                                method = "detect_separation", separation_type = TRUE),
+                   "The type of separation is unresolved")
+    expect_true(typed$outcome)
+    expect_identical(typed$complete, NA)
+    expect_stdout(print(typed), "type unresolved")
+})
+
 ## A nonoptimal log-binomial status other than unboundedness is unresolved.
 op <- ROI::OP(objective = c(0, 1), constraints = ROI::L_constraint(diag(2), c(">=", ">="), c(0, 0)),
                bounds = ROI::V_bound(ld = -Inf, ud = Inf, nobj = 2L), maximum = TRUE)

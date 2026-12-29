@@ -894,6 +894,7 @@ detect_separation.default <- function(x, y, weights = NULL,
                                         solver_control = control$solver_control)
         out$complete <- complete$outcome
         out$checks$values <- c(out$checks$values, complete$minimum_margin)
+        out$checks$violations <- c(out$checks$violations, complete$violation)
         if (is.na(complete$outcome)) {
             warning("The LP calculation for the type of separation failed (solver: ",
                     control$solver, "). The type of separation is unresolved.",

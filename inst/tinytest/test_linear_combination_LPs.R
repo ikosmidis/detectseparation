@@ -312,6 +312,9 @@ for (i in 1:10) {
     direct <- separation_type(X, rep(1, 20))
     expect_true(direct$outcome)
     expect_equal(direct, separation_type(X, rep(1, 20), solver_control = list(verbose = 0)))
+    expect_identical(names(direct), c("outcome", "minimum_margin", "violation"))
+    expect_identical(direct$outcome, direct$minimum_margin > 1e-03)
+    expect_true(direct$violation <= 1e-03)
 }
 X <- cbind(1, c(-1, 0, 0, 1))
 for (solver in c("lpsolve", "glpk", "ecos")) {
