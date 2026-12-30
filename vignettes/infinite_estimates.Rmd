@@ -35,7 +35,7 @@ $$
 \begin{equation}
     \begin{array}{rl}
     \underset{\beta}{\textrm{maximize}} &
-    \ell(\beta) = \displaystyle\sum_{i = 1}^n y_i ~ X_{i*} \beta + (1 - y_i) ~  \log(1 - \exp(X_{i*} \beta)) \ \ \ \
+    \ell(\beta) = \displaystyle\sum_{i = 1}^n y_i ~ X_{i*} \beta + (1 - y_i) ~  \log(1 - \exp(X_{i*} \beta)) \\
     \textrm{s.t.} &
     X \beta \leq 0.
     \end{array}
@@ -115,7 +115,7 @@ contains infinite components.
 glm(y ~ a + b, data = data, family = binomial("logit"), method = "detect_infinite_estimates")
 ```
 
-However, due to the linear constraint of the LBRM, there exists data allocations where
+However, due to the linear constraint of the LBRM, there exist data allocations where
 the MLE does exist (i.e., has only finite components), despite the fact that
 the data is separated.
 
@@ -159,9 +159,9 @@ the default value for the maximum number of iterations should be increased.
 ```{r}
 args(glm.control)
 ```
-Since the default value for the maximum number of iterations is quite low (`maxit = 25`).
-However, `maxit = 25` is typically high enough for unbounded optimization problems 
-(almost all models supported by `glm`), but is often to low for the LBRM.
+The default value for the maximum number of iterations is quite low (`maxit = 25`).
+It is typically high enough for unbounded optimization problems
+(almost all models supported by `glm`), but is often too low for the LBRM.
 For most data sets setting `maxit = 10000` when estimating LBRMs is high enough.
 
 ```{r, tiny_example_inf_esti_log_separation}
