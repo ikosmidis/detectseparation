@@ -70,21 +70,3 @@
 #' @importFrom graphics matplot
 #'
 "_PACKAGE"
-
-#' Post-fit checks for separation
-#'
-#' Methods that successively refit a model and monitor ratios of
-#' estimated standard errors as a diagnostic of separation.  See
-#' [check_infinite_estimates.glm()] for supported models and
-#' interpretation.
-#'
-#' @param object a fitted model object (e.g. the result of a
-#'     [glm()] call).
-#' @param ... other options to be passed to the method.
-#'
-#' @seealso [check_infinite_estimates.glm()], [detect_separation()],
-#'     [classify_linear_combination()]
-#' @export
-check_infinite_estimates <- function(object, ...) {
-    UseMethod("check_infinite_estimates")
-}

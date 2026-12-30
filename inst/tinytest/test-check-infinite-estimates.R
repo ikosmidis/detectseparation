@@ -149,3 +149,67 @@ if (requireNamespace("brglm2", quietly = TRUE)) {
     reference_a <- check_infinite_estimates(fits[[2]], nsteps = 15)
     expect_identical(colnames(reference_a)[reference_a[15, ] > 100], "c:g")
 }
+
+## Fits from VGAM::vglm(). As above, category "c" is never observed when
+## g = 1
+if (requireNamespace("VGAM", quietly = TRUE)) {
+    counts <- expand.grid(x = 0:1, g = 0:1, y = factor(c("a", "b", "c"), ordered = TRUE))
+    counts$w <- c(6, 4, 5, 5, 4, 6, 6, 4, 5, 5, 0, 0)
+    counts <- counts[counts$w > 0, ]
+    ## do.call() stores the data in the call, which is evaluated again in the refits
+    fit_vglm <- function(family, formula = y ~ g + x, ...) {
+        suppressWarnings(do.call(VGAM::vglm, list(formula, family = family, data = counts,
+                                                  weights = quote(w), ...)))
+    }
+    families <- list(VGAM::multinomial(), VGAM::multinomial(refLevel = 1), VGAM::acat(),
+                     VGAM::sratio(), VGAM::cratio(link = "probitlink"))
+    for (i in seq_along(families)) {
+        fit <- fit_vglm(families[[i]])
+        vglm_check <- check_infinite_estimates(fit, nsteps = 15)
+        separation <- detect_separation(fit)
+        expect_identical(class(vglm_check), "inf_check", info = i)
+        expect_identical(colnames(vglm_check), names(coef(separation)), info = i)
+        expect_equal(dim(vglm_check), c(15L, length(coef(separation))), info = i)
+        expect_equal(unname(vglm_check[1, ]), rep(1, ncol(vglm_check)), info = i)
+        ## The ratios grow for the infinite estimates only
+        expect_true(separation$outcome, info = i)
+        expect_identical(unname(vglm_check[15, ] > 100),
+                         unname(separation$classification != "finite"), info = i)
+    }
+    ## The family is not checked. Cumulative link models are not supported
+    ## by detect_separation()
+    cumulative_fit <- fit_vglm(VGAM::cumulative(), y ~ g)
+    expect_error(detect_separation(cumulative_fit), "family 'cumulative' are not supported")
+    cumulative_check <- check_infinite_estimates(cumulative_fit, nsteps = 15)
+    expect_identical(colnames(cumulative_check)[cumulative_check[15, ] > 100], "g:2")
+
+    ## The ratios do not depend on the number of iterations and the
+    ## tolerance of the fit, however they are set
+    plain <- check_infinite_estimates(fit_vglm(VGAM::sratio()), nsteps = 15)
+    in_control <- fit_vglm(VGAM::sratio(), control = VGAM::vglm.control(epsilon = 0.01, maxit = 3))
+    expect_equal(check_infinite_estimates(in_control, nsteps = 15), plain)
+    in_dots <- fit_vglm(VGAM::sratio(), epsilon = 0.01, maxit = 3)
+    expect_equal(check_infinite_estimates(in_dots, nsteps = 15), plain)
+
+    ## Covariates that vary by category are kept in the refits. All
+    ## estimates are finite here, so the last standard errors are those of
+    ## the fit
+    set.seed(1)
+    price <- matrix(round(rexp(180), 1), 60)
+    choices <- data.frame(mode = factor(max.col(-price - log(rexp(180)))),
+                          price = price[, 1] - price[, 3],
+                          p1 = price[, 1] - price[, 3], p2 = price[, 2] - price[, 3])
+    xij_fit <- do.call(VGAM::vglm, list(mode ~ price, data = choices,
+                                        family = VGAM::multinomial(parallel = TRUE ~ price - 1),
+                                        xij = list(price ~ p1 + p2), form2 = ~ price + p1 + p2))
+    expect_false(detect_separation(xij_fit)$outcome)
+    xij_check <- check_infinite_estimates(xij_fit, nsteps = 12)
+    first <- suppressWarnings(update(xij_fit, maxit = 1))
+    expect_equal(unname(xij_check[12, ]) * sqrt(diag(VGAM::vcov(first))),
+                 sqrt(diag(VGAM::vcov(xij_fit))), tolerance = 1e-04)
+
+    ## Objects of classes that extend "vglm" are an error
+    smooth <- suppressWarnings(VGAM::vgam(y ~ g, VGAM::sratio(), counts, weights = w))
+    expect_error(check_infinite_estimates(smooth), "'vgam' are not supported")
+    expect_error(check_infinite_estimates(xij_fit, nsteps = 0), "nsteps >= 1")
+}

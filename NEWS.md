@@ -38,6 +38,9 @@
       `survival::clogit()`. For these models, `separation_type` is
       ignored.
 
++ `check_infinite_estimates()` has a method for fits from
+  `VGAM::vglm()`.
+
 ## Other improvements, updates and additions
 
 + `detect_separation()` and `detect_infinite_estimates()` are S3

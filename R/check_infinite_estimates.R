@@ -16,9 +16,11 @@
 
 #' Check for separation using ratios of estimated standard errors
 #'
+#' Successively refits a model and monitors ratios of estimated
+#' standard errors as a diagnostic of separation.
 #'
 #' @param object a binomial or Poisson fit from [glm()], or a fit from
-#'     [brglm2::brmultinom()] or [brglm2::bracl()].
+#'     [brglm2::brmultinom()], [brglm2::bracl()] or [VGAM::vglm()].
 #' @param nsteps starting from `maxit = 1`, the model is refitted for
 #'     `maxit = 2`, `maxit = 3`, \ldots, `maxit = nsteps`. Default
 #'     value is `20`.
@@ -27,8 +29,8 @@
 #' @details
 #'
 #' [check_infinite_estimates()] successively refits the model from a
-#' [glm()], [brglm2::brmultinom()] or [brglm2::bracl()] call, and
-#' computes ratios of estimated standard errors of the
+#' [glm()], [brglm2::brmultinom()], [brglm2::bracl()] or [VGAM::vglm()]
+#' call, and computes ratios of estimated standard errors of the
 #' coefficients. At each refit the maximum number of allowed
 #' iterations is fixed starting from 1 to `nsteps`. For each maximum
 #' number of iterations, the estimated asymptotic standard errors are
@@ -47,9 +49,15 @@
 #' Hence, fits with the [quasibinomial()] and [quasipoisson()] families
 #' give the same ratios as the corresponding binomial and Poisson fits.
 #'
+#' For fits from [VGAM::vglm()], the family is not checked. Objects of
+#' classes that extend `"vglm"`, such as those from [VGAM::vgam()], are
+#' an error. [VGAM::vglm()] can stop with an error when fitted
+#' probabilities are numerically zero or one. If that happens in a
+#' refit, a smaller `nsteps` gives the ratios up to that refit.
+#'
 #' For definitive coefficient classifications, see [detect_separation()]
-#' and [detect_infinite_estimates()], which can also be applied to fits
-#' from [brglm2::brmultinom()] and [brglm2::bracl()].
+#' and [detect_infinite_estimates()], which also have methods for fits
+#' from [brglm2::brmultinom()], [brglm2::bracl()] and [VGAM::vglm()].
 #'
 #' @return
 #'
@@ -72,7 +80,7 @@
 #' \pkg{brglm2} R package.
 #'
 #' @seealso [detect_separation()], [brglm2::brmultinom()],
-#'     [brglm2::bracl()]
+#'     [brglm2::bracl()], [VGAM::vglm()]
 #'
 #' @references
 #'
@@ -114,7 +122,23 @@
 #'     # Fisher scoring iterations increases
 #'     plot(check_infinite_estimates(all_ml))
 #' }
+#'
+#' # The same model fitted with VGAM
+#' if (requireNamespace("VGAM", quietly = TRUE) &&
+#'     requireNamespace("brglm2", quietly = TRUE)) {
+#'     data("alligators", package = "brglm2")
+#'     all_vglm <- VGAM::vglm(foodchoice ~ size + lake, weights = round(freq/3),
+#'                            family = VGAM::multinomial(refLevel = 1),
+#'                            data = alligators, subset = round(freq/3) > 0)
+#'     plot(check_infinite_estimates(all_vglm))
 #' }
+#' }
+#' @export
+check_infinite_estimates <- function(object, ...) {
+    UseMethod("check_infinite_estimates")
+}
+
+#' @rdname check_infinite_estimates
 #' @export
 check_infinite_estimates.glm <- function(object, nsteps = 20, ...) {
     stopifnot(nsteps >= 1)
@@ -158,6 +182,32 @@ check_infinite_estimates.glm <- function(object, nsteps = 20, ...) {
             stdErrors[i, noNA] <- summary(temp.object, dispersion = 1)$coef[betasNames[noNA], "Std. Error"]
         }
         start <- c(coef(temp.object))
+    }
+    res <- sweep(stdErrors, 2, stdErrors[1, ], "/")
+    colnames(res) <- betasNames
+    class(res) <- "inf_check"
+    res
+}
+
+#' @rdname check_infinite_estimates
+#' @export
+check_infinite_estimates.vglm <- function(object, nsteps = 20, ...) {
+    stopifnot(nsteps >= 1)
+    .stop_unsupported_class(object, "vglm")
+    betasNames <- names(object@coefficients)
+    stdErrors <- matrix(0, nsteps, length(betasNames))
+    ## The refits use the control settings of the fit, which can be part of
+    ## the model, as `xij` is
+    control <- object@control
+    control$epsilon <- .Machine$double.eps
+    start <- NULL
+    for (i in 1:nsteps) {
+        control$maxit <- i
+        ## vglm() takes `maxit` from `...` for categorical responses,
+        ## whatever its value in `control`
+        suppressWarnings(temp.object <- update(object, coefstart = start, control = control, maxit = i))
+        stdErrors[i, ] <- sqrt(diag(VGAM::vcovvlm(temp.object)))
+        start <- temp.object@coefficients
     }
     res <- sweep(stdErrors, 2, stdErrors[1, ], "/")
     colnames(res) <- betasNames
