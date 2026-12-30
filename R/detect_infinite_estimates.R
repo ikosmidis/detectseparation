@@ -313,6 +313,10 @@ print.detect_infinite_estimates <- function(x, digits = max(5L, getOption("digit
         stop("`y` and `weights` must have one response and one weight per row of `x`",
              call. = FALSE)
     }
+    # As in glm(), which stops before it calls its fitting method
+    if (any(weights < 0)) {
+        stop("negative weights not allowed", call. = FALSE)
+    }
     # Initialize as prescribed in family
     eval(family$initialize)
     # Initialization can change weights, for example for zero binomial totals.

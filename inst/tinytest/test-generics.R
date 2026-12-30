@@ -55,4 +55,11 @@ for (name in names(functions)) {
     expect_error(detect(X, y[-1], family = binomial()), mismatch, fixed = TRUE, info = name)
     expect_error(detect(X, y, weights = c(1, 0), family = binomial()), mismatch, fixed = TRUE,
                  info = name)
+
+    ## Negative weights are an error, as in glm(), and zero weights are not
+    w <- rep(c(1, 0), length.out = length(y))
+    expect_inherits(detect(X, y, weights = w, family = binomial()), name, info = name)
+    w[2] <- -1
+    expect_error(detect(X, y, weights = w, family = binomial()), "negative weights not allowed",
+                 fixed = TRUE, info = name)
 }

@@ -58,6 +58,8 @@
   - if the number of responses or weights differs from the number of
     rows of the design matrix.
 
+  - if any weight is negative.
+
 + `classify_linear_combination()` accepts control settings directly,
   for example `classify_linear_combination(object, a, tolerance =
   1e-06)`.
