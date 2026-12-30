@@ -232,6 +232,7 @@ methods for fitted model objects from other packages:
 
 The methods do not use the estimates in the fitted model object, so a
 model does not need to be fitted to convergence.
+
 `classify_linear_combination()` applies to their results as above.
 
 ### Multinomial logit models
@@ -267,8 +268,7 @@ classify_linear_combination(food_sep, c("Reptile:lakeTrafford" = 1,
 The `rats` data set in the **survival** package has the times to
 tumour for rats, by treatment (`rx`) and sex. No treated male rat
 developed a tumour, so the estimate of the interaction in the model
-below is minus infinity. Separation is also known as monotone
-likelihood for these models. The model is, again, only set up.
+below is minus infinity. The model is, again, only set up.
 
 ```{r cox}
 tumours <- survival::coxph(survival::Surv(time, status) ~ rx * sex,
@@ -280,8 +280,9 @@ detect_separation(tumours)
 ### Plackett-Luce models
 
 In the rankings below, the items A and B are compared with each other,
-and so are C and D. The two pairs are connected only by one ranking,
-where A beats C.
+and so are C and D [@turner+etal:2020, Section 3.3] . The two pairs
+are connected only by one ranking, where A beats C.
+
 
 ```{r plackett-luce}
 rankings <- matrix(c(1, 2, 0, 0,    # A beats B

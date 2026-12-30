@@ -326,6 +326,7 @@ style="text-align: left;"><code>PlackettLuce::PlackettLuce()</code></td>
 
 The methods do not use the estimates in the fitted model object, so a
 model does not need to be fitted to convergence.
+
 `classify_linear_combination()` applies to their results as above.
 
 ### Multinomial logit models
@@ -377,8 +378,7 @@ finite estimate:
 The `rats` data set in the **survival** package has the times to tumour
 for rats, by treatment (`rx`) and sex. No treated male rat developed a
 tumour, so the estimate of the interaction in the model below is minus
-infinity. Separation is also known as monotone likelihood for these
-models. The model is, again, only set up.
+infinity. The model is, again, only set up.
 
     tumours <- survival::coxph(survival::Surv(time, status) ~ rx * sex,
                                data = survival::rats,
@@ -395,8 +395,8 @@ models. The model is, again, only set up.
 ### Plackett-Luce models
 
 In the rankings below, the items A and B are compared with each other,
-and so are C and D. The two pairs are connected only by one ranking,
-where A beats C.
+and so are C and D (<span class="nocase">Turner et al.</span> 2020, sec.
+3.3) . The two pairs are connected only by one ranking, where A beats C.
 
     rankings <- matrix(c(1, 2, 0, 0,    # A beats B
                          2, 1, 0, 0,    # B beats A
@@ -444,3 +444,8 @@ Lesaffre, E., and A. Albert. 1989. “Partial Separation in Logistic
 Discrimination.” *Journal of the Royal Statistical Society. Series B
 (Methodological)* 51 (1): 109–16.
 <https://doi.org/10.1111/j.2517-6161.1989.tb01752.x>.
+
+<span class="nocase">Turner, Heather L., Jacob van Etten, David Firth,
+and Ioannis Kosmidis</span>. 2020. “Modelling Rankings in R: The
+PlackettLuce Package.” *Computational Statistics* 35: 1027–57.
+<https://doi.org/10.1007/s00180-020-00959-3>.
