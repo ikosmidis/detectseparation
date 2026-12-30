@@ -121,13 +121,17 @@ glm(HG ~ NV * PI + EH, data = endometrial, family = binomial("logit"),
     method = "detect_separation", separation_type = TRUE)
 ```
 
-We can of course, simply, use the update method on the `glm` object,
-if that is available, and change the `method` argument with any extra
-options. For example,
+If the model has already been fitted, `detect_separation()` can be
+applied directly to the fitted model object, with any extra options as
+arguments. For example,
 
 ```{r, echo = TRUE, eval = TRUE}
-update(endo_glm, method = "detect_separation", separation_type = TRUE)
+detect_separation(endo_glm, separation_type = TRUE)
 ```
+
+The same result is obtained using the update method on the `glm`
+object, as in `update(endo_glm, method = "detect_separation",
+separation_type = TRUE)`.
 
 ### `check_infinite_estimates()`
 
@@ -208,6 +212,97 @@ check_infinite_estimates(poisson_ml)
 ```
 
 Growing ratios can indicate separation; they do not distinguish
-infinite limits from indeterminate limits. 
+infinite limits from indeterminate limits.
+
+## Models from other packages
+
+`detect_separation()` and `detect_infinite_estimates()` also have
+methods for fitted model objects from other packages:
+
+| Model                                       | Fitted with                                                                     |
+|:--------------------------------------------|:--------------------------------------------------------------------------------|
+| Multinomial logit (baseline-category logit) | `nnet::multinom()`, `brglm2::brmultinom()`, `VGAM::vglm()` with `multinomial()` |
+| Adjacent-category logit                     | `brglm2::bracl()`, `VGAM::vglm()` with `acat()`                                 |
+| Continuation-ratio and stopping-ratio       | `VGAM::vglm()` with `cratio()` or `sratio()`                                    |
+| Discrete choice                             | `mlogit::mlogit()`                                                              |
+| Paired comparisons                          | `BradleyTerry2::BTm()`                                                          |
+| Plackett-Luce, for rankings                 | `PlackettLuce::PlackettLuce()`                                                  |
+| Cox proportional hazards                    | `survival::coxph()`                                                             |
+| Conditional logistic regression             | `survival::clogit()`                                                            |
+
+The methods do not use the estimates in the fitted model object, so a
+model does not need to be fitted to convergence.
+`classify_linear_combination()` applies to their results as above.
+
+### Multinomial logit models
+
+The `alligators` data set in the **brglm2** package has the primary
+food choices of alligators, by lake, gender and size. Below, we set up
+a baseline-category logit model with `nnet::multinom()`, with no
+iterations, and show the estimates that are not finite.
+
+```{r multinomial}
+data("alligators", package = "brglm2")
+food <- nnet::multinom(foodchoice ~ size + gender * lake, weights = freq,
+                       data = alligators, maxit = 0, trace = FALSE)
+food_sep <- detect_separation(food)
+food_sep$classification[food_sep$classification != "finite"]
+```
+
+The results reproduce the classifications of the estimates in
+@kosmidis:2026[, Table 2]. The names of the parameters are of the form
+`category:variable`, and the logits are relative to `Fish`. The
+estimates for `Reptile:lakeTrafford` and `Reptile:lakeOklawaha` are
+both infinite. Their difference is the log odds ratio of `Reptile`
+versus `Fish` between lakes Trafford and Oklawaha for males, and it has
+a finite estimate:
+
+```{r multinomial-combination}
+classify_linear_combination(food_sep, c("Reptile:lakeTrafford" = 1,
+                                        "Reptile:lakeOklawaha" = -1))
+```
+
+### Cox proportional hazards models
+
+The `rats` data set in the **survival** package has the times to
+tumour for rats, by treatment (`rx`) and sex. No treated male rat
+developed a tumour, so the estimate of the interaction in the model
+below is minus infinity. Separation is also known as monotone
+likelihood for these models. The model is, again, only set up.
+
+```{r cox}
+tumours <- survival::coxph(survival::Surv(time, status) ~ rx * sex,
+                           data = survival::rats,
+                           control = survival::coxph.control(iter.max = 0))
+detect_separation(tumours)
+```
+
+### Plackett-Luce models
+
+In the rankings below, the items A and B are compared with each other,
+and so are C and D. The two pairs are connected only by one ranking,
+where A beats C.
+
+```{r plackett-luce}
+rankings <- matrix(c(1, 2, 0, 0,    # A beats B
+                     2, 1, 0, 0,    # B beats A
+                     0, 0, 1, 2,    # C beats D
+                     0, 0, 2, 1,    # D beats C
+                     1, 0, 2, 0),   # A beats C
+                   byrow = TRUE, ncol = 4,
+                   dimnames = list(NULL, LETTERS[1:4]))
+worths <- PlackettLuce::PlackettLuce(rankings)
+coef(worths)
+detect_separation(worths)
+```
+
+`PlackettLuce::PlackettLuce()` uses pseudo-rankings by default, and so
+the estimates it returns are finite. The maximum likelihood estimates
+of the log-worths of C and D relative to A are minus infinity.
+
+See `?detect_separation` for examples with all the models above.
+`check_infinite_estimates()` also accepts fits from
+`brglm2::brmultinom()`, `brglm2::bracl()`, `VGAM::vglm()`,
+`mlogit::mlogit()`, `survival::coxph()` and `survival::clogit()`.
 
 ## References

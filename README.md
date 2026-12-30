@@ -134,11 +134,11 @@ or quasi-complete. We do this by setting `separation_type = TRUE` in the
     #>           0         Inf           0           0      NA(ID) 
     #> 0: finite value, Inf: infinity, -Inf: -infinity, NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved
 
-We can of course, simply, use the update method on the `glm` object, if
-that is available, and change the `method` argument with any extra
-options. For example,
+If the model has already been fitted, `detect_separation()` can be
+applied directly to the fitted model object, with any extra options as
+arguments. For example,
 
-    update(endo_glm, method = "detect_separation", separation_type = TRUE)
+    detect_separation(endo_glm, separation_type = TRUE)
     #> Solver: lpsolve
     #> Family: binomial | Link: logit
     #> Separation: TRUE (quasi-complete)
@@ -146,6 +146,10 @@ options. For example,
     #> (Intercept)          NV          PI          EH       NV:PI 
     #>           0         Inf           0           0      NA(ID) 
     #> 0: finite value, Inf: infinity, -Inf: -infinity, NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved
+
+The same result is obtained using the update method on the `glm` object,
+as in
+`update(endo_glm, method = "detect_separation", separation_type = TRUE)`.
 
 ### `check_infinite_estimates()`
 
@@ -262,6 +266,167 @@ ratios:
 Growing ratios can indicate separation; they do not distinguish infinite
 limits from indeterminate limits.
 
+## Models from other packages
+
+`detect_separation()` and `detect_infinite_estimates()` also have
+methods for fitted model objects from other packages:
+
+<table>
+<colgroup>
+<col style="width: 35%" />
+<col style="width: 64%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Fitted with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Multinomial logit (baseline-category
+logit)</td>
+<td style="text-align: left;"><code>nnet::multinom()</code>,
+<code>brglm2::brmultinom()</code>, <code>VGAM::vglm()</code> with
+<code>multinomial()</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Adjacent-category logit</td>
+<td style="text-align: left;"><code>brglm2::bracl()</code>,
+<code>VGAM::vglm()</code> with <code>acat()</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Continuation-ratio and stopping-ratio</td>
+<td style="text-align: left;"><code>VGAM::vglm()</code> with
+<code>cratio()</code> or <code>sratio()</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Discrete choice</td>
+<td style="text-align: left;"><code>mlogit::mlogit()</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Paired comparisons</td>
+<td style="text-align: left;"><code>BradleyTerry2::BTm()</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Plackett-Luce, for rankings</td>
+<td
+style="text-align: left;"><code>PlackettLuce::PlackettLuce()</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Cox proportional hazards</td>
+<td style="text-align: left;"><code>survival::coxph()</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Conditional logistic regression</td>
+<td style="text-align: left;"><code>survival::clogit()</code></td>
+</tr>
+</tbody>
+</table>
+
+The methods do not use the estimates in the fitted model object, so a
+model does not need to be fitted to convergence.
+`classify_linear_combination()` applies to their results as above.
+
+### Multinomial logit models
+
+The `alligators` data set in the **brglm2** package has the primary food
+choices of alligators, by lake, gender and size. Below, we set up a
+baseline-category logit model with `nnet::multinom()`, with no
+iterations, and show the estimates that are not finite.
+
+    data("alligators", package = "brglm2")
+    food <- nnet::multinom(foodchoice ~ size + gender * lake, weights = freq,
+                           data = alligators, maxit = 0, trace = FALSE)
+    food_sep <- detect_separation(food)
+    food_sep$classification[food_sep$classification != "finite"]
+    #>               Reptile:(Intercept)              Reptile:genderFemale              Reptile:lakeOklawaha 
+    #>               "negative infinity"               "positive infinity"               "positive infinity" 
+    #>              Reptile:lakeTrafford                Reptile:lakeGeorge Reptile:genderFemale:lakeOklawaha 
+    #>               "positive infinity"                   "indeterminate"               "negative infinity" 
+    #> Reptile:genderFemale:lakeTrafford   Reptile:genderFemale:lakeGeorge                 Bird:lakeOklawaha 
+    #>               "negative infinity"                   "indeterminate"               "negative infinity" 
+    #>    Bird:genderFemale:lakeOklawaha      Bird:genderFemale:lakeGeorge 
+    #>               "positive infinity"               "negative infinity"
+
+The results reproduce the classifications of the estimates in Kosmidis
+(2026, Table 2). The names of the parameters are of the form
+`category:variable`, and the logits are relative to `Fish`. The
+estimates for `Reptile:lakeTrafford` and `Reptile:lakeOklawaha` are both
+infinite. Their difference is the log odds ratio of `Reptile` versus
+`Fish` between lakes Trafford and Oklawaha for males, and it has a
+finite estimate:
+
+    classify_linear_combination(food_sep, c("Reptile:lakeTrafford" = 1,
+                                            "Reptile:lakeOklawaha" = -1))
+    #> Solver: lpsolve
+    #> Family: multinomial | Link: logit
+    #> Separation: TRUE
+    #> 
+    #> Linear combination weights
+    #> Reptile:lakeOklawaha Reptile:lakeTrafford 
+    #>                   -1                    1 
+    #> 
+    #> Existence of maximum likelihood estimate
+    #> sum(a * beta) 
+    #>             0 
+    #> 0: finite value, Inf: infinity, -Inf: -infinity, NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved
+
+### Cox proportional hazards models
+
+The `rats` data set in the **survival** package has the times to tumour
+for rats, by treatment (`rx`) and sex. No treated male rat developed a
+tumour, so the estimate of the interaction in the model below is minus
+infinity. Separation is also known as monotone likelihood for these
+models. The model is, again, only set up.
+
+    tumours <- survival::coxph(survival::Surv(time, status) ~ rx * sex,
+                               data = survival::rats,
+                               control = survival::coxph.control(iter.max = 0))
+    detect_separation(tumours)
+    #> Solver: lpsolve
+    #> Family: Cox | Link: log
+    #> Separation: TRUE
+    #> Existence of maximum likelihood estimates
+    #>      rx    sexm rx:sexm 
+    #>       0       0    -Inf 
+    #> 0: finite value, Inf: infinity, -Inf: -infinity, NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved
+
+### Plackett-Luce models
+
+In the rankings below, the items A and B are compared with each other,
+and so are C and D. The two pairs are connected only by one ranking,
+where A beats C.
+
+    rankings <- matrix(c(1, 2, 0, 0,    # A beats B
+                         2, 1, 0, 0,    # B beats A
+                         0, 0, 1, 2,    # C beats D
+                         0, 0, 2, 1,    # D beats C
+                         1, 0, 2, 0),   # A beats C
+                       byrow = TRUE, ncol = 4,
+                       dimnames = list(NULL, LETTERS[1:4]))
+    worths <- PlackettLuce::PlackettLuce(rankings)
+    coef(worths)
+    #>          A          B          C          D 
+    #>  0.0000000 -0.1929217 -1.1648471 -0.9719254
+    detect_separation(worths)
+    #> Solver: lpsolve
+    #> Family: Plackett-Luce | Link: log
+    #> Separation: TRUE
+    #> Existence of maximum likelihood estimates
+    #>    B    C    D 
+    #>    0 -Inf -Inf 
+    #> 0: finite value, Inf: infinity, -Inf: -infinity, NA(A): aliased, NA(ID): indeterminate, NA(UR): unresolved
+
+`PlackettLuce::PlackettLuce()` uses pseudo-rankings by default, and so
+the estimates it returns are finite. The maximum likelihood estimates of
+the log-worths of C and D relative to A are minus infinity.
+
+See `?detect_separation` for examples with all the models above.
+`check_infinite_estimates()` also accepts fits from
+`brglm2::brmultinom()`, `brglm2::bracl()`, `VGAM::vglm()`,
+`mlogit::mlogit()`, `survival::coxph()` and `survival::clogit()`.
+
 ## References
 
 Agresti, A. 2015. *Foundations of Linear and Generalized Linear Models*.
@@ -270,6 +435,10 @@ Wiley Series in Probability and Statistics. Wiley.
 Heinze, Georg, and Michael Schemper. 2002. “A Solution to the Problem of
 Separation in Logistic Regression.” *Statistics in Medicine* 21 (16):
 2409–19. <https://doi.org/10.1002/sim.1047>.
+
+Kosmidis, Ioannis. 2026. *Classifying Maximum Likelihood Estimates of
+Linear Combinations in Binomial and Poisson Regression*.
+arXiv:2612.17104. arXiv. <https://doi.org/10.48550/arXiv.2612.17104>.
 
 Lesaffre, E., and A. Albert. 1989. “Partial Separation in Logistic
 Discrimination.” *Journal of the Royal Statistical Society. Series B
