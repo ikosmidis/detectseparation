@@ -6,6 +6,7 @@
 \alias{check_infinite_estimates.glm}
 \alias{check_infinite_estimates.vglm}
 \alias{check_infinite_estimates.mlogit}
+\alias{check_infinite_estimates.coxph}
 \alias{checkInfiniteEstimates}
 \title{Check for separation using ratios of estimated standard errors}
 \usage{
@@ -17,12 +18,14 @@ check_infinite_estimates(object, ...)
 
 \method{check_infinite_estimates}{mlogit}(object, nsteps = 20, ...)
 
+\method{check_infinite_estimates}{coxph}(object, nsteps = 20, ...)
+
 checkInfiniteEstimates(object, ...)
 }
 \arguments{
 \item{object}{a binomial or Poisson fit from \code{\link[=glm]{glm()}}, or a fit from
-\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}} or
-\code{\link[mlogit:mlogit]{mlogit::mlogit()}}.}
+\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}},
+\code{\link[mlogit:mlogit]{mlogit::mlogit()}}, \code{\link[survival:coxph]{survival::coxph()}} or \code{\link[survival:clogit]{survival::clogit()}}.}
 
 \item{...}{currently not used.}
 
@@ -45,8 +48,9 @@ standard errors as a diagnostic of separation.
 }
 \details{
 \code{\link[=check_infinite_estimates]{check_infinite_estimates()}} successively refits the model from a
-\code{\link[=glm]{glm()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}}
-or \code{\link[mlogit:mlogit]{mlogit::mlogit()}} call, and computes ratios of estimated standard errors of the
+\code{\link[=glm]{glm()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}},
+\code{\link[mlogit:mlogit]{mlogit::mlogit()}}, \code{\link[survival:coxph]{survival::coxph()}} or \code{\link[survival:clogit]{survival::clogit()}} call,
+and computes ratios of estimated standard errors of the
 coefficients. At each refit the maximum number of allowed
 iterations is fixed starting from 1 to \code{nsteps}. For each maximum
 number of iterations, the estimated asymptotic standard errors are
@@ -75,10 +79,21 @@ For fits from \code{\link[mlogit:mlogit]{mlogit::mlogit()}}, the kind of model i
 and the refits use the convergence tolerances of the fit. There are
 no ratios for parameters that are held fixed.
 
+For fits from \code{\link[survival:coxph]{survival::coxph()}} and \code{\link[survival:clogit]{survival::clogit()}}, the
+standard errors are those from the model, also when the fit has
+robust ones. \code{\link[survival:coxph]{survival::coxph()}} drops the parameters it finds
+redundant, and their ratios are \code{NA}. When an estimate diverges,
+\code{\link[survival:coxph]{survival::coxph()}} ends up dropping that parameter, too, and the
+ratios of all parameters are \code{NA} from that refit on. Fits with
+penalized terms and multi-state models are an error.
+
+Fits from \code{\link[nnet:multinom]{nnet::multinom()}} have no method. The same model can be
+fitted with \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, and that fit can be checked.
+
 For definitive coefficient classifications, see \code{\link[=detect_separation]{detect_separation()}}
 and \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, which also have methods for fits
-from \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}} and
-\code{\link[mlogit:mlogit]{mlogit::mlogit()}}.
+from \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}},
+\code{\link[mlogit:mlogit]{mlogit::mlogit()}}, \code{\link[survival:coxph]{survival::coxph()}} and \code{\link[survival:clogit]{survival::clogit()}}.
 }
 \note{
 For the definition of complete and quasi-complete separation, see
@@ -138,6 +153,15 @@ if (requireNamespace("mlogit", quietly = TRUE)) {
                                 data = travellers, idx = c("case", "alt"))
     plot(check_infinite_estimates(transport))
 }
+
+# Time to tumour in rats, by treatment and sex. No treated male has a
+# tumour
+if (requireNamespace("survival", quietly = TRUE)) {
+    tumours <- survival::coxph(survival::Surv(time, status) ~ rx * sex,
+                               data = survival::rats,
+                               control = survival::coxph.control(iter.max = 0))
+    plot(check_infinite_estimates(tumours))
+}
 }
 }
 \references{
@@ -155,5 +179,6 @@ models. \emph{Biometrika}, \strong{108}, 71–82
 }
 \seealso{
 \code{\link[=detect_separation]{detect_separation()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}},
-\code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}}, \code{\link[mlogit:mlogit]{mlogit::mlogit()}}
+\code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}}, \code{\link[mlogit:mlogit]{mlogit::mlogit()}},
+\code{\link[survival:coxph]{survival::coxph()}}, \code{\link[survival:clogit]{survival::clogit()}}
 }

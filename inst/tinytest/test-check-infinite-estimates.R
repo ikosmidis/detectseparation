@@ -267,3 +267,98 @@ if (requireNamespace("mlogit", quietly = TRUE)) {
 
     expect_error(check_infinite_estimates(held, nsteps = 0), "nsteps >= 1")
 }
+
+## Fits from survival::coxph() and survival::clogit()
+if (requireNamespace("survival", quietly = TRUE)) {
+    ## clogit() calls coxph() by name
+    library("survival")
+    ## do.call() stores the data in the call, which is evaluated again in the refits
+    fit_survival <- function(fitter, formula, data, ...) {
+        suppressWarnings(do.call(fitter, list(formula, data = data, ...)))
+    }
+    ## The ratios grow for the infinite estimates only, and are NA for the
+    ## aliased parameters. coxph() ends up dropping the column of an estimate
+    ## that diverges, and the ratios are NA from that refit on
+    expect_growth <- function(fit, info) {
+        cox_check <- check_infinite_estimates(fit)
+        flags <- detect_separation(fit)$classification
+        expect_identical(class(cox_check), "inf_check", info = info)
+        expect_identical(colnames(cox_check), names(flags), info = info)
+        expect_equal(nrow(cox_check), 20L, info = info)
+        expect_true(all(is.na(cox_check[, flags == "aliased"])), info = info)
+        estimated <- cox_check[, flags != "aliased", drop = FALSE]
+        expect_equal(unname(estimated[1, ]), rep(1, ncol(estimated)), info = info)
+        complete <- rowSums(is.na(estimated)) == 0
+        expect_identical(rowSums(!is.na(estimated)) == 0, !complete, info = info)
+        expect_identical(complete, as.logical(cummin(complete)), info = info)
+        grows <- apply(estimated, 2, function(ratios) any(ratios > 100, na.rm = TRUE))
+        expect_identical(grows, flags[flags != "aliased"] != "finite", info = info)
+        invisible(cox_check)
+    }
+    ## Time to tumour in rats by treatment and sex. No treated male has a
+    ## tumour, and each litter has rats of one sex
+    tumours <- expect_growth(fit_survival("coxph", Surv(time, status) ~ rx * sex, rats), "rats")
+    expect_identical(colnames(tumours)[tumours[10, ] > 100], "rx:sexm")
+    expect_true(all(is.na(tumours[20, ])))
+    grDevices::pdf(NULL)
+    expect_silent(plot(tumours))
+    invisible(grDevices::dev.off())
+    by_litter <- fit_survival("coxph", Surv(time, status) ~ rx * sex + strata(litter), rats)
+    expect_true(is.na(coef(by_litter)[["sexm"]]))
+    expect_growth(by_litter, "strata")
+    ## The standard errors are those from the model
+    clustered <- fit_survival("coxph", Surv(time, status) ~ rx * sex + cluster(litter), rats)
+    expect_false(is.null(clustered$naive.var))
+    expect_equal(check_infinite_estimates(clustered), tumours)
+    ## The settings of the fit do not change the ratios
+    set_up <- fit_survival("coxph", Surv(time, status) ~ rx * sex, rats,
+                           control = coxph.control(iter.max = 0))
+    expect_equal(check_infinite_estimates(set_up), tumours)
+
+    ## A column that is redundant only up to rounding error
+    set.seed(11)
+    redundant <- data.frame(time = rexp(60), status = rbinom(60, 1, 0.8), x1 = rnorm(60), x2 = rnorm(60))
+    redundant$x3 <- redundant$x1 + redundant$x2
+    expect_growth(fit_survival("coxph", Surv(time, status) ~ x1 + x2 + x3, redundant), "redundant")
+    ## and with everyone with early = 1 having an event before everyone else
+    redundant$early <- as.numeric(redundant$status == 1 & redundant$time < 0.2)
+    expect_growth(fit_survival("coxph", Surv(time, status) ~ x1 + x2 + x3 + early, redundant),
+                  "redundant and infinite")
+
+    ## Everyone with x = 1 has an event before everyone with x = 0, or not
+    ordered <- data.frame(time = 1:6, status = 1, x = c(1, 1, 1, 0, 0, 0))
+    expect_growth(fit_survival("coxph", Surv(time, status) ~ x, ordered), "ordered")
+    expect_growth(fit_survival("coxph", Surv(time, status) ~ x,
+                               transform(ordered, x = c(1, 0, 1, 1, 0, 0))), "overlap")
+    ## The estimate is infinite only with the exact partial likelihood
+    tied <- data.frame(time = c(1, 1, 2, 2, 3), status = c(1, 1, 1, 0, 1), x = c(3, 2, 1, 0, 0))
+    expect_growth(fit_survival("coxph", Surv(time, status) ~ x, tied), "efron")
+    expect_growth(fit_survival("coxph", Surv(time, status) ~ x, tied, ties = "exact"), "exact")
+    ## (start, stop] data, where the estimate is infinite only with late entry
+    four <- data.frame(start = 0, time = c(1, 2, 1.5, 3), status = 1, x = c(2, 1, 3, 0))
+    expect_growth(fit_survival("coxph", Surv(start, time, status) ~ x, four), "counting")
+    four$start[3] <- 1
+    expect_growth(fit_survival("coxph", Surv(start, time, status) ~ x, four), "late entry")
+    ## Times that differ by rounding error are tied, unless timefix = FALSE
+    close <- data.frame(time = c(0.3, 0.1 + 0.2, 1), status = c(1, 1, 0), x = c(2, 1, 0))
+    expect_growth(fit_survival("coxph", Surv(time, status) ~ x, close), "timefix")
+    not_fixed <- fit_survival("coxph", Surv(time, status) ~ x, close,
+                              control = coxph.control(timefix = FALSE))
+    expect_true(detect_separation(not_fixed)$outcome)
+    expect_growth(not_fixed, "no timefix")
+
+    ## Conditional logistic regression, with the exact and an approximate
+    ## likelihood
+    sets <- data.frame(event = c(1, 0, 0, 1, 1, 0, 0, 1, 0), g = rep(1:3, each = 3),
+                       a = c(2, 1, 0, 3, 2, 1, 0, 1, 0), b = c(0, 1, 0, 1, 0, 0, 1, 0, 1))
+    expect_growth(fit_survival("clogit", event ~ a + b + strata(g), sets), "clogit")
+    expect_growth(fit_survival("clogit", event ~ a + b + strata(g), sets, method = "efron"),
+                  "clogit, efron")
+    expect_growth(fit_survival("clogit", case ~ spontaneous + induced + strata(stratum), infert),
+                  "infert")
+
+    ## Fits with penalized terms are an error
+    penalized <- fit_survival("coxph", Surv(time, status) ~ rx + frailty(litter), rats)
+    expect_error(check_infinite_estimates(penalized), "'coxph.penal' are not supported")
+    expect_error(check_infinite_estimates(set_up, nsteps = 0), "nsteps >= 1")
+}

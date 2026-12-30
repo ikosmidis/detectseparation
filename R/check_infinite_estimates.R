@@ -20,8 +20,8 @@
 #' standard errors as a diagnostic of separation.
 #'
 #' @param object a binomial or Poisson fit from [glm()], or a fit from
-#'     [brglm2::brmultinom()], [brglm2::bracl()], [VGAM::vglm()] or
-#'     [mlogit::mlogit()].
+#'     [brglm2::brmultinom()], [brglm2::bracl()], [VGAM::vglm()],
+#'     [mlogit::mlogit()], [survival::coxph()] or [survival::clogit()].
 #' @param nsteps starting from `maxit = 1`, the model is refitted for
 #'     `maxit = 2`, `maxit = 3`, \ldots, `maxit = nsteps`. Default
 #'     value is `20`.
@@ -30,8 +30,9 @@
 #' @details
 #'
 #' [check_infinite_estimates()] successively refits the model from a
-#' [glm()], [brglm2::brmultinom()], [brglm2::bracl()], [VGAM::vglm()]
-#' or [mlogit::mlogit()] call, and computes ratios of estimated standard errors of the
+#' [glm()], [brglm2::brmultinom()], [brglm2::bracl()], [VGAM::vglm()],
+#' [mlogit::mlogit()], [survival::coxph()] or [survival::clogit()] call,
+#' and computes ratios of estimated standard errors of the
 #' coefficients. At each refit the maximum number of allowed
 #' iterations is fixed starting from 1 to `nsteps`. For each maximum
 #' number of iterations, the estimated asymptotic standard errors are
@@ -60,10 +61,21 @@
 #' and the refits use the convergence tolerances of the fit. There are
 #' no ratios for parameters that are held fixed.
 #'
+#' For fits from [survival::coxph()] and [survival::clogit()], the
+#' standard errors are those from the model, also when the fit has
+#' robust ones. [survival::coxph()] drops the parameters it finds
+#' redundant, and their ratios are `NA`. When an estimate diverges,
+#' [survival::coxph()] ends up dropping that parameter, too, and the
+#' ratios of all parameters are `NA` from that refit on. Fits with
+#' penalized terms and multi-state models are an error.
+#'
+#' Fits from [nnet::multinom()] have no method. The same model can be
+#' fitted with [brglm2::brmultinom()], and that fit can be checked.
+#'
 #' For definitive coefficient classifications, see [detect_separation()]
 #' and [detect_infinite_estimates()], which also have methods for fits
-#' from [brglm2::brmultinom()], [brglm2::bracl()], [VGAM::vglm()] and
-#' [mlogit::mlogit()].
+#' from [brglm2::brmultinom()], [brglm2::bracl()], [VGAM::vglm()],
+#' [mlogit::mlogit()], [survival::coxph()] and [survival::clogit()].
 #'
 #' @return
 #'
@@ -86,7 +98,8 @@
 #' \pkg{brglm2} R package.
 #'
 #' @seealso [detect_separation()], [brglm2::brmultinom()],
-#'     [brglm2::bracl()], [VGAM::vglm()], [mlogit::mlogit()]
+#'     [brglm2::bracl()], [VGAM::vglm()], [mlogit::mlogit()],
+#'     [survival::coxph()], [survival::clogit()]
 #'
 #' @references
 #'
@@ -150,6 +163,15 @@
 #'     transport <- mlogit::mlogit(choice ~ cost + freq + ovt | group,
 #'                                 data = travellers, idx = c("case", "alt"))
 #'     plot(check_infinite_estimates(transport))
+#' }
+#'
+#' # Time to tumour in rats, by treatment and sex. No treated male has a
+#' # tumour
+#' if (requireNamespace("survival", quietly = TRUE)) {
+#'     tumours <- survival::coxph(survival::Surv(time, status) ~ rx * sex,
+#'                                data = survival::rats,
+#'                                control = survival::coxph.control(iter.max = 0))
+#'     plot(check_infinite_estimates(tumours))
 #' }
 #' }
 #' @export
@@ -256,12 +278,54 @@ check_infinite_estimates.mlogit <- function(object, nsteps = 20, ...) {
     res
 }
 
+#' @rdname check_infinite_estimates
+#' @export
+check_infinite_estimates.coxph <- function(object, nsteps = 20, ...) {
+    stopifnot(nsteps >= 1)
+    .stop_unsupported_class(object, c("clogit", "coxph"))
+    betasNames <- names(object$coefficients)
+    stdErrors <- matrix(NA_real_, nsteps, length(betasNames))
+    ## coxph() starts from zero
+    start <- numeric(length(betasNames))
+    ## `timefix` sets which times are tied, so it is part of the model
+    control <- survival::coxph.control(timefix = isTRUE(object$timefix))
+    for (i in 1:nsteps) {
+        control$iter.max <- i
+        suppressWarnings(temp.object <- update(object, init = start, control = control))
+        moved <- !is.na(temp.object$coefficients)
+        start[moved] <- temp.object$coefficients[moved]
+        ## The variance of a fit that runs out of iterations is not always
+        ## the inverse of the information at its estimates. That of a fit
+        ## with no iterations is, at the initial values
+        control$iter.max <- 0
+        suppressWarnings(temp.object <- update(object, init = start, control = control))
+        ## The variance from the model, also for fits with a robust variance
+        variance <- diag(if (is.null(temp.object$naive.var)) temp.object$var else temp.object$naive.var)
+        ## coxph() gives no estimate, or variance zero, to the columns it
+        ## drops as redundant
+        estimated <- which(moved & variance > 0)
+        if (i == 1) {
+            first <- estimated
+        }
+        ## When an estimate diverges, coxph() ends up dropping its column, and
+        ## the standard errors that follow are from another model
+        if (!identical(estimated, first)) {
+            break
+        }
+        stdErrors[i, estimated] <- sqrt(variance[estimated])
+    }
+    res <- sweep(stdErrors, 2, stdErrors[1, ], "/")
+    colnames(res) <- betasNames
+    class(res) <- "inf_check"
+    res
+}
+
 #' @export
 plot.inf_check <- function(x, tol = 1e+02, ...) {
     ## heuristic for determining ploting ranges
     keep <- colSums(!is.na(x)) > 0L
     x <- x[, keep, drop = FALSE]
-    sds <- apply(x, 2, sd)
+    sds <- apply(x, 2, sd, na.rm = TRUE)
     axis_values <- x[, which(sds < tol), drop = FALSE]
     if (!length(axis_values)) {
         axis_values <- x[is.finite(x)]
@@ -269,6 +333,6 @@ plot.inf_check <- function(x, tol = 1e+02, ...) {
     if (!length(axis_values)) {
         stop("No finite standard-error ratios to plot", call. = FALSE)
     }
-    matplot(x, type = "l", lty = 1, ylim = range(axis_values) * c(1, 1.5),
+    matplot(x, type = "l", lty = 1, ylim = range(axis_values, na.rm = TRUE) * c(1, 1.5),
             ylab = "Standard error ratio", xlab = "Iteration budget", ...)
 }

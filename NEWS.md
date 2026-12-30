@@ -39,7 +39,8 @@
       ignored.
 
 + `check_infinite_estimates()` has methods for fits from
-  `VGAM::vglm()` and `mlogit::mlogit()`.
+  `VGAM::vglm()`, `mlogit::mlogit()`, `survival::coxph()` and
+  `survival::clogit()`.
 
 ## Other improvements, updates and additions
 
