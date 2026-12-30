@@ -111,7 +111,7 @@ are infinite. The reduced-bias estimates can be computed using the
 }
 \examples{
 
-# endometrial data from Heinze \& Schemper (2002) (see ?endometrial)
+# endometrial data from Heinze & Schemper (2002) (see ?endometrial)
 data("endometrial", package = "detectseparation")
 endometrial_ml <- glm(HG ~ NV + PI + EH, data = endometrial,
                       family = binomial("probit"))
@@ -126,7 +126,7 @@ check_infinite_estimates(poisson_ml)
 
 
 \donttest{
-# Aligator data (Agresti, 2002, Table~7.1)
+# Alligator data (Agresti, 2002, Table 7.1)
 if (requireNamespace("brglm2", quietly = TRUE)) {
     data("alligators", package = "brglm2")
     all_ml <- brglm2::brmultinom(foodchoice ~ size + lake , weights = round(freq/3),

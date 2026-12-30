@@ -660,7 +660,7 @@
 #'
 #' @examples
 #'
-#' # endometrial data from Heinze \& Schemper (2002) (see ?endometrial)
+#' # endometrial data from Heinze & Schemper (2002) (see ?endometrial)
 #' data("endometrial", package = "detectseparation")
 #' endometrial_sep <- glm(HG ~ NV + PI + EH, data = endometrial,
 #'                        family = binomial("logit"),
