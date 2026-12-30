@@ -5,7 +5,7 @@ Authors@R: c(person(given = "Ioannis", family = "Kosmidis", role = c("aut", "cre
              person(given = "Dirk", family = "Schumacher", role = "aut", email = "mail@dirk-schumacher.net"),
              person(given = "Florian", family = "Schwendinger", role = "aut", email = "FlorianSchwendinger@gmx.at"),
              person(given = "Kjell", family = "Konis", role = "ctb", email = "kjell.konis@me.com"))
-Description: Provides methods for detecting separation and infinite maximum likelihood estimates in binomial- and Poisson-response generalized linear models, multinomial logit models (baseline-category logit models), discrete choice models, sequential models for ordinal responses, models for paired comparisons such as Bradley-Terry models, Plackett-Luce models for rankings, and Cox proportional hazards models. The pre-fit methods can be supplied directly to glm() method argument or applied to fitted model objects. They classify maximum likelihood estimates of individual regression parameters and of linear combinations of them as finite, diverging to positive or negative infinity, or indeterminate, following Kosmidis (2026) <doi:10.48550/arXiv.2612.17104>. They use linear programming, with 'ROI' or 'lpSolveAPI', including the separation tests of Konis (2007) <https://ora.ox.ac.uk/objects/uuid:8f9ee0d0-d78e-4101-9ab4-f9cbceed2a2a> and, for log-binomial models, the finiteness check of Schwendinger et al. (2021) <doi:10.1007/s00180-021-01084-5>. Post-fit diagnostics for binomial, Poisson and multinomial models monitor ratios of estimated standard errors across refits with increasing limits on the number of iterations, following Lesaffre and Albert (1989) <doi:10.1111/j.2517-6161.1989.tb01752.x>.
+Description: Provides methods for detecting separation and infinite maximum likelihood estimates in binomial- and Poisson-response generalized linear models, multinomial logit models (baseline-category logit models), discrete choice models, sequential models for ordinal responses, models for paired comparisons such as Bradley-Terry models, Plackett-Luce models for rankings, and Cox proportional hazards models. The pre-fit methods can be used as the method argument of glm(), or applied to fitted model objects. They classify maximum likelihood estimates of individual regression parameters and of linear combinations of them as finite, diverging to positive or negative infinity, or indeterminate, following Kosmidis (2026) <doi:10.48550/arXiv.2612.17104>. They use linear programming, with 'ROI' or 'lpSolveAPI', including the separation tests of Konis (2007) <https://ora.ox.ac.uk/objects/uuid:8f9ee0d0-d78e-4101-9ab4-f9cbceed2a2a> and, for log-binomial models, the finiteness check of Schwendinger et al. (2021) <doi:10.1007/s00180-021-01084-5>. Post-fit diagnostics for binomial, Poisson, multinomial, discrete choice, sequential and Cox proportional hazards models monitor ratios of estimated standard errors across refits with increasing limits on the number of iterations, following Lesaffre and Albert (1989) <doi:10.1111/j.2517-6161.1989.tb01752.x>.
 URL: https://github.com/ikosmidis/detectseparation
 BugReports: https://github.com/ikosmidis/detectseparation/issues
 Imports: 
@@ -19,7 +19,7 @@ Encoding: UTF-8
 LazyData: true
 Roxygen: list(markdown = TRUE)
 Suggests: 
-    knitr, rmarkdown, covr, brglm, brglm2, nnet, AER, tinytest,
+    knitr, rmarkdown, brglm, brglm2, nnet, AER, tinytest,
     BradleyTerry2, PlackettLuce, VGAM, mlogit, survival,
     ROI.plugin.ecos, ROI.plugin.glpk, ROI.plugin.alabama
 VignetteBuilder: knitr
