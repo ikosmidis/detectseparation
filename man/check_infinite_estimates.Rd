@@ -5,6 +5,7 @@
 \alias{check_infinite_estimates}
 \alias{check_infinite_estimates.glm}
 \alias{check_infinite_estimates.vglm}
+\alias{check_infinite_estimates.mlogit}
 \alias{checkInfiniteEstimates}
 \title{Check for separation using ratios of estimated standard errors}
 \usage{
@@ -14,11 +15,14 @@ check_infinite_estimates(object, ...)
 
 \method{check_infinite_estimates}{vglm}(object, nsteps = 20, ...)
 
+\method{check_infinite_estimates}{mlogit}(object, nsteps = 20, ...)
+
 checkInfiniteEstimates(object, ...)
 }
 \arguments{
 \item{object}{a binomial or Poisson fit from \code{\link[=glm]{glm()}}, or a fit from
-\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}} or \code{\link[VGAM:vglm]{VGAM::vglm()}}.}
+\code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}} or
+\code{\link[mlogit:mlogit]{mlogit::mlogit()}}.}
 
 \item{...}{currently not used.}
 
@@ -41,8 +45,8 @@ standard errors as a diagnostic of separation.
 }
 \details{
 \code{\link[=check_infinite_estimates]{check_infinite_estimates()}} successively refits the model from a
-\code{\link[=glm]{glm()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}} or \code{\link[VGAM:vglm]{VGAM::vglm()}}
-call, and computes ratios of estimated standard errors of the
+\code{\link[=glm]{glm()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}}
+or \code{\link[mlogit:mlogit]{mlogit::mlogit()}} call, and computes ratios of estimated standard errors of the
 coefficients. At each refit the maximum number of allowed
 iterations is fixed starting from 1 to \code{nsteps}. For each maximum
 number of iterations, the estimated asymptotic standard errors are
@@ -67,9 +71,14 @@ an error. \code{\link[VGAM:vglm]{VGAM::vglm()}} can stop with an error when fitt
 probabilities are numerically zero or one. If that happens in a
 refit, a smaller \code{nsteps} gives the ratios up to that refit.
 
+For fits from \code{\link[mlogit:mlogit]{mlogit::mlogit()}}, the kind of model is not checked,
+and the refits use the convergence tolerances of the fit. There are
+no ratios for parameters that are held fixed.
+
 For definitive coefficient classifications, see \code{\link[=detect_separation]{detect_separation()}}
 and \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, which also have methods for fits
-from \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}} and \code{\link[VGAM:vglm]{VGAM::vglm()}}.
+from \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}} and
+\code{\link[mlogit:mlogit]{mlogit::mlogit()}}.
 }
 \note{
 For the definition of complete and quasi-complete separation, see
@@ -116,6 +125,19 @@ if (requireNamespace("VGAM", quietly = TRUE) &&
                            data = alligators, subset = round(freq/3) > 0)
     plot(check_infinite_estimates(all_vglm))
 }
+
+# Choice of transport in the ModeCanada data of mlogit. No traveller in
+# the group "both" chooses the bus
+if (requireNamespace("mlogit", quietly = TRUE)) {
+    data("ModeCanada", package = "mlogit")
+    travellers <- transform(as.data.frame(ModeCanada),
+                            group = factor((urban == 2) + 2 * (income == 70),
+                                           labels = c("neither", "urban",
+                                                      "income", "both")))
+    transport <- mlogit::mlogit(choice ~ cost + freq + ovt | group,
+                                data = travellers, idx = c("case", "alt"))
+    plot(check_infinite_estimates(transport))
+}
 }
 }
 \references{
@@ -133,5 +155,5 @@ models. \emph{Biometrika}, \strong{108}, 71–82
 }
 \seealso{
 \code{\link[=detect_separation]{detect_separation()}}, \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}},
-\code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}}
+\code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}}, \code{\link[mlogit:mlogit]{mlogit::mlogit()}}
 }

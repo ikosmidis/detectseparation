@@ -213,3 +213,57 @@ if (requireNamespace("VGAM", quietly = TRUE)) {
     expect_error(check_infinite_estimates(smooth), "'vgam' are not supported")
     expect_error(check_infinite_estimates(xij_fit, nsteps = 0), "nsteps >= 1")
 }
+
+## Fits from mlogit::mlogit(). Choices among four alternatives, with price
+## and direct varying by alternative. One alternative is missing for every
+## other individual in the second and the third data set
+if (requireNamespace("mlogit", quietly = TRUE)) {
+    simulate_choices <- function(seed, vary, n = 14) {
+        set.seed(seed)
+        d <- expand.grid(alt = c("bus", "car", "rail", "walk"), id = seq_len(n))
+        d$inc <- round(rnorm(n), 1)[d$id]
+        d$price <- round(rexp(nrow(d)), 1)
+        d$direct <- rbinom(nrow(d), 1, 0.4)
+        if (vary) {
+            first <- ave(runif(nrow(d)), d$id, FUN = rank) == 1
+            d <- d[!(first & d$id %% 2 == 0), ]
+        }
+        utility <- -d$price + 1.5 * d$direct - log(rexp(nrow(d)))
+        d$ch <- utility == ave(utility, d$id, FUN = max)
+        d
+    }
+    ## do.call() stores the data in the call, which is evaluated again in the refits
+    fit_mlogit <- function(d, ...) {
+        suppressWarnings(do.call(mlogit::mlogit, list(ch ~ price + direct | inc, data = d,
+                                                      idx = c("id", "alt"), ...)))
+    }
+    choices <- list(simulate_choices(1, FALSE), simulate_choices(1, TRUE),
+                    simulate_choices(3, TRUE), simulate_choices(5, FALSE))
+    outcomes <- logical()
+    for (i in seq_along(choices)) {
+        fit <- fit_mlogit(choices[[i]])
+        mlogit_check <- check_infinite_estimates(fit, nsteps = 15)
+        separation <- detect_separation(fit)
+        outcomes <- c(outcomes, separation$outcome)
+        expect_identical(class(mlogit_check), "inf_check", info = i)
+        expect_identical(colnames(mlogit_check), names(coef(separation)), info = i)
+        expect_equal(dim(mlogit_check), c(15L, length(coef(separation))), info = i)
+        expect_equal(unname(mlogit_check[1, ]), rep(1, ncol(mlogit_check)), info = i)
+        ## The ratios grow for the infinite estimates only
+        expect_identical(unname(mlogit_check[15, ] > 100),
+                         unname(separation$classification != "finite"), info = i)
+    }
+    expect_identical(outcomes, c(FALSE, TRUE, TRUE, TRUE))
+
+    ## The number of iterations of the fit does not change the ratios
+    expect_equal(check_infinite_estimates(fit_mlogit(choices[[4]], iterlim = 3), nsteps = 15),
+                 mlogit_check)
+
+    ## There are no ratios for parameters that are held fixed
+    held <- fit_mlogit(choices[[1]], constPar = c(price = -1))
+    held_check <- check_infinite_estimates(held, nsteps = 5)
+    expect_identical(colnames(held_check), setdiff(names(held$coefficients), "price"))
+    expect_true(all(is.finite(held_check)))
+
+    expect_error(check_infinite_estimates(held, nsteps = 0), "nsteps >= 1")
+}

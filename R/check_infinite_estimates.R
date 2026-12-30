@@ -20,7 +20,8 @@
 #' standard errors as a diagnostic of separation.
 #'
 #' @param object a binomial or Poisson fit from [glm()], or a fit from
-#'     [brglm2::brmultinom()], [brglm2::bracl()] or [VGAM::vglm()].
+#'     [brglm2::brmultinom()], [brglm2::bracl()], [VGAM::vglm()] or
+#'     [mlogit::mlogit()].
 #' @param nsteps starting from `maxit = 1`, the model is refitted for
 #'     `maxit = 2`, `maxit = 3`, \ldots, `maxit = nsteps`. Default
 #'     value is `20`.
@@ -29,8 +30,8 @@
 #' @details
 #'
 #' [check_infinite_estimates()] successively refits the model from a
-#' [glm()], [brglm2::brmultinom()], [brglm2::bracl()] or [VGAM::vglm()]
-#' call, and computes ratios of estimated standard errors of the
+#' [glm()], [brglm2::brmultinom()], [brglm2::bracl()], [VGAM::vglm()]
+#' or [mlogit::mlogit()] call, and computes ratios of estimated standard errors of the
 #' coefficients. At each refit the maximum number of allowed
 #' iterations is fixed starting from 1 to `nsteps`. For each maximum
 #' number of iterations, the estimated asymptotic standard errors are
@@ -55,9 +56,14 @@
 #' probabilities are numerically zero or one. If that happens in a
 #' refit, a smaller `nsteps` gives the ratios up to that refit.
 #'
+#' For fits from [mlogit::mlogit()], the kind of model is not checked,
+#' and the refits use the convergence tolerances of the fit. There are
+#' no ratios for parameters that are held fixed.
+#'
 #' For definitive coefficient classifications, see [detect_separation()]
 #' and [detect_infinite_estimates()], which also have methods for fits
-#' from [brglm2::brmultinom()], [brglm2::bracl()] and [VGAM::vglm()].
+#' from [brglm2::brmultinom()], [brglm2::bracl()], [VGAM::vglm()] and
+#' [mlogit::mlogit()].
 #'
 #' @return
 #'
@@ -80,7 +86,7 @@
 #' \pkg{brglm2} R package.
 #'
 #' @seealso [detect_separation()], [brglm2::brmultinom()],
-#'     [brglm2::bracl()], [VGAM::vglm()]
+#'     [brglm2::bracl()], [VGAM::vglm()], [mlogit::mlogit()]
 #'
 #' @references
 #'
@@ -131,6 +137,19 @@
 #'                            family = VGAM::multinomial(refLevel = 1),
 #'                            data = alligators, subset = round(freq/3) > 0)
 #'     plot(check_infinite_estimates(all_vglm))
+#' }
+#'
+#' # Choice of transport in the ModeCanada data of mlogit. No traveller in
+#' # the group "both" chooses the bus
+#' if (requireNamespace("mlogit", quietly = TRUE)) {
+#'     data("ModeCanada", package = "mlogit")
+#'     travellers <- transform(as.data.frame(ModeCanada),
+#'                             group = factor((urban == 2) + 2 * (income == 70),
+#'                                            labels = c("neither", "urban",
+#'                                                       "income", "both")))
+#'     transport <- mlogit::mlogit(choice ~ cost + freq + ovt | group,
+#'                                 data = travellers, idx = c("case", "alt"))
+#'     plot(check_infinite_estimates(transport))
 #' }
 #' }
 #' @export
@@ -208,6 +227,28 @@ check_infinite_estimates.vglm <- function(object, nsteps = 20, ...) {
         suppressWarnings(temp.object <- update(object, coefstart = start, control = control, maxit = i))
         stdErrors[i, ] <- sqrt(diag(VGAM::vcovvlm(temp.object)))
         start <- temp.object@coefficients
+    }
+    res <- sweep(stdErrors, 2, stdErrors[1, ], "/")
+    colnames(res) <- betasNames
+    class(res) <- "inf_check"
+    res
+}
+
+#' @rdname check_infinite_estimates
+#' @export
+check_infinite_estimates.mlogit <- function(object, nsteps = 20, ...) {
+    stopifnot(nsteps >= 1)
+    .stop_unsupported_class(object, c("mlogit", "micsr"))
+    ## Parameters that are held fixed have no standard errors
+    betasNames <- names(object$coefficients)[!attr(object$coefficients, "fixed")]
+    stdErrors <- matrix(0, nsteps, length(betasNames))
+    start <- NULL
+    for (i in 1:nsteps) {
+        ## mlogit() evaluates the settings of its optimizer in its own
+        ## frame, so the call has their values, and not their names
+        suppressWarnings(temp.object <- do.call("update", list(object, start = start, iterlim = i)))
+        stdErrors[i, ] <- sqrt(diag(vcov(temp.object)))
+        start <- c(temp.object$coefficients)
     }
     res <- sweep(stdErrors, 2, stdErrors[1, ], "/")
     colnames(res) <- betasNames
