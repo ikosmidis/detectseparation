@@ -86,5 +86,16 @@ for (backend in backends) {
     expect_silent(backend(cases$no_coefficients$A))
 }
 
+## If the solver fails, only its status is returned. lpSolve fails for entries
+## above 1e30, which it takes as infinite. It is called through ROI if there
+## are solver control settings
+A_fail <- cbind(c(1e31, -1, 1), c(2, 1, -3))
+for (solver_control in list(list(), list(presolve = "none"))) {
+    solve <- detectseparation:::.ROI_solver(A_fail, "lpsolve", solver_control)
+    result <- solve(c(1, 0), maximum = TRUE)
+    expect_identical(names(result), "status", info = length(solver_control))
+    expect_false(isTRUE(result$status == 0L), info = length(solver_control))
+}
+
 expect_error(cone(X_two, 1), "initialized binomial response")
 expect_error(cone(X_two, c(-1, 1)), "initialized binomial response")

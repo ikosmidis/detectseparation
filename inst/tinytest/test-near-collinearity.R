@@ -36,6 +36,11 @@ expect_true(all(r3[c("dup", "zero")] < 1e-13))
 expect_equal(r3[1:2], relative_residuals(X3[, 1:2], qr(X3[, 1:2])))
 expect_equal(length(relative_residuals(X[, 0L], qr(X[, 0L]))), 0L)
 
+## The warnings name at most five columns
+format_columns <- detectseparation:::.format_columns
+expect_identical(format_columns(c("a", "b")), "`a`, `b`")
+expect_identical(format_columns(letters[1:7]), "`a`, `b`, `c`, `d`, `e`, 2 more")
+
 ## Julian days. The linear program for the decision uses an orthonormal basis
 ## of the columns, and separation is detected whatever the tolerance, without a
 ## warning. The classifications use the columns of the model matrix. The

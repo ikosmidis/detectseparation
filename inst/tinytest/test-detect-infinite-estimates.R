@@ -127,6 +127,21 @@ for (solver in c("glpk", "ecos")) {
     }
 }
 
+## An interior-point solver does not return exact zeros. With `tolerance = 0`,
+## the finiteness check for log-binomial models is then unresolved, and so
+## are the classifications
+if (requireNamespace("ROI.plugin.ecos", quietly = TRUE)) {
+    expect_false(update(flat, solver = "ecos")$outcome)
+    decision <- detectseparation:::dielb_ROI(model.matrix(y ~ x, log_flat), log_flat$y,
+                                             solver = "ecos", tolerance = 0)
+    expect_identical(decision$outcome, NA)
+    expect_equal(decision$status, 0L)
+    expect_warning(exact <- update(flat, solver = "ecos", tolerance = 0),
+                   "failed numerical checks")
+    expect_identical(exact$outcome, NA)
+    expect_equal(unname(exact$classification), c("unresolved", "unresolved"))
+}
+
 ## Restore namespace bindings even if an expectation or a fit raises an error.
 with_mock_lp <- function(name, value, code, package = "detectseparation") {
     original <- get(name, asNamespace(package))

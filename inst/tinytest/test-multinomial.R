@@ -178,6 +178,11 @@ same <- suppressWarnings(list(
 for (i in seq_along(same)) {
     expect_equal(coef(detect_separation(same[[i]])), expected, info = i)
 }
+## The categories are numbered if the matrix response has no column names
+unnamed <- detect_separation(suppressWarnings(
+    multinom(unname(counts) ~ size + gender * lake, wide, maxit = 0)))
+expect_equal(unname(coef(unnamed)), unname(expected))
+expect_identical(unique(sub(":.*", "", names(coef(unnamed)))), as.character(2:5))
 ## Contrasts are taken from the fit
 sums <- list(lake = "contr.sum", gender = "contr.sum")
 sum_fit <- multinom(food, alligators, weights = freq, maxit = 0, contrasts = sums)
