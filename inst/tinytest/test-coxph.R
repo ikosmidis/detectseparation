@@ -89,6 +89,19 @@ for (counting in c(FALSE, TRUE)) {
 ## The data sets above have finite, infinite and indeterminate estimates
 expect_true(all(c("finite", "positive infinity", "indeterminate") %in% seen))
 
+## Interactions with strata. The second parameter is the difference of the
+## effect of `a` in the second stratum from that in the first
+for (ties in c("efron", "exact")) {
+    for (seed in 1:6) {
+        d <- simulate_survival(seed, counting = FALSE)
+        fit <- setup(Surv(stop, event) ~ a * strata(g), d, ties = ties)
+        expected <- by_hand(transform(d, b = a * (g == 2)), ties == "exact", strata = TRUE)
+        expect_identical(names(coef(fit)), c("a", "a:strata(g)g=2"))
+        expect_identical(unname(flags(detect_separation(fit))), unname(flags(expected)),
+                         info = paste("ties", ties, "seed", seed))
+    }
+}
+
 ## Everyone with x = 1 has an event before everyone with x = 0
 ordered <- data.frame(time = 1:6, status = 1, x = c(1, 1, 1, 0, 0, 0))
 expect_identical(flags(detect_separation(setup(Surv(time, status) ~ x, ordered))),
@@ -107,6 +120,28 @@ expect_identical(flags(detect_separation(setup(Surv(time, status) ~ x, overlap))
 only <- data.frame(time = 1:8, status = rep(c(1, 0), 4), x = rep(c(1, 0), 4))
 expect_identical(flags(detect_separation(setup(Surv(time, status) ~ x, only))),
                  c(x = "positive infinity"))
+## The status can also be coded as 1 and 2, or be logical
+coded <- transform(only, start = 0, status2 = status + 1, event = status == 1)
+for (formula in list(Surv(time, status2) ~ x, Surv(time, event) ~ x,
+                     Surv(start, time, status2) ~ x, Surv(start, time, event) ~ x)) {
+    expect_identical(flags(detect_separation(setup(formula, coded))),
+                     c(x = "positive infinity"), info = deparse(formula))
+}
+## With no events there is nothing to compare, and coxph() estimates no
+## parameter
+none <- transform(only, status = 0)
+for (detect in functions) {
+    result <- detect(setup(Surv(time, status) ~ x, none))
+    expect_identical(flags(result), c(x = "aliased"))
+    expect_false(result$outcome)
+}
+## A stratum with no events adds no comparisons. Without the strata, the
+## events are compared also with its observations, which have larger x
+both <- rbind(transform(only, g = 1), transform(none, x = 2, g = 2))
+expect_identical(flags(detect_separation(setup(Surv(time, status) ~ x + strata(g), both))),
+                 c(x = "positive infinity"))
+expect_identical(flags(detect_separation(setup(Surv(time, status) ~ x, both))),
+                 c(x = "finite"))
 
 ## Time to tumour in rats by treatment and sex. No treated male has a tumour
 expect_identical(with(rats, sum(status[rx == 1 & sex == "m"])), 0)
@@ -118,6 +153,12 @@ expect_identical(flags(classify(tumours, c("rx" = 1, "rx:sexm" = 1))), "negative
 ## Each litter has rats of one sex
 expect_identical(flags(detect_separation(setup(Surv(time, status) ~ rx * sex + strata(litter), rats))),
                  c(rx = "finite", sexm = "aliased", "rx:sexm" = "negative infinity"))
+## A baseline hazard for each sex
+by_sex <- detect_separation(setup(Surv(time, status) ~ rx * strata(sex), rats))
+expect_identical(flags(by_sex), c(rx = "finite", "rx:strata(sex)m" = "negative infinity"))
+expect_identical(flags(classify(by_sex, c("rx" = 1, "rx:strata(sex)m" = 1))), "negative infinity")
+expect_identical(flags(detect_separation(setup(Surv(time, status) ~ rx:strata(sex), rats))),
+                 c("rx:strata(sex)f" = "finite", "rx:strata(sex)m" = "negative infinity"))
 
 ## Tied events must have equal predictors with the Breslow and the Efron
 ## approximations, but not with the exact partial likelihood
