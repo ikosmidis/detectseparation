@@ -71,11 +71,16 @@
 #'
 #' Fits from [nnet::multinom()] have no method. The same model can be
 #' fitted with [brglm2::brmultinom()], and that fit can be checked.
+#' Fits from [PlackettLuce::PlackettLuce()] have no method either. The
+#' refits would need `npseudo = 0`, for maximum likelihood, and then
+#' [PlackettLuce::PlackettLuce()] stops with an error when the network
+#' of wins and losses is not strongly connected.
 #'
 #' For definitive coefficient classifications, see [detect_separation()]
 #' and [detect_infinite_estimates()], which also have methods for fits
 #' from [brglm2::brmultinom()], [brglm2::bracl()], [VGAM::vglm()],
-#' [mlogit::mlogit()], [survival::coxph()] and [survival::clogit()].
+#' [mlogit::mlogit()], [survival::coxph()], [survival::clogit()],
+#' [nnet::multinom()] and [PlackettLuce::PlackettLuce()].
 #'
 #' @return
 #'

@@ -89,11 +89,16 @@ penalized terms and multi-state models are an error.
 
 Fits from \code{\link[nnet:multinom]{nnet::multinom()}} have no method. The same model can be
 fitted with \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, and that fit can be checked.
+Fits from \code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}} have no method either. The
+refits would need \code{npseudo = 0}, for maximum likelihood, and then
+\code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}} stops with an error when the network
+of wins and losses is not strongly connected.
 
 For definitive coefficient classifications, see \code{\link[=detect_separation]{detect_separation()}}
 and \code{\link[=detect_infinite_estimates]{detect_infinite_estimates()}}, which also have methods for fits
 from \code{\link[brglm2:brmultinom]{brglm2::brmultinom()}}, \code{\link[brglm2:bracl]{brglm2::bracl()}}, \code{\link[VGAM:vglm]{VGAM::vglm()}},
-\code{\link[mlogit:mlogit]{mlogit::mlogit()}}, \code{\link[survival:coxph]{survival::coxph()}} and \code{\link[survival:clogit]{survival::clogit()}}.
+\code{\link[mlogit:mlogit]{mlogit::mlogit()}}, \code{\link[survival:coxph]{survival::coxph()}}, \code{\link[survival:clogit]{survival::clogit()}},
+\code{\link[nnet:multinom]{nnet::multinom()}} and \code{\link[PlackettLuce:PlackettLuce]{PlackettLuce::PlackettLuce()}}.
 }
 \note{
 For the definition of complete and quasi-complete separation, see
