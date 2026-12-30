@@ -188,10 +188,10 @@ expect_equal(classify(duplicate_names, c(0, 1))$classification, "finite")
 generated <- detectseparation::detect_separation(unname(X), overlap$y, family = binomial())
 expect_equal(classify(generated, c(X2 = 1))$classification, "finite")
 
-with_mock_lp <- function(name, value, code, package = "detectseparation") {
-    original <- get(name, asNamespace(package))
-    utils::assignInNamespace(name, value, ns = package)
-    on.exit(utils::assignInNamespace(name, original, ns = package))
+with_mock_lp <- function(name, value, code) {
+    original <- get(name, asNamespace("detectseparation"))
+    utils::assignInNamespace(name, value, ns = "detectseparation")
+    on.exit(utils::assignInNamespace(name, original, ns = "detectseparation"))
     force(code)
 }
 

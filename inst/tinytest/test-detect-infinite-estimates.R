@@ -143,10 +143,10 @@ if (requireNamespace("ROI.plugin.ecos", quietly = TRUE)) {
 }
 
 ## Restore namespace bindings even if an expectation or a fit raises an error.
-with_mock_lp <- function(name, value, code, package = "detectseparation") {
-    original <- get(name, asNamespace(package))
-    utils::assignInNamespace(name, value, ns = package)
-    on.exit(utils::assignInNamespace(name, original, ns = package))
+with_mock_lp <- function(name, value, code) {
+    original <- get(name, asNamespace("detectseparation"))
+    utils::assignInNamespace(name, value, ns = "detectseparation")
+    on.exit(utils::assignInNamespace(name, original, ns = "detectseparation"))
     force(code)
 }
 
@@ -228,17 +228,22 @@ upper_bounds_only <- function(A, ...) {
         list(status = 0L, solution = d, objective = sum(objective * d))
     }, tolerance = 1e-04)
 }
+## The results below are the same if the global LP succeeds, and `lp_status`
+## shows that it failed.
 with_mock_lp("separator_ROI", failed_global, {
     recovered <- glm(y ~ x, data = two, family = binomial(), method = "detect_infinite_estimates")
+    expect_identical(recovered$lp_status, 1L)
     expect_true(recovered$outcome)
     expect_equal(unname(recovered$classification), c("indeterminate", "positive infinity"))
     recovered_overlap <- glm(y ~ x, data = overlap, family = binomial(),
                              method = "detect_infinite_estimates")
+    expect_identical(recovered_overlap$lp_status, 1L)
     expect_false(recovered_overlap$outcome)
     expect_equal(unname(coef(recovered_overlap)), c(0, 0))
     ## An overflowing bound in coefficient units still supplies LP evidence.
     expect_silent(recovered_tiny <- detect_infinite_estimates(cbind(x = two$x * 1e-309), two$y,
                                                                family = binomial()))
+    expect_identical(recovered_tiny$lp_status, 1L)
     expect_true(recovered_tiny$outcome)
     expect_equal(coef(recovered_tiny), c(x = Inf))
     ## One usable nonzero bound can establish separation even when neither
@@ -335,13 +340,17 @@ with_mock_lp("separation_type_ROI", unresolved_type, {
     expect_stdout(print(typed), "type unresolved")
 })
 
-## A nonoptimal log-binomial status other than unboundedness is unresolved.
-op <- ROI::OP(objective = c(0, 1), constraints = ROI::L_constraint(diag(2), c(">=", ">="), c(0, 0)),
-               bounds = ROI::V_bound(ld = -Inf, ud = Inf, nobj = 2L), maximum = TRUE)
-timeout_result <- ROI::ROI_solve(op, solver = "lpsolve")
-timeout_result$status$msg$symbol <- "LPS_TIMEOUT"
-with_mock_lp("ROI_solve", function(...) timeout_result, {
-    raw_log <- detectseparation:::dielb_ROI(model.matrix(y ~ x, log_data), log_data$y,
-                                            tolerance = 1e-07)
-    expect_true(is.na(raw_log$outcome))
-}, package = "ROI")
+## A status that is neither optimal nor unbounded leaves the finiteness check
+## for log-binomial models unresolved, whether the estimates are infinite or
+## not. The solver "ecos" stops with such a status after one iteration
+if (requireNamespace("ROI.plugin.ecos", quietly = TRUE)) {
+    stopped_early <- list(infinite = log_data, finite = log_flat)
+    for (case in names(stopped_early)) {
+        data <- stopped_early[[case]]
+        decision <- detectseparation:::dielb_ROI(model.matrix(y ~ x, data), data$y,
+                                                 solver = "ecos", tolerance = 1e-07,
+                                                 solver_control = list(maxit = 1L))
+        expect_identical(decision$outcome, NA, info = case)
+        expect_equal(decision$status, 1L, info = case)
+    }
+}
