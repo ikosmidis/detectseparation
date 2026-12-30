@@ -502,9 +502,10 @@ late entry or covariates that change over time, weights, offsets,
 and \code{cluster()} terms are supported. Fits with \code{frailty()},
 \code{ridge()}, \code{pspline()}, or \code{tt()} terms, and multi-state models are
 an error. So are fits with \code{ties = "exact"} for \verb{(start, stop]}
-data, because \code{\link[survival:coxph]{survival::coxph()}} currently returns them without
-the class \code{"coxph"}. The estimates are not used, so models can be
-set up with \code{control = survival::coxph.control(iter.max = 0)}.
+data from versions of \pkg{survival} up to 3.8-13, where
+\code{\link[survival:coxph]{survival::coxph()}} returns them without the class \code{"coxph"}. The
+estimates are not used, so models can be set up with
+\code{control = survival::coxph.control(iter.max = 0)}.
 
 Conditional logistic regression models fitted with
 \code{\link[survival:clogit]{survival::clogit()}} are supported through the same method, because
