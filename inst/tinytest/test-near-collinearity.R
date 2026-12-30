@@ -12,6 +12,12 @@ with_warnings <- function(expr) {
     list(value = value, messages = messages)
 }
 
+## Some of the outcomes below depend also on quantities that are zero up to
+## rounding error. For these data they are of the order of 1e-10, and the
+## smallest tolerance they are compared with is 1e-08. They can be larger with
+## other linear algebra libraries, so the tests that depend on them are run
+## only at home.
+
 ## Relative residuals agree with least squares, and depend neither on the units
 ## nor on the order of the columns.
 X <- cbind(one = 1, x = c(1, 2, 4, 8, 9), z = c(3, 1, 4, 1, 5))
@@ -56,10 +62,12 @@ for (method in detectors) {
     expect_true(grepl("try `tolerance = 1e-08` (currently 1e-04)", fit$messages,
                       fixed = TRUE), info = method)
     expect_null(fit$value$checks, info = method)
-    for (tolerance in c(default, 1e-8)) {
-        expect_silent(fit <- glm(y ~ z + day, data = julian, family = poisson(), method = method,
-                                 tolerance = tolerance))
-        expect_equal(unname(coef(fit)), c(Inf, NA, -Inf), info = method)
+    if (at_home()) {
+        for (tolerance in c(default, 1e-8)) {
+            expect_silent(fit <- glm(y ~ z + day, data = julian, family = poisson(),
+                                     method = method, tolerance = tolerance))
+            expect_equal(unname(coef(fit)), c(Inf, NA, -Inf), info = method)
+        }
     }
     ## Centered covariate
     expect_silent(fit <- glm(y ~ z + cday, data = julian, family = poisson(), method = method,
@@ -94,11 +102,13 @@ expect_false(fit$outcome)
 ## The type of separation is also determined in an orthonormal basis of the
 ## columns. In the columns of the model matrix, complete separation is
 ## reported as quasi-complete with the larger tolerance.
-for (tolerance in c(1e-6, 1e-8)) {
-    expect_silent(fit <- glm(c(0, 0, 1, 1, 1) ~ day, data = julian, family = binomial(),
-                             method = "detect_separation", separation_type = TRUE,
-                             tolerance = tolerance))
-    expect_true(fit$complete, info = tolerance)
+if (at_home()) {
+    for (tolerance in c(1e-6, 1e-8)) {
+        expect_silent(fit <- glm(c(0, 0, 1, 1, 1) ~ day, data = julian, family = binomial(),
+                                 method = "detect_separation", separation_type = TRUE,
+                                 tolerance = tolerance))
+        expect_true(fit$complete, info = tolerance)
+    }
 }
 
 ## Log-binomial models: detect_separation() has two sets of linear programs, and
@@ -111,12 +121,14 @@ fit <- log_binomial(c(1, 0, 0, 0, 0) ~ z + day, "detect_separation", tolerance =
 expect_equal(length(fit$messages), 1L)
 expect_true(grepl("nearly collinear", fit$messages))
 expect_equal(unname(coef(fit$value)), c(Inf, 0, -Inf))
-fit <- log_binomial(c(1, 0, 0, 0, 0) ~ z + day, "detect_separation")
-expect_equal(length(fit$messages), 0L)
-expect_equal(unname(coef(fit$value)), c(Inf, NA, -Inf))
-fit <- log_binomial(c(1, 0, 0, 0, 0) ~ day, "detect_infinite_estimates", tolerance = 1e-4)
-expect_equal(length(fit$messages), 0L)
-expect_equal(unname(coef(fit$value)), c(Inf, -Inf))
+if (at_home()) {
+    fit <- log_binomial(c(1, 0, 0, 0, 0) ~ z + day, "detect_separation")
+    expect_equal(length(fit$messages), 0L)
+    expect_equal(unname(coef(fit$value)), c(Inf, NA, -Inf))
+    fit <- log_binomial(c(1, 0, 0, 0, 0) ~ day, "detect_infinite_estimates", tolerance = 1e-4)
+    expect_equal(length(fit$messages), 0L)
+    expect_equal(unname(coef(fit$value)), c(Inf, -Inf))
+}
 
 ## Linear combinations are checked separately from the coefficients
 dates <- data.frame(y = c(50, 0, 0, 0, 0), day = 24600:24604)
@@ -142,7 +154,7 @@ for (method in detectors) {
 }
 
 ## Adjacent-category logits with common slopes. The solutions of the linear
-## programs violate the constraints by 5e-08, and give an infinite slope.
+## programs violate the constraints by 2.5e-08, and give an infinite slope.
 E <- outer(1:3, 1:2, "<=") + 0
 observed <- outer(c("a", "a", "b", "b", "c"), c("a", "b", "c"), "==")
 design <- function(day) {
@@ -174,9 +186,11 @@ if (requireNamespace("nnet", quietly = TRUE)) {
     fit <- nnet::multinom(y ~ z + day, data = d, trace = FALSE)
     expect_warning(sep <- detect_separation(fit, tolerance = 1e-4), "`b:day`")
     expect_equal(unname(coef(sep)), c(-Inf, 0, Inf, -Inf, 0, Inf))
-    expect_silent(sep <- detect_separation(fit))
-    fit <- nnet::multinom(y ~ z + cday, data = d, trace = FALSE)
-    expect_silent(centered <- detect_separation(fit))
-    expect_true(sep$outcome)
-    expect_equal(unname(coef(sep)), unname(coef(centered)))
+    if (at_home()) {
+        expect_silent(sep <- detect_separation(fit))
+        fit <- nnet::multinom(y ~ z + cday, data = d, trace = FALSE)
+        expect_silent(centered <- detect_separation(fit))
+        expect_true(sep$outcome)
+        expect_equal(unname(coef(sep)), unname(coef(centered)))
+    }
 }
