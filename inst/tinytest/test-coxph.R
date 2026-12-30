@@ -65,14 +65,15 @@ for (counting in c(FALSE, TRUE)) {
             formula <- update(formula, . ~ . + strata(g))
         }
         for (ties in c("efron", "breslow", "exact")) {
-            if (counting && ties == "exact") {
-                ## coxph() does not return an object of class "coxph" here
-                next
-            }
             for (seed in 1:6) {
                 info <- paste("counting", counting, "strata", strata, "ties", ties, "seed", seed)
                 d <- simulate_survival(seed, counting)
                 fit <- setup(formula, d, ties = ties)
+                if (!inherits(fit, "coxph")) {
+                    ## survival up to 3.8-13 returns the fits with exact ties
+                    ## for (start, stop] data without the class "coxph"
+                    next
+                }
                 expected <- by_hand(d, ties == "exact", strata)
                 seen <- c(seen, flags(expected))
                 for (detect in functions) {

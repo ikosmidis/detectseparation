@@ -340,9 +340,10 @@
 #' and `cluster()` terms are supported. Fits with `frailty()`,
 #' `ridge()`, `pspline()`, or `tt()` terms, and multi-state models are
 #' an error. So are fits with `ties = "exact"` for `(start, stop]`
-#' data, because [survival::coxph()] currently returns them without
-#' the class `"coxph"`. The estimates are not used, so models can be
-#' set up with `control = survival::coxph.control(iter.max = 0)`.
+#' data from versions of \pkg{survival} up to 3.8-13, where
+#' [survival::coxph()] returns them without the class `"coxph"`. The
+#' estimates are not used, so models can be set up with
+#' `control = survival::coxph.control(iter.max = 0)`.
 #'
 #' Conditional logistic regression models fitted with
 #' [survival::clogit()] are supported through the same method, because
