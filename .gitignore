@@ -117,3 +117,5 @@ flycheck_*.el
 
 # network security
 /network-security.data
+/doc/
+/Meta/

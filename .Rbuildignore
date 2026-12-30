@@ -13,3 +13,5 @@ Manual.pdf
 Makefile
 ^CRAN-SUBMISSION$
 cran-comments.md
+^doc$
+^Meta$
