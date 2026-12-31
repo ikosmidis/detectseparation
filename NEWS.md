@@ -42,6 +42,29 @@
   `VGAM::vglm()`, `mlogit::mlogit()`, `survival::coxph()` and
   `survival::clogit()`.
 
+
+## Bug fixes
+
++ `classify_linear_combination()` gives the correct classification for
+  results from `glm()` with `method = "detect_separation"` or `method
+  = "detect_infinite_estimates"` and `x = TRUE`, and no longer fails
+  when `y = FALSE`.
+
++ `detect_separation()`, `detect_infinite_estimates()`, and
+  `classify_linear_combination()` handle the `quasibinomial()` and
+  `quasipoisson()` families correctly.
+
++ `detect_separation()` with `separation_type = TRUE` no longer fails
+  with the `"alabama"` solver.
+
++ `check_infinite_estimates()` returns the correct column names for
+  fits with `brglm2::brmultinom()`, always refits the model using
+  maximum likelihood, and gives the same ratios for the
+  `quasibinomial()` and `quasipoisson()` families as for the
+  corresponding binomial and Poisson models.
+
++ Other minor bug fixes.
+
 ## Other improvements, updates and additions
 
 + `detect_separation()` and `detect_infinite_estimates()` are S3
@@ -85,13 +108,6 @@
   columns that are only nearly collinear with the others are dropped
   as aliased.
 
-+ The linear program that detects separation uses an orthonormal basis
-  of the columns of the model matrix in place of the columns, and so
-  does the linear program for the type of separation.
-
-+ The default `tolerance` in `detect_separation_control()` is `1e-07`
-  instead of `1e-04`.
-
 + The `implementation`, `linear_program` and `purpose` arguments of
   `detect_separation_control()` are removed, along with the
   `"lpSolveAPI"` implementation, which was a port of `separator()`
@@ -99,25 +115,12 @@
   arguments is an error. Use `classify = FALSE` in place of `purpose =
   "test"` to skip the classification of the estimates.
 
-## Bug fixes
++ The default `tolerance` in `detect_separation_control()` is `1e-07`
+  instead of `1e-04`.
 
-+ `classify_linear_combination()` gives the correct classification for
-  results from `glm()` with `method = "detect_separation"` or `method
-  = "detect_infinite_estimates"` and `x = TRUE`, and no longer fails
-  when `y = FALSE`.
++ Updated vignettes to cover the new functionality. 
 
-+ `detect_separation()`, `detect_infinite_estimates()`, and
-  `classify_linear_combination()` handle the `quasibinomial()` and
-  `quasipoisson()` families correctly.
-
-+ `detect_separation()` with `separation_type = TRUE` no longer fails
-  with the `"alabama"` solver.
-
-+ `check_infinite_estimates()` returns the correct column names for
-  fits with `brglm2::brmultinom()`, always refits the model using
-  maximum likelihood, and gives the same ratios for the
-  `quasibinomial()` and `quasipoisson()` families as for the
-  corresponding binomial and Poisson models.
++ Documentation updates throughout.
 
 # detectseparation 0.5
 
