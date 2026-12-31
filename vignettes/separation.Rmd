@@ -17,6 +17,9 @@ knitr::opts_chunk$set(
   fig.width = 6,
   fig.height = 6
 )
+has_packages <- function(...) {
+  all(vapply(c(...), requireNamespace, logical(1), quietly = TRUE))
+}
 ```
 
 
@@ -26,10 +29,15 @@ knitr::opts_chunk$set(
 provides *pre-fit* methods for detecting separation and assessing the
 existence of a finite likelihood maximizer in binomial and Poisson
 regression. Both `detect_separation()` and `detect_infinite_estimates()` can
-be passed as the `method` argument to `glm()`. Their results can also be
-used to classify estimates of linear combinations of regression parameters.
-The *post-fit* diagnostic `check_infinite_estimates()` monitors standard
-errors across successive refits.
+be passed as the `method` argument to `glm()`. They can also be applied
+to fitted model objects, including those of multinomial logit models
+(baseline-category logit models), discrete choice models, sequential
+models for ordinal responses, models for paired comparisons,
+Plackett-Luce models for rankings, and Cox proportional hazards models.
+Their results can be used to classify estimates of linear combinations
+of regression parameters. The *post-fit* diagnostic
+`check_infinite_estimates()` monitors standard errors across successive
+refits.
 
 See the [log-binomial vignette](infinite_estimates.html) for examples where
 geometric separation and the existence of a finite likelihood maximizer
@@ -116,14 +124,28 @@ coef(summary(endo_glm))[, "Std. Error"] + abs(coef(endo_sep))
 
 ## Separation type
 
-Set `separation_type = TRUE` to ask whether the separation is complete.
-For this model, `complete` is `FALSE` and the separation is quasi-complete.
+We can set `separation_type = TRUE` to ask whether the separation, if
+occurs, is complete or quasi-complete.  For this model, the separation
+is quasi-complete.
 
 ```{r endo_sep_type}
 endo_sep_type <- update(endo_sep, separation_type = TRUE)
 endo_sep_type
 endo_sep_type$complete
 ```
+
+## Fitted models
+
+If the model has already been fitted, `detect_separation()` can be
+applied directly to the fitted model object, with any extra options as
+arguments. For example,
+
+```{r endo_fitted}
+detect_separation(endo_glm, separation_type = TRUE)
+```
+
+The result has the same classifications and separation type as
+`endo_sep_type`.
 
 ## Solver options
 
@@ -138,9 +160,9 @@ See `?detect_separation_control` for more options.
 
 ## Fitting under separation
 
-As proven in @kosmidis+firth:2021, an estimator that is always
-finite, regardless of whether separation occurs, is the
-reduced-bias estimator of [@firth:1993], which is implemented in the
+As proven in @kosmidis+firth:2021, an estimator that is always finite,
+regardless of whether separation occurs, is the reduced-bias estimator
+of @firth:1993, which is implemented in the
 [**brglm2**](https://CRAN.R-project.org/package=brglm2) R package.
 
 ```{r, echo = TRUE, eval = requireNamespace("brglm2", quietly = TRUE)}
@@ -191,6 +213,199 @@ Group 1 has only zero counts. Along a likelihood-maximizing sequence,
 its fitted mean approaches zero and the `group` coefficient tends to
 negative infinity. The intercept, which is the log mean for group 0,
 has a finite estimate.
+
+# Models from other packages
+
+`detect_separation()` and `detect_infinite_estimates()` also have
+methods for fitted model objects from other packages:
+
+| Model                                       | Fitted with                                                                     |
+|:--------------------------------------------|:--------------------------------------------------------------------------------|
+| Multinomial logit (baseline-category logit) | `nnet::multinom()`, `brglm2::brmultinom()`, `VGAM::vglm()` with `multinomial()` |
+| Adjacent-category logit                     | `brglm2::bracl()`, `VGAM::vglm()` with `acat()`                                 |
+| Continuation-ratio and stopping-ratio       | `VGAM::vglm()` with `cratio()` or `sratio()`                                    |
+| Discrete choice                             | `mlogit::mlogit()`                                                              |
+| Paired comparisons                          | `BradleyTerry2::BTm()`                                                          |
+| Plackett-Luce, for rankings                 | `PlackettLuce::PlackettLuce()`                                                  |
+| Cox proportional hazards                    | `survival::coxph()`                                                             |
+| Conditional logistic regression             | `survival::clogit()`                                                            |
+
+The methods do not use the estimates in the fitted model object, so a
+model does not need to be fitted to convergence. The results are for
+the maximum likelihood estimates, and `classify_linear_combination()`
+applies to them as above. The examples below use `detect_separation()`;
+`detect_infinite_estimates()` gives the same classifications for these
+models. See `?detect_separation` for the details on each class of
+models.
+
+`check_infinite_estimates()` also accepts fits from
+`brglm2::brmultinom()`, `brglm2::bracl()`, `VGAM::vglm()`,
+`mlogit::mlogit()`, `survival::coxph()` and `survival::clogit()`.
+
+## Multinomial logit models
+
+The `alligators` data set in the **brglm2** package has the primary
+food choices of alligators, by lake, gender and size. Below, we set up
+a baseline-category logit model with `nnet::multinom()`, with no
+iterations, and show the estimates that are not finite.
+
+```{r alligators, eval = has_packages("nnet", "brglm2")}
+data("alligators", package = "brglm2")
+food <- nnet::multinom(foodchoice ~ size + gender * lake, weights = freq,
+                       data = alligators, maxit = 0, trace = FALSE)
+food_sep <- detect_separation(food)
+food_sep$classification[food_sep$classification != "finite"]
+```
+
+The results reproduce the classifications of the estimates in
+@kosmidis:2026[, Table 2]. The names of the parameters are of the form
+`category:variable` (as in `vcov(food)`), and reference category for
+the logits is set to `Fish`. The estimates for `Reptile:lakeTrafford`
+and `Reptile:lakeOklawaha` are both infinite. Their difference is the
+log odds ratio of `Reptile` versus `Fish` between lakes Trafford and
+Oklawaha for males, and it has a finite estimate:
+
+```{r alligators_combination, eval = has_packages("nnet", "brglm2")}
+classify_linear_combination(food_sep, c("Reptile:lakeTrafford" = 1,
+                                        "Reptile:lakeOklawaha" = -1))
+```
+
+## Models for ordinal responses
+
+The `stemcell` data set in the **brglm2** package has opinions about
+funding stem cell research, from "definitely" to "definitely not", by
+religious beliefs and gender. For illustration, we set to zero the
+number of fundamentalists who responded "definitely", and fit an
+adjacent-category logit model with `brglm2::bracl()`.
+
+```{r stemcell, eval = has_packages("brglm2")}
+data("stemcell", package = "brglm2")
+stemcell <- transform(stemcell, religion = factor(religion, ordered = FALSE))
+no_counts <- with(stemcell,
+                  religion == "fundamentalist" & research == "definitely")
+stemcell$frequency[no_counts] <- 0
+attitude <- brglm2::bracl(research ~ religion + gender, weights = frequency,
+                          data = stemcell)
+detect_separation(attitude)
+```
+
+`brglm2::bracl()` uses bias reduction by default, and the estimates in
+`attitude` are finite. The classifications are for the maximum
+likelihood estimates. The logit of "definitely" versus "probably" is
+estimated as minus infinity for fundamentalists, and so the differences
+of moderates and of liberals from fundamentalists in that logit are
+estimated as plus infinity. There is no separation if the slopes are
+the same for all logits:
+
+```{r stemcell_parallel, eval = has_packages("brglm2")}
+detect_separation(update(attitude, parallel = TRUE))
+```
+
+A stopping-ratio model for the same data can be fitted with
+`VGAM::vglm()`, after leaving out the rows with zero frequency.
+
+```{r stemcell_sratio, eval = has_packages("brglm2", "VGAM")}
+attitude_sr <- VGAM::vglm(research ~ religion + gender,
+                          family = VGAM::sratio(), data = stemcell,
+                          weights = frequency, subset = frequency > 0)
+detect_separation(attitude_sr)
+```
+
+**VGAM** labels the logits by number. Fundamentalists never respond
+"definitely", so the probability of stopping at the first category is
+estimated as zero for them.
+
+## Discrete choice models
+
+The `ModeCanada` data set in the **mlogit** package has the choices of
+travellers between Montreal and Toronto among train, air, bus and car.
+Not all modes are available to all travellers. No traveller with
+`urban = 2` and the highest income chose the bus, and `group` below
+distinguishes those travellers. The model has the cost, frequency and
+out-of-vehicle time of each mode, and effects of `group` for each
+mode relative to the train. It is only set up, with `iterlim = 0`.
+
+```{r mode_canada, eval = has_packages("mlogit")}
+data("ModeCanada", package = "mlogit")
+travellers <- transform(as.data.frame(ModeCanada),
+                        group = factor((urban == 2) + 2 * (income == 70),
+                                       labels = c("neither", "urban",
+                                                  "income", "both")))
+transport <- mlogit::mlogit(choice ~ cost + freq + ovt | group,
+                            data = travellers, idx = c("case", "alt"),
+                            iterlim = 0)
+detect_separation(transport)
+```
+
+The estimate of `groupboth:bus` is minus infinity.
+
+## Models for paired comparisons
+
+Fits from `BradleyTerry2::BTm()` are `glm` objects, and are handled as
+binomial-response models. The `flatlizards` data set in the
+**BradleyTerry2** package has the results of contests between male flat
+lizards, and measurements made on each lizard. In the Bradley-Terry
+model below, the ability of a lizard depends on four of those
+measurements, with separate abilities for the two lizards that have
+missing values.
+
+```{r flatlizards, eval = has_packages("BradleyTerry2")}
+data("flatlizards", package = "BradleyTerry2")
+lizards <- BradleyTerry2::BTm(1, winner, loser,
+                              ~ throat.PC1[..] + throat.PC3[..] +
+                                  head.length[..] + SVL[..],
+                              data = flatlizards)
+detect_separation(lizards)
+```
+
+Lizard 96 won all its contests, and the estimate of its ability is plus
+infinity.
+
+## Plackett-Luce models
+
+In the rankings below, the items A and B are compared with each other,
+and so are C and D [@turner+etal:2020, Section 3.3]. The two pairs are
+connected only by one ranking, where A beats C.
+
+```{r rankings, eval = has_packages("PlackettLuce")}
+rankings <- matrix(c(1, 2, 0, 0,    # A beats B
+                     2, 1, 0, 0,    # B beats A
+                     0, 0, 1, 2,    # C beats D
+                     0, 0, 2, 1,    # D beats C
+                     1, 0, 2, 0),   # A beats C
+                   byrow = TRUE, ncol = 4,
+                   dimnames = list(NULL, LETTERS[1:4]))
+worths <- PlackettLuce::PlackettLuce(rankings)
+coef(worths)
+worths_sep <- detect_separation(worths)
+worths_sep
+```
+
+`PlackettLuce::PlackettLuce()` uses pseudo-rankings by default, and so
+the estimates it returns are finite. The maximum likelihood estimates
+of the log-worths of C and D relative to A are minus infinity. The
+difference between the log-worths of C and D has a finite estimate:
+
+```{r rankings_combination, eval = has_packages("PlackettLuce")}
+classify_linear_combination(worths_sep, c(C = 1, D = -1))
+```
+
+## Cox proportional hazards models
+
+The `rats` data set in the **survival** package has the times to
+tumour for rats, by treatment (`rx`) and sex. No treated male rat
+developed a tumour, so the estimate of the interaction in the model
+below is minus infinity. The model is only set up, with no iterations.
+
+```{r rats, eval = has_packages("survival")}
+tumours <- survival::coxph(survival::Surv(time, status) ~ rx * sex,
+                           data = survival::rats,
+                           control = survival::coxph.control(iter.max = 0))
+detect_separation(tumours)
+```
+
+Conditional logistic regression models fitted with `survival::clogit()`
+are handled by the same method.
 
 # Citation
 If you found this vignette or **detectseparation** useful, please
