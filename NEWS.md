@@ -63,7 +63,14 @@
   `quasibinomial()` and `quasipoisson()` families as for the
   corresponding binomial and Poisson models.
 
-+ Other minor bug fixes.
++ Other minor bug fixes (`model.matrix()` returns the model matrix in
+  the original order of the observations for results from the `method`
+  argument of `glm()`; the print methods for the output of
+  `detect_separation()` and `detect_infinite_estimates()` return the
+  object invisibly; the plot method for the output of
+  `check_infinite_estimates()` passes `...` to `matplot()`; clearer
+  errors in `check_infinite_estimates()` for `nsteps < 1` and for
+  `brglm` fits; better handling of supplied arguments, and more).
 
 ## Other improvements, updates and additions
 
@@ -118,7 +125,7 @@
 + The default `tolerance` in `detect_separation_control()` is `1e-07`
   instead of `1e-04`.
 
-+ Updated vignettes to cover the new functionality. 
++ Updated vignettes to cover the new functionality.
 
 + Documentation updates throughout.
 
